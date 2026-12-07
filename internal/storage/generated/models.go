@@ -894,6 +894,12 @@ type AppSession struct {
 	UpdatedAt time.Time
 }
 
+type AppSetupState struct {
+	Singleton bool
+	Completed bool
+	Steps     []byte
+}
+
 type AppSubtitleProvider struct {
 	ID                 uuid.UUID
 	Name               string

@@ -222,7 +222,8 @@ func testSettingsStore(t *testing.T) *storage.SettingsStore {
 		t.Fatal(err)
 	}
 	store := storage.NewSettingsStore(pool)
-	if err := store.EnsureDefaultAdminUser(ctx, "admin", "admin"); err != nil {
+	password := "admin"
+	if _, err := store.CreateUser(ctx, storage.UserInput{Username: "admin", Password: &password, Role: "admin"}); err != nil {
 		t.Fatal(err)
 	}
 	return store

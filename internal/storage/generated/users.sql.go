@@ -71,23 +71,6 @@ func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
-const ensureDefaultAdminUser = `-- name: EnsureDefaultAdminUser :exec
-insert into app.users (id, username, password_hash, role)
-select $1, $2, $3, 'admin'
-where not exists (select 1 from app.users where username = $2)
-`
-
-type EnsureDefaultAdminUserParams struct {
-	ID           uuid.UUID
-	Username     string
-	PasswordHash string
-}
-
-func (q *Queries) EnsureDefaultAdminUser(ctx context.Context, arg EnsureDefaultAdminUserParams) error {
-	_, err := q.db.Exec(ctx, ensureDefaultAdminUser, arg.ID, arg.Username, arg.PasswordHash)
-	return err
-}
-
 const getUser = `-- name: GetUser :one
 select id, username, password_hash, display_name, picture_url, role, created_at, updated_at
 from app.users

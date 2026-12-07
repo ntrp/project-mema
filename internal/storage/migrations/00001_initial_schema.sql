@@ -24,6 +24,14 @@ end $$;
 create unique index if not exists idx_users_username_lower
     on app.users (lower(username));
 
+create table if not exists app.setup_state (
+    singleton boolean primary key default true check (singleton),
+    completed boolean not null default false,
+    steps jsonb not null default '[]'::jsonb check (jsonb_typeof(steps) = 'array')
+);
+
+insert into app.setup_state (singleton) values (true) on conflict do nothing;
+
 create table if not exists app.sessions (
     id text primary key,
     user_id uuid not null references app.users(id) on delete cascade,

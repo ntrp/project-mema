@@ -1,8 +1,3 @@
--- name: EnsureDefaultAdminUser :exec
-insert into app.users (id, username, password_hash, role)
-select $1, $2, $3, 'admin'
-where not exists (select 1 from app.users where username = $2);
-
 -- name: ListUsers :many
 select id, username, password_hash, display_name, picture_url, role, created_at, updated_at
 from app.users

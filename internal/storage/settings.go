@@ -4,6 +4,8 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	storagegen "media-manager/internal/storage/generated"
 )
 
 var (
@@ -15,9 +17,10 @@ var (
 )
 
 type SettingsStore struct {
-	pool *pgxpool.Pool
+	pool    *pgxpool.Pool
+	queries *storagegen.Queries
 }
 
 func NewSettingsStore(pool *pgxpool.Pool) *SettingsStore {
-	return &SettingsStore{pool: pool}
+	return &SettingsStore{pool: pool, queries: storagegen.New(pool)}
 }

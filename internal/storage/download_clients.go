@@ -41,7 +41,7 @@ type DownloadClientInput struct {
 }
 
 func (s *SettingsStore) ListDownloadClients(ctx context.Context) ([]DownloadClient, error) {
-	rows, err := storagegen.New(s.pool).ListDownloadClients(ctx)
+	rows, err := s.queries.ListDownloadClients(ctx)
 	if err != nil {
 		return nil, err
 	}

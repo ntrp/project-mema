@@ -153,7 +153,7 @@ func TestUpdateMediaItemMetadataRollsBackAniDBArtifactsTogether(t *testing.T) {
 	}
 }
 
-func TestAnimeMetadataProviderDefaultsAndMediaTypeFiltering(t *testing.T) {
+func TestAnimeMetadataProviderMediaTypeFiltering(t *testing.T) {
 	ctx, store := testDBStore(t)
 	if err := store.EnsureDefaultMetadataProviders(ctx); err != nil {
 		t.Fatal(err)
@@ -166,8 +166,12 @@ func TestAnimeMetadataProviderDefaultsAndMediaTypeFiltering(t *testing.T) {
 	for _, provider := range providers {
 		byType[provider.Type] = provider
 	}
-	if !byType["anilist"].Enabled || byType["anidb"].Enabled {
-		t.Fatalf("anime provider defaults = %#v", byType)
+	anilistProvider := byType["anilist"]
+	if _, err := store.UpdateMetadataProvider(ctx, anilistProvider.ID, MetadataProviderInput{
+		Name: anilistProvider.Name, Type: anilistProvider.Type, BaseURL: anilistProvider.BaseURL,
+		Enabled: true, Priority: anilistProvider.Priority,
+	}); err != nil {
+		t.Fatal(err)
 	}
 	client, version := "client1", "1"
 	anidbProvider := byType["anidb"]

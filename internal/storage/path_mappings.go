@@ -24,7 +24,7 @@ type PathMappingInput struct {
 }
 
 func (s *SettingsStore) ListPathMappings(ctx context.Context) ([]PathMapping, error) {
-	rows, err := storagegen.New(s.pool).ListPathMappings(ctx)
+	rows, err := s.queries.ListPathMappings(ctx)
 	if err != nil {
 		return nil, err
 	}

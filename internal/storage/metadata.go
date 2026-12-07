@@ -92,14 +92,14 @@ func (s *SettingsStore) EnsureDefaultMetadataProviders(ctx context.Context) erro
 			Name:     "TVDB",
 			Type:     "tvdb",
 			BaseURL:  "https://api4.thetvdb.com/v4",
-			Enabled:  true,
+			Enabled:  false,
 			Priority: 110,
 		},
 		{
 			Name:     "AniList",
 			Type:     "anilist",
 			BaseURL:  "https://graphql.anilist.co",
-			Enabled:  true,
+			Enabled:  false,
 			Priority: 120,
 		},
 		{
@@ -130,7 +130,7 @@ func (s *SettingsStore) ensureMetadataProvider(ctx context.Context, input Metada
 }
 
 func (s *SettingsStore) ListMetadataProviders(ctx context.Context) ([]MetadataProvider, error) {
-	rows, err := storagegen.New(s.pool).ListMetadataProviders(ctx)
+	rows, err := s.queries.ListMetadataProviders(ctx)
 	if err != nil {
 		return nil, err
 	}

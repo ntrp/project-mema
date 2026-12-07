@@ -4886,6 +4886,29 @@ type SessionResponse struct {
 	User          *UserSummary `json:"user,omitempty"`
 }
 
+// SetupStatus defines model for SetupStatus.
+type SetupStatus struct {
+	BootstrapRequired bool        `json:"bootstrapRequired"`
+	Completed         bool        `json:"completed"`
+	Steps             []SetupStep `json:"steps"`
+}
+
+// SetupStep defines model for SetupStep.
+type SetupStep struct {
+	Id      string `json:"id"`
+	Message string `json:"message"`
+	Ok      bool   `json:"ok"`
+
+	// Skipped The administrator explicitly skipped this optional step.
+	Skipped *bool `json:"skipped,omitempty"`
+}
+
+// SetupStepRequest defines model for SetupStepRequest.
+type SetupStepRequest struct {
+	Id   string `json:"id"`
+	Skip bool   `json:"skip"`
+}
+
 // SubtitleCandidate defines model for SubtitleCandidate.
 type SubtitleCandidate struct {
 	FileId          *int64                 `json:"fileId,omitempty"`
@@ -5442,6 +5465,9 @@ type NotFound = ErrorResponse
 // RateLimited defines model for RateLimited.
 type RateLimited = ErrorResponse
 
+// SetupStatusResponse defines model for SetupStatusResponse.
+type SetupStatusResponse = SetupStatus
+
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = ErrorResponse
 
@@ -5855,6 +5881,12 @@ type CreateUserJSONRequestBody = UserCreateRequest
 
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = UserUpdateRequest
+
+// BootstrapSetupJSONRequestBody defines body for BootstrapSetup for application/json ContentType.
+type BootstrapSetupJSONRequestBody = LoginRequest
+
+// AdvanceSetupStepJSONRequestBody defines body for AdvanceSetupStep for application/json ContentType.
+type AdvanceSetupStepJSONRequestBody = SetupStepRequest
 
 // UpdateSystemEventSettingsJSONRequestBody defines body for UpdateSystemEventSettings for application/json ContentType.
 type UpdateSystemEventSettingsJSONRequestBody = SystemEventSettingsRequest
@@ -6428,6 +6460,21 @@ type ServerInterface interface {
 	// Update a local user
 	// (PUT /settings/users/{id})
 	UpdateUser(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Get setup status (step details require an administrator)
+	// (GET /setup)
+	GetSetup(w http.ResponseWriter, r *http.Request)
+	// Create the first administrator on an empty installation
+	// (POST /setup/bootstrap)
+	BootstrapSetup(w http.ResponseWriter, r *http.Request)
+	// Verify required settings and complete setup (admin only)
+	// (POST /setup/complete)
+	CompleteSetup(w http.ResponseWriter, r *http.Request)
+	// Reopen setup without deleting settings (admin only)
+	// (POST /setup/reset)
+	ResetSetup(w http.ResponseWriter, r *http.Request)
+	// Check the selected step or skip Indexer or Downloads (admin only)
+	// (POST /setup/step)
+	AdvanceSetupStep(w http.ResponseWriter, r *http.Request)
 	// Get system event retention settings
 	// (GET /system/event-settings)
 	GetSystemEventSettings(w http.ResponseWriter, r *http.Request)
@@ -7613,6 +7660,36 @@ func (_ Unimplemented) DeleteUser(w http.ResponseWriter, r *http.Request, id Res
 // Update a local user
 // (PUT /settings/users/{id})
 func (_ Unimplemented) UpdateUser(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get setup status (step details require an administrator)
+// (GET /setup)
+func (_ Unimplemented) GetSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Create the first administrator on an empty installation
+// (POST /setup/bootstrap)
+func (_ Unimplemented) BootstrapSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Verify required settings and complete setup (admin only)
+// (POST /setup/complete)
+func (_ Unimplemented) CompleteSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Reopen setup without deleting settings (admin only)
+// (POST /setup/reset)
+func (_ Unimplemented) ResetSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the selected step or skip Indexer or Downloads (admin only)
+// (POST /setup/step)
+func (_ Unimplemented) AdvanceSetupStep(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13770,6 +13847,76 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetSetup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BootstrapSetup operation middleware
+func (siw *ServerInterfaceWrapper) BootstrapSetup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BootstrapSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteSetup operation middleware
+func (siw *ServerInterfaceWrapper) CompleteSetup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetSetup operation middleware
+func (siw *ServerInterfaceWrapper) ResetSetup(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdvanceSetupStep operation middleware
+func (siw *ServerInterfaceWrapper) AdvanceSetupStep(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdvanceSetupStep(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemEventSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemEventSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -15226,6 +15373,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/settings/users/{id}", wrapper.UpdateUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/setup", wrapper.GetSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/bootstrap", wrapper.BootstrapSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/complete", wrapper.CompleteSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/reset", wrapper.ResetSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/setup/step", wrapper.AdvanceSetupStep)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/system/event-settings", wrapper.GetSystemEventSettings)

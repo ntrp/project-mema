@@ -14,7 +14,7 @@ import (
 )
 
 func (s *SettingsStore) ListIndexers(ctx context.Context) ([]Indexer, error) {
-	rows, err := storagegen.New(s.pool).ListIndexers(ctx)
+	rows, err := s.queries.ListIndexers(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -32,6 +32,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+  /setup:
+    get:
+      operationId: getSetup
+      tags: [Settings]
+      summary: Get setup status (step details require an administrator)
+      responses:
+        "200":
+          $ref: "#/components/responses/SetupStatusResponse"
+  /setup/bootstrap:
+    post:
+      operationId: bootstrapSetup
+      tags: [Auth]
+      summary: Create the first administrator on an empty installation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "204":
+          description: Administrator created and signed in via session cookie
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /setup/step:
+    post:
+      operationId: advanceSetupStep
+      tags: [Settings]
+      summary: Check the selected step or skip Indexer or Downloads (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetupStepRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/SetupStatusResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /setup/complete:
+    post:
+      operationId: completeSetup
+      tags: [Settings]
+      summary: Verify required settings and complete setup (admin only)
+      responses:
+        "200":
+          $ref: "#/components/responses/SetupStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /setup/reset:
+    post:
+      operationId: resetSetup
+      tags: [Settings]
+      summary: Reopen setup without deleting settings (admin only)
+      responses:
+        "200":
+          $ref: "#/components/responses/SetupStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /auth/login:
     post:
       operationId: login
@@ -5355,6 +5427,12 @@ components:
       in: cookie
       name: session
   responses:
+    SetupStatusResponse:
+      description: Installation state and ordered prerequisite checks
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/SetupStatus"
     BadRequest:
       description: Request validation failed
       content:
@@ -5404,6 +5482,39 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    SetupStatus:
+      type: object
+      required: [bootstrapRequired, completed, steps]
+      properties:
+        bootstrapRequired:
+          type: boolean
+        completed:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetupStep"
+    SetupStepRequest:
+      type: object
+      required: [id, skip]
+      properties:
+        id:
+          type: string
+        skip:
+          type: boolean
+    SetupStep:
+      type: object
+      required: [id, ok, message]
+      properties:
+        skipped:
+          type: boolean
+          description: The administrator explicitly skipped this optional step.
+        id:
+          type: string
+        ok:
+          type: boolean
+        message:
+          type: string
     HealthResponse:
       type: object
       additionalProperties: false

@@ -45,24 +45,6 @@ type UserInput struct {
 	Role     string
 }
 
-func (s *SettingsStore) EnsureDefaultAdminUser(ctx context.Context, username string, password string) error {
-	username = strings.TrimSpace(username)
-	password = strings.TrimSpace(password)
-	if username == "" || password == "" {
-		return nil
-	}
-	hash, err := HashPassword(password)
-	if err != nil {
-		return err
-	}
-	id := uuid.New()
-	return storagegen.New(s.pool).EnsureDefaultAdminUser(ctx, storagegen.EnsureDefaultAdminUserParams{
-		ID:           id,
-		Username:     username,
-		PasswordHash: hash,
-	})
-}
-
 func (s *SettingsStore) ListUsers(ctx context.Context) ([]User, error) {
 	rows, err := storagegen.New(s.pool).ListUsers(ctx)
 	if err != nil {

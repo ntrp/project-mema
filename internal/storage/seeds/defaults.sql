@@ -7,7 +7,7 @@ where not exists (select 1 from app.metadata_providers where type = 'tmdb');
 insert into app.metadata_providers (
     id, name, type, base_url, enabled, priority
 )
-select '00000000-0000-4000-8000-000000000102', 'TVDB', 'tvdb', 'https://api4.thetvdb.com/v4', true, 110
+select '00000000-0000-4000-8000-000000000102', 'TVDB', 'tvdb', 'https://api4.thetvdb.com/v4', false, 110
 where not exists (select 1 from app.metadata_providers where type = 'tvdb');
 
 insert into app.dlna_renderer_profile_defaults (

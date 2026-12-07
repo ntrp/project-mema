@@ -119,7 +119,7 @@ type ActiveImportedPath struct {
 }
 
 func (s *SettingsStore) ListLibraryFolders(ctx context.Context) ([]LibraryFolder, error) {
-	rows, err := storagegen.New(s.pool).ListLibraryFolders(ctx)
+	rows, err := s.queries.ListLibraryFolders(ctx)
 	if err != nil {
 		return nil, err
 	}
