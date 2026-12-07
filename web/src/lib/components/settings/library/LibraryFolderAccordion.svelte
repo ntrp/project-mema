@@ -21,6 +21,7 @@
 	} from '$lib/settings/types';
 
 	interface Props {
+		setup?: boolean;
 		folders: LibraryFolder[];
 		scansByFolder: Record<string, LibraryScan>;
 		openFolderId?: string;
@@ -41,6 +42,7 @@
 	}
 
 	let {
+		setup = false,
 		folders,
 		scansByFolder,
 		openFolderId,
@@ -84,24 +86,31 @@
 		{@const scan = scansByFolder[folder.id]}
 		<Card class="overflow-hidden p-0">
 			<div class="flex items-center gap-2 border-b p-2">
-				<Button
-					type="button"
-					variant="ghost"
-					class="min-w-0 flex-1 justify-start px-2 text-left"
-					onclick={() => toggle(folder.id)}
-				>
-					{#if isOpened(folder.id)}
-						<ChevronUpIcon aria-hidden="true" />
-					{:else}
-						<ChevronDownIcon aria-hidden="true" />
-					{/if}
+				{#snippet folderLabel()}
 					<span class="truncate">{folder.path}</span>
 					<span
 						class={`ml-auto rounded-sm border px-1.5 py-0.5 text-xs font-bold ${mediaBadgeToneClass(folder.kind)}`}
 					>
 						{folderKindLabel(folder.kind)}
 					</span>
-				</Button>
+				{/snippet}
+				{#if setup}
+					<div class="flex min-w-0 flex-1 items-center px-2">{@render folderLabel()}</div>
+				{:else}
+					<Button
+						type="button"
+						variant="ghost"
+						class="min-w-0 flex-1 justify-start px-2 text-left"
+						onclick={() => toggle(folder.id)}
+					>
+						{#if isOpened(folder.id)}
+							<ChevronUpIcon aria-hidden="true" />
+						{:else}
+							<ChevronDownIcon aria-hidden="true" />
+						{/if}
+						{@render folderLabel()}
+					</Button>
+				{/if}
 				<div class="flex shrink-0 items-center gap-2">
 					<Label for={`library-folder-manual-${folder.id}`} class="text-xs">Manual only</Label>
 					<Switch
@@ -109,19 +118,21 @@
 						checked={folder.manual}
 						onCheckedChange={(checked) => onManualChange(folder.id, checked === true)}
 					/>
-					<SettingsRowActionButton
-						label={`Scan ${folder.path}`}
-						icon="sync"
-						disabled={scanningFolderId === folder.id}
-						onclick={() => startScan(folder.id)}
-					/>
-					{#if scanningFolderId === folder.id}
+					{#if !setup}
 						<SettingsRowActionButton
-							label={`Stop scanning ${folder.path}`}
-							icon="stop"
-							variant="destructive"
-							onclick={() => onStopScan(folder.id)}
+							label={`Scan ${folder.path}`}
+							icon="sync"
+							disabled={scanningFolderId === folder.id}
+							onclick={() => startScan(folder.id)}
 						/>
+						{#if scanningFolderId === folder.id}
+							<SettingsRowActionButton
+								label={`Stop scanning ${folder.path}`}
+								icon="stop"
+								variant="destructive"
+								onclick={() => onStopScan(folder.id)}
+							/>
+						{/if}
 					{/if}
 					<SettingsRowActionButton
 						label={`Delete ${folder.path}`}
@@ -134,7 +145,7 @@
 					/>
 				</div>
 			</div>
-			{#if isOpened(folder.id)}
+			{#if !setup && isOpened(folder.id)}
 				<div class="grid gap-3 p-3">
 					{#if scanningFolderId === folder.id && !scan}
 						<p class="m-0 leading-6">

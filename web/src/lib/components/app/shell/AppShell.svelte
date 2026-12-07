@@ -10,7 +10,8 @@
 	import MediaDeleteModal from '$lib/components/app/media/actions/MediaDeleteModal.svelte';
 	import MediaActionModal from '$lib/components/app/media/actions/MediaActionModal.svelte';
 	import SidebarMenu from '../navigation/SidebarMenu.svelte';
-	import AuthPanel from '$lib/components/settings/AuthPanel.svelte';
+	import AppAccess from '$lib/features/setup/AppAccess.svelte';
+	import { setupAppRoute, setupStepFromUrl } from '$lib/features/setup/steps';
 	import NoticeStack from '$lib/components/settings/shared/NoticeStack.svelte';
 	import ScrollTopButton from '$lib/components/shared/ScrollTopButton.svelte';
 	import * as Sidebar from '$lib/components/ui/sidebar';
@@ -27,6 +28,14 @@
 	// svelte-ignore state_referenced_locally
 	let app = $state(createAppShellController(route));
 	setAppShellContext(app);
+	const activeRoute = $derived(
+		!app.authenticated || app.setupStatus?.completed === true
+			? route
+			: setupAppRoute(
+					app.isAdmin ? app.setupStatus : undefined,
+					app.isAdmin ? setupStepFromUrl(page.url) : undefined
+				)
+	);
 	const library = createMediaItemsQuery(
 		() =>
 			app.authenticated &&
@@ -48,11 +57,17 @@
 
 	onMount(() => {
 		void app.initialise();
-		return app.disconnectEvents;
 	});
 
 	$effect(() => {
-		void app.applyRoute(route);
+		if (app.authenticated && app.setupStatus?.completed === true) {
+			app.connectEvents();
+			return app.disconnectEvents;
+		}
+	});
+
+	$effect(() => {
+		void app.applyRoute(activeRoute);
 	});
 
 	$effect(() => {
@@ -97,26 +112,10 @@
 <AppDocumentHead />
 
 <Tooltip.Provider>
-	{#if app.loading}
-		<main class="min-h-screen bg-background p-4 min-[641px]:p-8">
-			<section class="rounded-md border border-border bg-card p-5 text-card-foreground shadow-xs">
-				<p class="text-sm text-muted-foreground">Loading app</p>
-			</section>
-		</main>
-	{:else if !app.authenticated}
-		<main
-			class="grid min-h-screen content-center justify-items-center gap-5 bg-background p-4 min-[641px]:p-8"
-		>
-			<div class="flex w-[min(100%,420px)] items-center justify-center gap-3">
-				<span
-					class="grid size-12 place-items-center rounded-md bg-primary text-2xl font-black text-primary-foreground"
-					aria-hidden="true">M</span
-				>
-				<h1 class="m-0 text-[40px] leading-tight font-semibold text-foreground">mema</h1>
-			</div>
-			<AuthPanel bind:username={app.username} bind:password={app.password} onLogin={app.login} />
-		</main>
-	{:else}
+	<AppAccess>
+		{#snippet setup()}
+			{@render children?.()}
+		{/snippet}
 		<Sidebar.Provider>
 			<SidebarMenu
 				title="mema"
@@ -186,7 +185,7 @@
 			/>
 		{/if}
 		<ScrollTopButton />
-	{/if}
+	</AppAccess>
 
 	<NoticeStack message={app.message} errorMessage={app.errorMessage} onDismiss={app.clearNotice} />
 </Tooltip.Provider>

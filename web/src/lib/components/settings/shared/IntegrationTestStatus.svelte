@@ -3,7 +3,7 @@
 	import type { IntegrationTestResponse } from '$lib/settings/types';
 
 	interface Props {
-		enabled: boolean;
+		enabled?: boolean;
 		result?: IntegrationTestResponse;
 		testing?: boolean;
 	}
@@ -12,7 +12,9 @@
 </script>
 
 <div class="grid min-w-30 gap-1" aria-live="polite">
-	<StatusPill tone={enabled ? 'success' : 'muted'}>{enabled ? 'Enabled' : 'Disabled'}</StatusPill>
+	{#if enabled !== undefined}
+		<StatusPill tone={enabled ? 'success' : 'muted'}>{enabled ? 'Enabled' : 'Disabled'}</StatusPill>
+	{/if}
 	{#if testing}
 		<StatusPill tone="pending">Testing</StatusPill>
 	{:else if result}

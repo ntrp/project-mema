@@ -2,6 +2,7 @@ import { mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import MetadataProviderCard from './MetadataProviderCard.svelte';
+import { metadataProviderDefinitions } from './metadataProviderDefinitions';
 import type { MetadataProviderForm } from '$lib/settings/types';
 
 const anidbDefinition = {
@@ -52,6 +53,29 @@ function click(selector: string) {
 }
 
 describe('MetadataProviderCard interactions', () => {
+	it.each(metadataProviderDefinitions)(
+		'puts the $name Enabled checkbox in the heading',
+		async (definition) => {
+			target = document.createElement('div');
+			document.body.append(target);
+			component = mount(MetadataProviderCard, {
+				target,
+				props: { definition, onSave: vi.fn(), onTest: vi.fn() }
+			});
+			await tick();
+
+			const heading = target.querySelector('form')?.firstElementChild;
+			const enabled = heading?.querySelector('[role="checkbox"]');
+			const label = heading?.querySelector('label');
+			expect(label?.textContent?.trim()).toBe('Enabled');
+			expect(label?.control).toBe(enabled);
+			expect(enabled?.getAttribute('aria-checked')).toBe(
+				definition.type === 'tmdb' ? 'true' : 'false'
+			);
+			expect(heading?.querySelector('[data-slot="badge"]')).toBeNull();
+		}
+	);
+
 	it('enables TMDB fallback before save', async () => {
 		const onSave = vi.fn<(form: MetadataProviderForm) => void>();
 		target = document.createElement('div');
@@ -173,11 +197,20 @@ describe('MetadataProviderCard interactions', () => {
 					updatedAt: '2026-07-24T00:00:00Z'
 				},
 				onSave,
-				onTest
+				onTest,
+				testResult: {
+					success: true,
+					message: 'Connected',
+					latencyMs: 42,
+					checkedAt: '2026-07-24T00:00:00Z',
+					details: {}
+				}
 			}
 		});
 		await tick();
 
+		expect(target.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')).toBe('true');
+		expect(target.querySelector('[aria-live="polite"]')?.textContent).toContain('Test OK');
 		expect(target.textContent).toContain('No credentials required');
 		expect(target.querySelectorAll('input')).toHaveLength(2);
 		click('[role="checkbox"]');

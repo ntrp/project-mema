@@ -1,6 +1,7 @@
 import type { AppShellState } from './state.svelte';
 
 export function createResourceEnablement(state: AppShellState) {
+	const setupFinished = () => state.setupStatus?.completed !== false;
 	const settings = (section: string) =>
 		state.authenticated &&
 		state.isAdmin &&
@@ -28,25 +29,29 @@ export function createResourceEnablement(state: AppShellState) {
 	return {
 		languages: () =>
 			settings('languages') || settings('profiles') || home('wanted') || mediaDetail(),
-		tags: () => settings('tags') || settings('indexers') || home('requests') || mediaAction(),
+		tags: () =>
+			settings('tags') ||
+			(setupFinished() && settings('indexers')) ||
+			home('requests') ||
+			mediaAction(),
 		users: () => settings('users'),
 		downloadClients: () => settings('download-clients'),
 		indexers: () => settings('indexers'),
 		metadataProviders: () =>
 			settings('metadata') ||
-			settings('library') ||
+			(setupFinished() && settings('library')) ||
 			(state.authenticated && state.isAdmin && state.activeView === 'advanced-search'),
 		subtitleProviders: () => settings('subtitles'),
 		libraryFolders: () => settings('library') || home('requests') || mediaDetail() || mediaAction(),
-		pathMappings: () => settings('library'),
+		pathMappings: () => setupFinished() && settings('library'),
 		mediaProfiles: () =>
 			settings('profiles') ||
-			settings('library') ||
+			(setupFinished() && settings('library')) ||
 			home('requests') ||
 			mediaDetail() ||
 			mediaAction(),
 		customFormats: () => settings('custom-formats') || settings('profiles'),
-		indexerSearch: () => settings('indexers') || system('indexing'),
+		indexerSearch: () => (setupFinished() && settings('indexers')) || system('indexing'),
 		metadataCache: () => system('metadata'),
 		profile: () => state.authenticated && state.activeView === 'profile',
 		discovery

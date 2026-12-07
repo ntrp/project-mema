@@ -8,6 +8,7 @@
 	}
 
 	interface Props {
+		id?: string;
 		value: string;
 		options: Option[];
 		onValueChange: (_value: string) => void;
@@ -17,6 +18,7 @@
 	}
 
 	let {
+		id,
 		value,
 		options,
 		onValueChange,
@@ -31,7 +33,7 @@
 </script>
 
 <Select.Root type="single" {value} {disabled} {onValueChange}>
-	<Select.Trigger {size} class="w-full">{selectedLabel}</Select.Trigger>
+	<Select.Trigger {id} {size} class="w-full">{selectedLabel}</Select.Trigger>
 	<Select.Content>
 		{#each options as option (option.value)}
 			<Select.Item value={option.value} label={option.label} disabled={option.disabled} />

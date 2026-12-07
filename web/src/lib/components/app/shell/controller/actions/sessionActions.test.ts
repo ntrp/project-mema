@@ -91,6 +91,9 @@ function deps() {
 	};
 	return {
 		clearNotice: vi.fn(),
+		refreshSetup: vi
+			.fn()
+			.mockResolvedValue({ bootstrapRequired: false, completed: true, steps: [] }),
 		clearActivityCache: vi.fn(),
 		clearLibraryCache: vi.fn(),
 		clearReleaseCache: vi.fn(),
@@ -146,13 +149,37 @@ describe('session actions (SCN-AUTH-002)', () => {
 		expect(state.loading).toBe(false);
 		expect(state.authenticated).toBe(true);
 		expect(actionDeps.routeData.loadSystemSettings).not.toHaveBeenCalled();
-		expect(eventsMock.connectAppEvents).toHaveBeenCalledWith(state, actionDeps.events);
+		expect(actionDeps.refreshSetup).toHaveBeenCalledWith(true);
+	});
+
+	it('holds route data until setup is complete', async () => {
+		const state = shellState({
+			activeView: 'settings',
+			route: { view: 'settings', settingsSection: 'library' }
+		});
+		const actionDeps = deps();
+		vi.mocked(actionDeps.refreshSetup).mockResolvedValue({
+			bootstrapRequired: false,
+			completed: false,
+			steps: []
+		});
+		apiMock.currentSession.mockResolvedValue({
+			authenticated: true,
+			user: { id: 'admin-1', username: 'admin', role: 'admin' }
+		});
+
+		await createSessionActions(state, actionDeps).initialise();
+
+		expect(state.authenticated).toBe(true);
+		expect(actionDeps.refreshSetup).toHaveBeenCalledWith(true);
+		expect(actionDeps.routeData.loadSettingsSection).not.toHaveBeenCalled();
 	});
 
 	it('redirects regular users away from admin-only views on login', async () => {
 		const state = shellState({ activeView: 'settings', activeHomeSection: 'settings' });
 		const actionDeps = deps();
 		apiMock.login.mockResolvedValue({
+			authenticated: true,
 			user: { id: 'user-1', username: 'viewer', role: 'user' }
 		});
 
@@ -164,7 +191,7 @@ describe('session actions (SCN-AUTH-002)', () => {
 		expect(state.activeHomeSection).toBe('discover');
 		expect(navigationMock.goto).toHaveBeenCalledWith('/discover');
 		expect(actionDeps.routeData.loadSystemSettings).not.toHaveBeenCalled();
-		expect(eventsMock.connectAppEvents).toHaveBeenCalledOnce();
+		expect(actionDeps.refreshSetup).toHaveBeenCalledWith(true);
 	});
 
 	it('disconnects events and clears authenticated state on logout even when the API fails', async () => {

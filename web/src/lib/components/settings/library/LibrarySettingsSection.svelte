@@ -25,6 +25,7 @@
 	} from '$lib/settings/types';
 
 	interface Props {
+		setup?: boolean;
 		folders: LibraryFolder[];
 		form: LibraryFolderFormValue;
 		pathMappings: PathMapping[];
@@ -54,6 +55,7 @@
 	}
 
 	let {
+		setup = false,
 		folders,
 		form = $bindable(),
 		pathMappings,
@@ -98,7 +100,9 @@
 	}
 </script>
 
-<PageHeading eyebrow="Settings" title="Library" titleId="settings-title" />
+{#if !setup}
+	<PageHeading eyebrow="Settings" title="Library" titleId="settings-title" />
+{/if}
 <div class="space-y-4">
 	<Card class="overflow-visible p-5" aria-label="Root paths">
 		<div class="grid gap-4">
@@ -112,6 +116,7 @@
 				</div>
 				<Separator />
 				<LibraryFolderAccordion
+					{setup}
 					{folders}
 					{scansByFolder}
 					{openFolderId}
@@ -127,18 +132,22 @@
 					{onResetImport}
 				/>
 			</section>
-			<PathMappingSettings
-				mappings={pathMappings}
-				bind:form={pathMappingForm}
-				saving={savingPathMapping}
-				deletingId={deletingPathMappingId}
-				onSave={onSavePathMapping}
-				onDelete={onDeletePathMapping}
-			/>
+			{#if !setup}
+				<PathMappingSettings
+					mappings={pathMappings}
+					bind:form={pathMappingForm}
+					saving={savingPathMapping}
+					deletingId={deletingPathMappingId}
+					onSave={onSavePathMapping}
+					onDelete={onDeletePathMapping}
+				/>
+			{/if}
 		</div>
 	</Card>
-	<FileNamingSettings />
-	<FileDeleteSettings />
+	{#if !setup}
+		<FileNamingSettings />
+		<FileDeleteSettings />
+	{/if}
 	{#if modalOpen}
 		<SettingsFormModal title="Add library folder" onClose={closeModal}>
 			<LibraryFolderForm bind:form {saving} onSave={save} />

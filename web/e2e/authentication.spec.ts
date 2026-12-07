@@ -10,14 +10,16 @@ test('SCN-AUTH-001 anonymous visitor sees the login experience', async ({ page, 
 
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Admin login' })).toBeVisible();
-	await expect(page.getByLabel('Username')).toHaveValue('admin');
-	await expect(page.getByLabel('Password')).toHaveValue('admin');
+	await expect(page.getByLabel('Username')).toBeEmpty();
+	await expect(page.getByLabel('Password')).toBeEmpty();
 });
 
 test('SCN-AUTH-002 admin signs in with valid credentials', async ({ page }) => {
 	requireScenario('SCN-AUTH-002', 'e2e');
 
 	await page.goto('/');
+	await page.getByLabel('Username').fill(process.env.ADMIN_USERNAME ?? 'admin');
+	await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD ?? 'admin');
 	await page.getByRole('button', { name: 'Log in' }).click();
 
 	await expect(page.getByRole('navigation')).toBeVisible();

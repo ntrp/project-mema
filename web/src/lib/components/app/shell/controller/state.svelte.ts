@@ -38,6 +38,7 @@ import type {
 	UserSummary
 } from '$lib/settings/types';
 import type { UserProfile } from '$lib/profile/types';
+import type { SetupStatus } from '$lib/features/setup/api';
 import { defaultRouteState, type AppRouteState } from './routeState';
 import type { PeopleSectionKind, RelatedSectionKind } from './types';
 import { initialiseRouteState } from './stateInitializers';
@@ -51,6 +52,9 @@ export class AppShellState {
 	declare loadingProfile: boolean;
 	authenticated = $state(false);
 	loading = $state(true);
+	setupStatus = $state<SetupStatus>();
+	setupBusy = $state(false);
+	setupError = $state('');
 	savingDownloadClient = $state(false);
 	savingIndexer = $state(false);
 	savingMetadataProviderId = $state<string | undefined>();
@@ -71,8 +75,8 @@ export class AppShellState {
 	profileErrorMessage = $state('');
 	message = $state('');
 	errorMessage = $state('');
-	username = $state('admin');
-	password = $state('admin');
+	username = $state('');
+	password = $state('');
 	currentUser = $state<UserSummary | undefined>();
 	downloadForm = $state<DownloadClientFormValue>(emptyDownloadClientForm());
 	indexerForm = $state<IndexerFormValue>(emptyIndexerForm());

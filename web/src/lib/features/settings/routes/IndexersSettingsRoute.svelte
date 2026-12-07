@@ -3,11 +3,13 @@
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
 	import SettingsRouteFrame from '../SettingsRouteFrame.svelte';
 
+	let { setup = false }: { setup?: boolean } = $props();
 	const app = getAppShellContext();
 </script>
 
-<SettingsRouteFrame>
+<SettingsRouteFrame {setup}>
 	<IndexersSettingsSection
+		{setup}
 		indexers={app.indexers}
 		indexerSearch={app.indexerSearch}
 		tags={app.tags}

@@ -112,6 +112,13 @@ describe('settings route wrappers (SCN-SETTINGS-022)', () => {
 		expect(body).toContain('Metadata');
 		expect(body).toContain('TMDB');
 		expect(body).toContain('TVDB');
+		expect(body).toContain('class="grid items-start gap-[18px] md:grid-cols-2"');
+	});
+
+	it('renders one metadata provider per row in setup at every breakpoint', () => {
+		const { body } = renderRoute(MetadataSettingsRoute, createAppShell(), { setup: true });
+
+		expect(body).toContain('class="grid items-start gap-[18px] grid-cols-1"');
 	});
 });
 
@@ -159,11 +166,16 @@ describe('settings route wrappers (SCN-SETTINGS-003)', () => {
 	});
 });
 
-function renderRoute(component: SvelteComponent, app: AppShellController) {
+function renderRoute(
+	component: SvelteComponent,
+	app: AppShellController,
+	componentProps: Record<string, unknown> = {}
+) {
 	return render(RenderWithAppShell, {
 		props: {
 			app,
-			component: component as SvelteComponent<Record<string, unknown>>
+			component: component as SvelteComponent<Record<string, unknown>>,
+			componentProps
 		}
 	});
 }

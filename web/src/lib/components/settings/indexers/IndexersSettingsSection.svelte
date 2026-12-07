@@ -20,6 +20,7 @@
 	} from '$lib/settings/types';
 
 	interface Props {
+		setup?: boolean;
 		indexers: Indexer[];
 		indexerSearch: IndexerSearchResponse;
 		tags: Tag[];
@@ -40,6 +41,7 @@
 	}
 
 	let {
+		setup = false,
 		indexers,
 		indexerSearch,
 		tags,
@@ -125,32 +127,36 @@
 	}
 </script>
 
-<PageHeading eyebrow="Settings" title="Indexers" titleId="settings-title" />
+{#if !setup}
+	<PageHeading eyebrow="Settings" title="Indexers" titleId="settings-title" />
+{/if}
 <div class="space-y-4">
 	<div class="flex justify-end">
 		<SettingsAddButton label="Add indexer" onclick={openModal} />
 	</div>
 	<IndexerTable {indexers} onEdit={editIndexer} {onDelete} {onTest} {testingId} {testResults} />
-	<IndexerSearchSettingsPanel
-		search={indexerSearch}
-		clearing={clearingIndexerSearchCache}
-		saving={savingIndexerSearchSettings}
-		onClearCache={onClearIndexerSearchCache}
-		onSaveSettings={onSaveIndexerSearchSettings}
-	/>
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>Profiles and Proxies</Card.Title>
-			<Card.Description>
-				{appProfiles.length} app profile(s) · {proxies.length} proxy definition(s)
-			</Card.Description>
-		</Card.Header>
-		{#if catalogError}
-			<Card.Content>
-				<p class="m-0 text-sm text-destructive">{catalogError}</p>
-			</Card.Content>
-		{/if}
-	</Card.Root>
+	{#if !setup}
+		<IndexerSearchSettingsPanel
+			search={indexerSearch}
+			clearing={clearingIndexerSearchCache}
+			saving={savingIndexerSearchSettings}
+			onClearCache={onClearIndexerSearchCache}
+			onSaveSettings={onSaveIndexerSearchSettings}
+		/>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title>Profiles and Proxies</Card.Title>
+				<Card.Description>
+					{appProfiles.length} app profile(s) · {proxies.length} proxy definition(s)
+				</Card.Description>
+			</Card.Header>
+			{#if catalogError}
+				<Card.Content>
+					<p class="m-0 text-sm text-destructive">{catalogError}</p>
+				</Card.Content>
+			{/if}
+		</Card.Root>
+	{/if}
 	{#if modalOpen}
 		<SettingsFormModal
 			title={form.id ? 'Edit indexer' : 'Add indexer'}

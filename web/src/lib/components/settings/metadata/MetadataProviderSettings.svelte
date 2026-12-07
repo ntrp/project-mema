@@ -14,12 +14,23 @@
 		testingId?: string;
 		savingId?: string;
 		testResults: IntegrationTestResults;
+		singleColumn?: boolean;
+		actionsDisabled?: boolean;
 	}
 
-	let { metadataProviders, onSave, onTest, testingId, savingId, testResults }: Props = $props();
+	let {
+		metadataProviders,
+		onSave,
+		onTest,
+		testingId,
+		savingId,
+		testResults,
+		singleColumn = false,
+		actionsDisabled = false
+	}: Props = $props();
 </script>
 
-<div class="grid items-start gap-[18px] md:grid-cols-2">
+<div class={['grid items-start gap-[18px]', singleColumn ? 'grid-cols-1' : 'md:grid-cols-2']}>
 	{#each metadataProviderDefinitions as definition (definition.type)}
 		{@const provider = metadataProviders.find((item) => item.type === definition.type)}
 		{@const key = provider?.id ?? definition.type}
@@ -31,6 +42,7 @@
 				{onTest}
 				{testingId}
 				{savingId}
+				{actionsDisabled}
 				testResult={provider ? testResults[provider.id] : undefined}
 			/>
 		{/key}

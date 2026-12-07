@@ -62,6 +62,9 @@ export function routeStateFromPath(
 	if (path === '/') {
 		return route;
 	}
+	if (path === '/setup') {
+		return { ...route, view: 'setup' };
+	}
 	if (path === '/search/advanced') {
 		return { ...route, view: 'advanced-search', advancedQuery: searchParams.get('q') ?? '' };
 	}

@@ -16,6 +16,7 @@
 	} from '$lib/settings/types';
 
 	interface Props {
+		setup?: boolean;
 		clients: DownloadClient[];
 		form: DownloadClientFormValue;
 		saving: boolean;
@@ -27,6 +28,7 @@
 	}
 
 	let {
+		setup = false,
 		clients,
 		form = $bindable(),
 		saving,
@@ -106,7 +108,9 @@
 	}
 </script>
 
-<PageHeading eyebrow="Settings" title="Download clients" titleId="settings-title" />
+{#if !setup}
+	<PageHeading eyebrow="Settings" title="Download clients" titleId="settings-title" />
+{/if}
 <div class="space-y-4">
 	<div class="flex justify-end">
 		<SettingsAddButton label="Add download client" onclick={openModal} />

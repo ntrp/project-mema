@@ -5,6 +5,8 @@ import {
 	login as loginRequest,
 	logout as logoutRequest
 } from '$lib/app/session/api';
+import type { SessionResponse } from '$lib/app/session/types';
+import { bootstrapSetup, type SetupStatus } from '$lib/features/setup/api';
 import {
 	emptyCustomFormatForm,
 	emptyDownloadClientForm,
@@ -22,6 +24,7 @@ import type { AppShellState } from './state.svelte';
 
 interface SessionDeps {
 	clearNotice: () => void;
+	refreshSetup: (_authenticated: boolean) => Promise<SetupStatus | undefined>;
 	events: EventConnectionDeps;
 	routeData: RouteDataDeps;
 	clearActivityCache: () => void;
@@ -43,23 +46,33 @@ export function createSessionActions(state: AppShellState, deps: SessionDeps) {
 		state.loading = true;
 		state.errorMessage = '';
 
-		const session = await currentSessionRequest();
-		state.authenticated = Boolean(session?.authenticated);
+		try {
+			const session = await currentSessionRequest().catch(() => undefined);
+			await startSession(session, true);
+		} catch (error) {
+			state.setupError = errorMessageFrom(error, 'Could not check the session');
+		} finally {
+			state.loading = false;
+		}
+	}
+
+	async function startSession(session: SessionResponse | undefined, initial = false) {
+		const authenticated = Boolean(session?.authenticated);
+		state.setupStatus = undefined;
+		const setupStatus = await deps.refreshSetup(authenticated);
+		state.authenticated = authenticated;
 		state.currentUser = session?.user;
-		if (state.authenticated) {
+		if (!authenticated) return;
+
+		if (setupStatus?.completed === true) {
 			if (
-				state.currentUser?.role !== 'admin' &&
-				(state.activeView === 'settings' || state.activeView === 'system')
+				(!state.isAdmin && (state.activeView === 'settings' || state.activeView === 'system')) ||
+				(initial && state.activeHomeSection === 'blacklist')
 			) {
 				redirectToDiscover();
-			} else if (state.activeHomeSection === 'blacklist') {
-				redirectToDiscover();
 			}
-			await loadAppRouteData(state.route, state.currentUser?.role === 'admin', routeData);
-			connectEvents();
+			await loadAppRouteData(state.route, state.isAdmin, routeData);
 		}
-
-		state.loading = false;
 	}
 
 	function connectEvents() {
@@ -70,24 +83,45 @@ export function createSessionActions(state: AppShellState, deps: SessionDeps) {
 		disconnectAppEvents(state);
 	}
 
-	async function login(event: SubmitEvent) {
+	async function createFirstAdmin(event: SubmitEvent) {
 		event.preventDefault();
+		if (state.loading || state.setupBusy) return;
+		state.loading = true;
 		clearNotice();
 
 		try {
-			const session = await loginRequest(state.username, state.password);
-			state.authenticated = true;
-			state.currentUser = session.user;
-			if (
-				state.currentUser?.role !== 'admin' &&
-				(state.activeView === 'settings' || state.activeView === 'system')
-			) {
-				redirectToDiscover();
+			await bootstrapSetup(state.username, state.password);
+			state.username = '';
+			const session = await currentSessionRequest().catch(() => undefined);
+			await startSession(session);
+			if (!session?.authenticated && state.setupStatus) {
+				state.setupError =
+					'Admin created, but the session could not be opened. Check again or log in.';
 			}
-			await loadAppRouteData(state.route, state.currentUser?.role === 'admin', routeData);
-			connectEvents();
+		} catch (error) {
+			// Another admin may have closed bootstrap while this form was open.
+			await deps.refreshSetup(false);
+			state.setupError = errorMessageFrom(error, 'Could not create the first administrator');
+		} finally {
+			state.password = '';
+			state.loading = false;
+		}
+	}
+
+	async function login(event: SubmitEvent) {
+		event.preventDefault();
+		if (state.loading) return;
+		clearNotice();
+		state.loading = true;
+
+		try {
+			const session = await loginRequest(state.username, state.password);
+			state.password = '';
+			await startSession(session);
 		} catch (error) {
 			state.errorMessage = errorMessageFrom(error, 'Login failed');
+		} finally {
+			state.loading = false;
 		}
 	}
 
@@ -102,6 +136,8 @@ export function createSessionActions(state: AppShellState, deps: SessionDeps) {
 			disconnectEvents();
 			state.authenticated = false;
 			state.currentUser = undefined;
+			state.setupStatus = undefined;
+			state.password = '';
 			state.profile = undefined;
 			state.profileErrorMessage = '';
 			state.activeView = 'home';
@@ -124,6 +160,7 @@ export function createSessionActions(state: AppShellState, deps: SessionDeps) {
 			state.customFormatForm = emptyCustomFormatForm();
 			state.tagForm = emptyTagForm();
 			state.userForm = emptyUserForm();
+			await deps.refreshSetup(false);
 		}
 	}
 
@@ -134,5 +171,5 @@ export function createSessionActions(state: AppShellState, deps: SessionDeps) {
 		void goto(resolve('/discover'));
 	}
 
-	return { initialise, connectEvents, disconnectEvents, login, logout };
+	return { initialise, connectEvents, disconnectEvents, createFirstAdmin, login, logout };
 }

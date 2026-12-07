@@ -26,6 +26,24 @@ describe('root resource enablement', () => {
 		expect(enabled.indexers()).toBe(false);
 	});
 
+	it('loads only root folders when Library is selected during setup', () => {
+		const value = state({
+			activeView: 'settings',
+			activeSettingsSection: 'library',
+			setupStatus: { bootstrapRequired: false, completed: false, steps: [] }
+		});
+		const enabled = createResourceEnablement(value);
+		expect(enabled.libraryFolders()).toBe(true);
+		expect(enabled.pathMappings()).toBe(false);
+		expect(enabled.metadataProviders()).toBe(false);
+		expect(enabled.mediaProfiles()).toBe(false);
+
+		value.activeSettingsSection = 'metadata';
+		expect(enabled.libraryFolders()).toBe(false);
+		expect(enabled.pathMappings()).toBe(false);
+		expect(enabled.metadataProviders()).toBe(true);
+	});
+
 	it('enables profile and system caches only on their owning routes', () => {
 		expect(createResourceEnablement(state({ activeView: 'profile' })).profile()).toBe(true);
 		const indexing = createResourceEnablement(

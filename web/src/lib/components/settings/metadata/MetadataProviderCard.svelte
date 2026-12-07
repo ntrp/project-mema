@@ -22,20 +22,29 @@
 		testingId?: string;
 		savingId?: string;
 		testResult?: IntegrationTestResponse;
+		actionsDisabled?: boolean;
 	}
 
-	let { definition, provider, onSave, onTest, testingId, savingId, testResult }: Props = $props();
+	let {
+		definition,
+		provider,
+		onSave,
+		onTest,
+		testingId,
+		savingId,
+		testResult,
+		actionsDisabled = false
+	}: Props = $props();
 	let form = $derived(
 		provider ? metadataProviderFormFromProvider(provider) : defaultForm(definition)
 	);
 	let saving = $derived(savingId === (form.id ?? form.type));
-
 	function defaultForm(value: MetadataProviderDefinition): MetadataProviderForm {
 		const form: MetadataProviderForm = {
 			name: value.name,
 			type: value.type,
 			baseUrl: value.baseUrl,
-			enabled: value.type !== 'anidb',
+			enabled: value.type === 'tmdb',
 			fallbackEnabled: false,
 			priority: value.priority
 		};
@@ -54,11 +63,9 @@
 	function updateEnabled(value: boolean) {
 		form = { ...form, enabled: value };
 	}
-
 	function updateFallback(value: boolean) {
 		form = { ...form, fallbackEnabled: value };
 	}
-
 	function updatePriority(value: number) {
 		form = { ...form, priority: Number.isFinite(value) ? value : 0 };
 	}
@@ -75,23 +82,24 @@
 			kicker="Metadata provider"
 		>
 			{#snippet actions()}
-				<IntegrationTestStatus
-					enabled={form.enabled}
-					result={testResult}
-					testing={form.id ? testingId === form.id : false}
-				/>
+				<div class="grid gap-1">
+					<div class="flex items-center gap-2">
+						<Checkbox
+							id={`${definition.type}-metadata-enabled`}
+							checked={form.enabled}
+							onCheckedChange={(checked) => updateEnabled(checked === true)}
+						/>
+						<Label for={`${definition.type}-metadata-enabled`}>Enabled</Label>
+					</div>
+					<IntegrationTestStatus
+						result={testResult}
+						testing={form.id ? testingId === form.id : false}
+					/>
+				</div>
 			{/snippet}
 		</SectionHeading>
 
 		<div class="mb-4 grid gap-4 md:grid-cols-2">
-			<div class="flex min-h-9 items-center gap-2 self-end">
-				<Checkbox
-					id={`${definition.type}-metadata-enabled`}
-					checked={form.enabled}
-					onCheckedChange={(checked) => updateEnabled(checked === true)}
-				/>
-				<Label for={`${definition.type}-metadata-enabled`}>Enabled</Label>
-			</div>
 			{#if definition.type === 'tmdb'}
 				<div class="flex min-h-9 items-center gap-2 self-end">
 					<Checkbox
@@ -176,13 +184,13 @@
 		</div>
 
 		<div class="flex flex-wrap justify-end gap-2.5">
-			<Button type="submit" disabled={saving}>
+			<Button type="submit" disabled={saving || actionsDisabled}>
 				{saving ? 'Saving' : 'Save'}
 			</Button>
 			<Button
 				type="button"
 				variant="outline"
-				disabled={!form.id || testingId === form.id}
+				disabled={!form.id || testingId === form.id || actionsDisabled}
 				onclick={() => form.id && onTest(form.id)}
 			>
 				{testingId === form.id ? 'Testing' : 'Test'}

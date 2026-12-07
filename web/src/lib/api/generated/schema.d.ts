@@ -21,6 +21,91 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/setup': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Get setup status (step details require an administrator) */
+		get: operations['getSetup'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/bootstrap': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Create the first administrator on an empty installation */
+		post: operations['bootstrapSetup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/step': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check the selected step or skip Indexer or Downloads (admin only) */
+		post: operations['advanceSetupStep'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/complete': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Verify required settings and complete setup (admin only) */
+		post: operations['completeSetup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/reset': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Reopen setup without deleting settings (admin only) */
+		post: operations['resetSetup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/auth/login': {
 		parameters: {
 			query?: never;
@@ -3002,6 +3087,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		SetupStatus: {
+			bootstrapRequired: boolean;
+			completed: boolean;
+			steps: components['schemas']['SetupStep'][];
+		};
+		SetupStepRequest: {
+			id: string;
+			skip: boolean;
+		};
+		SetupStep: {
+			/** @description The administrator explicitly skipped this optional step. */
+			skipped?: boolean;
+			id: string;
+			ok: boolean;
+			message: string;
+		};
 		HealthResponse: {
 			status: components['schemas']['HealthStatus'];
 			/** @example 0.0.0-dev */
@@ -5830,6 +5931,15 @@ export interface components {
 		};
 	};
 	responses: {
+		/** @description Installation state and ordered prerequisite checks */
+		SetupStatusResponse: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['SetupStatus'];
+			};
+		};
 		/** @description Request validation failed */
 		BadRequest: {
 			headers: {
@@ -5934,6 +6044,90 @@ export interface operations {
 					'application/json': components['schemas']['HealthResponse'];
 				};
 			};
+		};
+	};
+	getSetup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['SetupStatusResponse'];
+		};
+	};
+	bootstrapSetup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LoginRequest'];
+			};
+		};
+		responses: {
+			/** @description Administrator created and signed in via session cookie */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: components['responses']['BadRequest'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	advanceSetupStep: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['SetupStepRequest'];
+			};
+		};
+		responses: {
+			200: components['responses']['SetupStatusResponse'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	completeSetup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['SetupStatusResponse'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+		};
+	};
+	resetSetup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['SetupStatusResponse'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
 		};
 	};
 	login: {

@@ -95,7 +95,7 @@ describe('metadata provider settings (SCN-SETTINGS-014)', () => {
 		expect(body).not.toContain('Access token');
 	});
 
-	it('renders disabled provider failure status and disabled test action', () => {
+	it('renders a disabled provider checkbox and test failure without an enabled status badge', () => {
 		const { body } = render(MetadataProviderCard, {
 			props: {
 				definition: {
@@ -127,7 +127,8 @@ describe('metadata provider settings (SCN-SETTINGS-014)', () => {
 			}
 		});
 
-		expect(body).toContain('Disabled');
+		expect(body).toContain('aria-checked="false"');
+		expect(body).not.toContain('Disabled');
 		expect(body).toContain('Test failed');
 		expect(body).toContain('Unauthorized - 9 ms');
 		expect(body).toContain('http://metadata.test/tvdb');

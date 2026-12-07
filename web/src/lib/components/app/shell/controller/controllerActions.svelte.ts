@@ -1,4 +1,5 @@
 import { createCommandMutation } from '$lib/app/query/commandMutation.svelte';
+import { createSetupActions } from '$lib/features/setup/actions';
 import { createDiscoveryActions } from './discoveryActions';
 import { createEventActions, mediaStatusFromActivity } from './events';
 import { createFormCancelActions } from './formCancelActions';
@@ -131,8 +132,10 @@ export function createControllerActions(state: AppShellState, deps: ControllerAc
 		loadMediaActionSettings: loads.loadMediaActionSettings,
 		loadProfile: profile.loadProfile
 	};
+	const setup = createSetupActions(state);
 	const session = createSessionActions(state, {
 		...notices,
+		refreshSetup: setup.refreshSetup,
 		events: {
 			loadMediaItems: deps.library.refreshItems,
 			upsertActivity: deps.activity.upsert,
@@ -159,6 +162,7 @@ export function createControllerActions(state: AppShellState, deps: ControllerAc
 		notices,
 		profile,
 		session,
+		setup,
 		discovery,
 		search,
 		media,

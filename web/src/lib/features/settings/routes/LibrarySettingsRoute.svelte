@@ -3,11 +3,13 @@
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
 	import SettingsRouteFrame from '../SettingsRouteFrame.svelte';
 
+	let { setup = false }: { setup?: boolean } = $props();
 	const app = getAppShellContext();
 </script>
 
-<SettingsRouteFrame>
+{#snippet library()}
 	<LibrarySettingsSection
+		{setup}
 		folders={app.libraryFolders}
 		bind:form={app.libraryFolderForm}
 		pathMappings={app.pathMappings}
@@ -31,4 +33,12 @@
 		onImport={app.importLibraryScanRows}
 		onResetImport={app.resetLibraryScanImport}
 	/>
-</SettingsRouteFrame>
+{/snippet}
+
+{#if setup}
+	{@render library()}
+{:else}
+	<SettingsRouteFrame>
+		{@render library()}
+	</SettingsRouteFrame>
+{/if}

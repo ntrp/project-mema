@@ -56,6 +56,7 @@ export interface QualityProfileOption {
 }
 
 export type AppView =
+	| 'setup'
 	| 'home'
 	| 'settings'
 	| 'system'

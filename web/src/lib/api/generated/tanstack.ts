@@ -16,6 +16,25 @@ import type {
 	QueryKey
 } from '@tanstack/svelte-query';
 
+export interface SetupStep {
+	/** The administrator explicitly skipped this optional step. */
+	skipped?: boolean;
+	id: string;
+	ok: boolean;
+	message: string;
+}
+
+export interface SetupStatus {
+	bootstrapRequired: boolean;
+	completed: boolean;
+	steps: SetupStep[];
+}
+
+export interface SetupStepRequest {
+	id: string;
+	skip: boolean;
+}
+
 export type HealthStatus = (typeof HealthStatus)[keyof typeof HealthStatus];
 
 export const HealthStatus = {
@@ -3868,6 +3887,11 @@ export interface ErrorResponse {
 }
 
 /**
+ * Installation state and ordered prerequisite checks
+ */
+export type SetupStatusResponseResponse = SetupStatus;
+
+/**
  * Request validation failed
  */
 export type BadRequestResponse = ErrorResponse;
@@ -4260,6 +4284,376 @@ export function createGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, T
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getGetHealthQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetSetupUrl = () => {
+	return `/api/setup`;
+};
+
+/**
+ * @summary Get setup status (step details require an administrator)
+ */
+export const getSetup = async (options?: RequestInit): Promise<SetupStatusResponseResponse> => {
+	const res = await fetch(getGetSetupUrl(), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: SetupStatusResponseResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetSetupQueryKey = () => {
+	return [`/api/setup`] as const;
+};
+
+export const getGetSetupQueryOptions = <
+	TData = Awaited<ReturnType<typeof getSetup>>,
+	TError = unknown
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getSetup>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetSetupQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getSetup>>> = ({ signal }) =>
+		getSetup({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof getSetup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetSetupQueryResult = NonNullable<Awaited<ReturnType<typeof getSetup>>>;
+export type GetSetupQueryError = unknown;
+
+/**
+ * @summary Get setup status (step details require an administrator)
+ */
+
+export function createGetSetup<TData = Awaited<ReturnType<typeof getSetup>>, TError = unknown>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getSetup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetSetupQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getBootstrapSetupUrl = () => {
+	return `/api/setup/bootstrap`;
+};
+
+/**
+ * @summary Create the first administrator on an empty installation
+ */
+export const bootstrapSetup = async (
+	loginRequest: LoginRequest,
+	options?: RequestInit
+): Promise<void> => {
+	const res = await fetch(getBootstrapSetupUrl(), {
+		...options,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(loginRequest)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: void = body ? JSON.parse(body) : undefined;
+	return data;
+};
+
+export const getBootstrapSetupQueryKey = (loginRequest?: LoginRequest) => {
+	return ['POST', `/api/setup/bootstrap`, loginRequest] as const;
+};
+
+export const getBootstrapSetupQueryOptions = <
+	TData = Awaited<ReturnType<typeof bootstrapSetup>>,
+	TError = BadRequestResponse | ConflictResponse
+>(
+	loginRequest: LoginRequest,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof bootstrapSetup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getBootstrapSetupQueryKey(loginRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof bootstrapSetup>>> = ({ signal }) =>
+		bootstrapSetup(loginRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof bootstrapSetup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type BootstrapSetupQueryResult = NonNullable<Awaited<ReturnType<typeof bootstrapSetup>>>;
+export type BootstrapSetupQueryError = BadRequestResponse | ConflictResponse;
+
+/**
+ * @summary Create the first administrator on an empty installation
+ */
+
+export function createBootstrapSetup<
+	TData = Awaited<ReturnType<typeof bootstrapSetup>>,
+	TError = BadRequestResponse | ConflictResponse
+>(
+	loginRequest: () => LoginRequest,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof bootstrapSetup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getBootstrapSetupQueryOptions(loginRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getAdvanceSetupStepUrl = () => {
+	return `/api/setup/step`;
+};
+
+/**
+ * @summary Check the selected step or skip Indexer or Downloads (admin only)
+ */
+export const advanceSetupStep = async (
+	setupStepRequest: SetupStepRequest,
+	options?: RequestInit
+): Promise<SetupStatusResponseResponse> => {
+	const res = await fetch(getAdvanceSetupStepUrl(), {
+		...options,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(setupStepRequest)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: SetupStatusResponseResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getAdvanceSetupStepQueryKey = (setupStepRequest?: SetupStepRequest) => {
+	return ['POST', `/api/setup/step`, setupStepRequest] as const;
+};
+
+export const getAdvanceSetupStepQueryOptions = <
+	TData = Awaited<ReturnType<typeof advanceSetupStep>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	setupStepRequest: SetupStepRequest,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof advanceSetupStep>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getAdvanceSetupStepQueryKey(setupStepRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof advanceSetupStep>>> = ({ signal }) =>
+		advanceSetupStep(setupStepRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof advanceSetupStep>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type AdvanceSetupStepQueryResult = NonNullable<Awaited<ReturnType<typeof advanceSetupStep>>>;
+export type AdvanceSetupStepQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse;
+
+/**
+ * @summary Check the selected step or skip Indexer or Downloads (admin only)
+ */
+
+export function createAdvanceSetupStep<
+	TData = Awaited<ReturnType<typeof advanceSetupStep>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	setupStepRequest: () => SetupStepRequest,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof advanceSetupStep>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getAdvanceSetupStepQueryOptions(setupStepRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getCompleteSetupUrl = () => {
+	return `/api/setup/complete`;
+};
+
+/**
+ * @summary Verify required settings and complete setup (admin only)
+ */
+export const completeSetup = async (
+	options?: RequestInit
+): Promise<SetupStatusResponseResponse> => {
+	const res = await fetch(getCompleteSetupUrl(), {
+		...options,
+		method: 'POST'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: SetupStatusResponseResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getCompleteSetupQueryKey = () => {
+	return ['POST', `/api/setup/complete`] as const;
+};
+
+export const getCompleteSetupQueryOptions = <
+	TData = Awaited<ReturnType<typeof completeSetup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof completeSetup>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getCompleteSetupQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof completeSetup>>> = ({ signal }) =>
+		completeSetup({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof completeSetup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CompleteSetupQueryResult = NonNullable<Awaited<ReturnType<typeof completeSetup>>>;
+export type CompleteSetupQueryError = UnauthorizedResponse | ForbiddenResponse;
+
+/**
+ * @summary Verify required settings and complete setup (admin only)
+ */
+
+export function createCompleteSetup<
+	TData = Awaited<ReturnType<typeof completeSetup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof completeSetup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getCompleteSetupQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getResetSetupUrl = () => {
+	return `/api/setup/reset`;
+};
+
+/**
+ * @summary Reopen setup without deleting settings (admin only)
+ */
+export const resetSetup = async (options?: RequestInit): Promise<SetupStatusResponseResponse> => {
+	const res = await fetch(getResetSetupUrl(), {
+		...options,
+		method: 'POST'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: SetupStatusResponseResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getResetSetupQueryKey = () => {
+	return ['POST', `/api/setup/reset`] as const;
+};
+
+export const getResetSetupQueryOptions = <
+	TData = Awaited<ReturnType<typeof resetSetup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof resetSetup>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getResetSetupQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof resetSetup>>> = ({ signal }) =>
+		resetSetup({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof resetSetup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ResetSetupQueryResult = NonNullable<Awaited<ReturnType<typeof resetSetup>>>;
+export type ResetSetupQueryError = UnauthorizedResponse | ForbiddenResponse;
+
+/**
+ * @summary Reopen setup without deleting settings (admin only)
+ */
+
+export function createResetSetup<
+	TData = Awaited<ReturnType<typeof resetSetup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof resetSetup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getResetSetupQueryOptions(options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
