@@ -30,16 +30,16 @@ describe('rendered library folder controls (SCN-SETTINGS-016)', () => {
 
 	it('renders create-folder state and disables invalid submissions', () => {
 		const empty = render(LibraryFolderCreateForm, {
-			props: { name: '   ', disabled: false, creating: false, onCreate: vi.fn() }
+			props: { name: '   ', error: '', creating: false, onCreate: vi.fn(), onCancel: vi.fn() }
 		});
-		expect(empty.body).toContain('Create under selected folder');
+		expect(empty.body).toContain('Save new folder');
 		expect(empty.body).toContain('New folder name');
 		expect(empty.body).toContain('disabled');
 
 		const creating = render(LibraryFolderCreateForm, {
-			props: { name: 'Movies', disabled: false, creating: true, onCreate: vi.fn() }
+			props: { name: 'Movies', error: '', creating: true, onCreate: vi.fn(), onCancel: vi.fn() }
 		});
-		expect(creating.body).toContain('Creating');
+		expect(creating.body).toContain('aria-busy="true"');
 	});
 
 	it('renders folder tree selection, expansion, loading, and errors', () => {
@@ -69,10 +69,11 @@ describe('rendered library folder controls (SCN-SETTINGS-016)', () => {
 		});
 
 		expect(body).toContain('Server folders');
-		expect(body).toContain('/media/movies');
+		expect(body).toContain('data-folder-row="/media/movies"');
+		expect(body).toContain('aria-label="movies"');
 		expect(body).toContain('Permission denied');
 		expect(body).toContain('aria-selected="true"');
-		expect(body).toContain('...');
+		expect(body).toContain('aria-busy="true"');
 	});
 
 	it('builds the path used to preopen the main data directory', () => {

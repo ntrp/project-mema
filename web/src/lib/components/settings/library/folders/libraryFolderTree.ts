@@ -12,12 +12,6 @@ export interface TreeNode {
 	children: string[];
 }
 
-export interface LibraryFolderPickerProps {
-	initialPath?: string;
-	onClose: () => void;
-	onUse: (_path: string) => void;
-}
-
 export function createNode(
 	entry: LibraryFolderOption,
 	parentPath: string | undefined,
@@ -46,26 +40,35 @@ export function folderPathChain(path: string) {
 	return chain;
 }
 
-export function flattenTree(treeNodes: Record<string, TreeNode>, rootPath: string) {
+export function flattenTree(
+	treeNodes: Record<string, TreeNode>,
+	rootPath: string,
+	showHidden = true
+) {
 	const root = treeNodes[rootPath];
 	if (!root) {
 		return [];
 	}
 
 	const flattened: TreeNode[] = [];
-	appendVisible(treeNodes, root, flattened);
+	appendVisible(treeNodes, root, flattened, showHidden);
 	return flattened;
 }
 
-function appendVisible(treeNodes: Record<string, TreeNode>, node: TreeNode, flattened: TreeNode[]) {
+function appendVisible(
+	treeNodes: Record<string, TreeNode>,
+	node: TreeNode,
+	flattened: TreeNode[],
+	showHidden: boolean
+) {
 	flattened.push(node);
 	if (!node.expanded) {
 		return;
 	}
 	for (const childPath of node.children) {
 		const child = treeNodes[childPath];
-		if (child) {
-			appendVisible(treeNodes, child, flattened);
+		if (child && (showHidden || !child.name.startsWith('.'))) {
+			appendVisible(treeNodes, child, flattened, showHidden);
 		}
 	}
 }

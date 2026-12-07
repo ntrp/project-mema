@@ -1,6 +1,6 @@
 import { mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import LibraryFolderPickerTestHost from './LibraryFolderPickerTestHost.svelte';
+import LibraryFolderFormTestHost from './LibraryFolderFormTestHost.svelte';
 import LibraryFolderTree from './LibraryFolderTree.svelte';
 
 const apiMock = vi.hoisted(() => ({
@@ -48,7 +48,11 @@ browserDescribe('LibraryFolderTree', () => {
 			}
 		});
 
-		folderRow('/media/movies').click();
+		const row = folderRow('/media/movies');
+		expect(row.textContent?.trim()).toBe('movies');
+		expect(row.closest('[role="treeitem"]')?.hasAttribute('aria-expanded')).toBe(false);
+		expect(row.closest('[role="treeitem"]')?.querySelectorAll('button')).toHaveLength(1);
+		row.click();
 		expect(onSelect).toHaveBeenCalledWith('/media/movies');
 	});
 
@@ -69,9 +73,10 @@ browserDescribe('LibraryFolderTree', () => {
 			return { name: folderName, path: `${parentPath}/${folderName}` };
 		});
 
-		component = mount(LibraryFolderPickerTestHost, {
+		const onSave = vi.fn();
+		component = mount(LibraryFolderFormTestHost, {
 			target: document.body,
-			props: { onClose: vi.fn(), onUse: vi.fn() }
+			props: { onSave }
 		});
 
 		await vi.waitFor(() => expect(apiMock.listLibraryFolderOptions).toHaveBeenCalledTimes(3));
@@ -88,18 +93,36 @@ browserDescribe('LibraryFolderTree', () => {
 		folderRow('/data/media/movies').click();
 		await vi.waitFor(() => expect(selectedPath()).toBe('/data/media/movies'));
 
-		const input = document.querySelector('input[placeholder="New folder name"]');
+		createButton().click();
+		const input = await vi.waitFor(() => {
+			const node = document.querySelector('input[aria-label="New folder name"]');
+			expect(node).not.toBeNull();
+			return node;
+		});
 		if (!input || !('value' in input)) throw new Error('New folder input not found');
 		input.value = 'New';
 		input.dispatchEvent(new Event('input', { bubbles: true }));
-		await vi.waitFor(() => expect(createButton().disabled).toBe(false));
-		expect(createButton().querySelector('svg')).not.toBeNull();
-		createButton().click();
+		const confirm = await vi.waitFor(() => {
+			const button = document.querySelector('button[aria-label="Save new folder"]');
+			if (!(button instanceof HTMLElement)) throw new Error('Save new folder button not found');
+			expect(button.hasAttribute('disabled')).toBe(false);
+			return button;
+		});
+		confirm.click();
 
 		await vi.waitFor(() =>
 			expect(apiMock.createLibraryFolderOption).toHaveBeenCalledWith('/data/media/movies', 'New')
 		);
 		await vi.waitFor(() => expect(selectedPath()).toBe('/data/media/movies/New'));
+		expect(onSave).not.toHaveBeenCalled();
+		const save = document.querySelector('button[form][type="submit"]');
+		if (!(save instanceof HTMLElement)) throw new Error('Add and scan button not found');
+		save.click();
+		expect(onSave).toHaveBeenCalledWith({
+			kind: 'movie',
+			manual: false,
+			path: '/data/media/movies/New'
+		});
 	});
 });
 
@@ -107,24 +130,19 @@ function folderList(currentPath: string, entries: { name: string; path: string }
 	return { currentPath, entries };
 }
 
-function folderItem(path: string) {
-	const item = [...document.querySelectorAll('[role="treeitem"]')].find((element) =>
-		element.textContent?.includes(path)
-	);
-	if (!item) throw new Error(`Folder ${path} not found`);
-	return item;
-}
-
 function folderExpandButton(path: string) {
-	const button = folderItem(path).querySelector('button');
-	if (!button) throw new Error(`Expand button for ${path} not found`);
+	const button = folderRow(path)
+		.closest('[role="treeitem"]')
+		?.querySelector('button[aria-label="Expand folder"]');
+	if (!(button instanceof HTMLElement)) throw new Error(`Expand button for ${path} not found`);
 	return button;
 }
 
 function folderRow(path: string) {
-	const buttons = folderItem(path).querySelectorAll('button');
-	const button = buttons[1] ?? buttons[0];
-	if (!button) throw new Error(`Folder row for ${path} not found`);
+	const button = [...document.querySelectorAll('button[data-folder-row]')].find(
+		(element) => element.getAttribute('data-folder-row') === path
+	);
+	if (!(button instanceof HTMLElement)) throw new Error(`Folder row for ${path} not found`);
 	return button;
 }
 

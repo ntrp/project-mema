@@ -1,13 +1,15 @@
 <script lang="ts">
+	import FolderPlusIcon from '@lucide/svelte/icons/folder-plus';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import LibraryFolderPicker from '$lib/components/settings/library/folders/LibraryFolderPicker.svelte';
+	import { onMount, tick } from 'svelte';
 	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
 	import type { LibraryFolderForm, LibraryFolderKind } from '$lib/settings/types';
+	import { createFolderBrowser } from './folders/folderBrowser.svelte';
+	import LibraryFolderCreateForm from './folders/LibraryFolderCreateForm.svelte';
+	import LibraryFolderTree from './folders/LibraryFolderTree.svelte';
 
 	interface Props {
 		form: LibraryFolderForm;
@@ -16,71 +18,125 @@
 	}
 
 	let { form = $bindable(), saving, onSave }: Props = $props();
-	let pickerOpen = $state(false);
+	const formId = $props.id();
+	const treeId = `${formId}-folders`;
+	const createId = `${formId}-create`;
+	const browser = createFolderBrowser();
+	const actionsDisabled = $derived(
+		saving ||
+			browser.loading ||
+			browser.creatingFolder ||
+			!!browser.draftParent ||
+			!browser.selectedPath
+	);
 	const kindOptions = [
 		{ value: 'movie', label: 'Movies' },
 		{ value: 'series', label: 'Series' }
 	];
 
-	function openPicker() {
-		pickerOpen = true;
+	onMount(() => {
+		void browser.initialize();
+	});
+
+	function save(event: SubmitEvent) {
+		event.preventDefault();
+		if (actionsDisabled) return;
+		form.path = browser.selectedPath;
+		return onSave(event);
 	}
 
-	function closePicker() {
-		pickerOpen = false;
+	async function createFolder() {
+		if (!(await browser.createDirectory())) return;
+		await tick();
+		globalThis.document
+			.getElementById(treeId)
+			?.querySelector('[aria-selected="true"] button[data-folder-row]')
+			?.closest('button')
+			?.focus();
 	}
 
-	function useFolder(path: string) {
-		form.path = path;
-		closePicker();
+	async function cancelFolder() {
+		if (browser.creatingFolder) return;
+		browser.cancelFolder();
+		await tick();
+		globalThis.document.getElementById(createId)?.focus();
 	}
 </script>
 
-<Card.Root aria-labelledby="library-folder-form-title">
-	<Card.Header>
-		<Card.Title id="library-folder-form-title">Add library folder</Card.Title>
-	</Card.Header>
+<div class="grid w-full max-w-[36rem] min-w-0 gap-4">
+	<form id={formId} class="grid gap-4" onsubmit={save}>
+		<div class="space-y-2">
+			<Label for={`${formId}-type`}>Folder type</Label>
+			<SettingsSelect
+				id={`${formId}-type`}
+				value={form.kind}
+				options={kindOptions}
+				onValueChange={(value) => (form.kind = value as LibraryFolderKind)}
+			/>
+		</div>
+		<div class="flex items-center justify-between gap-4 rounded-md border p-3">
+			<div>
+				<Label for={`${formId}-manual`}>Manual only</Label>
+				<p class="m-0 text-sm text-muted-foreground">
+					Automated downloads, imports, subtitles, and file processing are disabled.
+				</p>
+			</div>
+			<Switch id={`${formId}-manual`} bind:checked={form.manual} />
+		</div>
+	</form>
 
-	<Card.Content>
-		<form class="grid gap-4" onsubmit={onSave}>
-			<div class="space-y-2">
-				<Label for="library-folder-path">Folder path</Label>
-				<Input
-					id="library-folder-path"
-					bind:value={form.path}
-					placeholder="/data/library or downloads/complete"
-					required
-					maxlength={4000}
-				/>
-			</div>
-			<div class="space-y-2">
-				<Label>Folder type</Label>
-				<SettingsSelect
-					value={form.kind}
-					options={kindOptions}
-					onValueChange={(value) => (form.kind = value as LibraryFolderKind)}
-				/>
-			</div>
-			<div class="flex items-center justify-between gap-4 rounded-md border p-3">
-				<div>
-					<Label for="library-folder-manual">Manual only</Label>
-					<p class="m-0 text-sm text-muted-foreground">
-						Automated downloads, imports, subtitles, and file processing are disabled.
-					</p>
-				</div>
-				<Switch id="library-folder-manual" bind:checked={form.manual} />
-			</div>
-			<div class="flex flex-wrap justify-end gap-2">
-				<Button type="button" variant="outline" onclick={openPicker}>Browse</Button>
-				<Button type="submit" disabled={saving}>
-					<PlusIcon aria-hidden="true" />
-					<span>{saving ? 'Scanning' : 'Add and scan'}</span>
-				</Button>
-			</div>
-		</form>
-	</Card.Content>
-
-	{#if pickerOpen}
-		<LibraryFolderPicker initialPath={form.path} onClose={closePicker} onUse={useFolder} />
+	{#if browser.error}
+		<p role="alert" class="m-0 text-sm text-destructive">{browser.error}</p>
+	{:else if browser.loading}
+		<p role="status" class="m-0 text-sm text-muted-foreground">Loading folders…</p>
+	{:else}
+		<div class="flex items-center justify-between gap-3">
+			<Label for={`${formId}-hidden`}>Show hidden</Label>
+			<Switch
+				id={`${formId}-hidden`}
+				bind:checked={browser.showHidden}
+				disabled={!!browser.draftParent || browser.creatingFolder}
+			/>
+		</div>
+		<div id={treeId} class="min-w-0">
+			<LibraryFolderTree
+				visibleNodes={browser.visibleNodes}
+				selectedPath={browser.selectedPath}
+				draftParent={browser.draftParent}
+				onSelect={(path) => (browser.selectedPath = path)}
+				onToggle={(path) => void browser.toggleNode(path)}
+			>
+				{#snippet draft()}
+					<LibraryFolderCreateForm
+						bind:name={browser.newFolderName}
+						creating={browser.creatingFolder}
+						error={browser.createFolderError}
+						onCreate={() => void createFolder()}
+						onCancel={() => void cancelFolder()}
+					/>
+				{/snippet}
+			</LibraryFolderTree>
+		</div>
+		<p class="m-0 min-w-0 text-sm break-all text-muted-foreground" aria-live="polite">
+			{browser.draftParent ? 'Creating in:' : 'Selected:'}
+			<strong class="text-foreground">{browser.selectedPath}</strong>
+		</p>
 	{/if}
-</Card.Root>
+
+	<div class="flex items-center justify-between gap-2">
+		<Button
+			id={createId}
+			type="button"
+			variant="outline"
+			disabled={actionsDisabled}
+			onclick={browser.beginFolder}
+		>
+			<FolderPlusIcon aria-hidden="true" class="max-sm:hidden" />
+			Create folder
+		</Button>
+		<Button type="submit" form={formId} disabled={actionsDisabled}>
+			<PlusIcon aria-hidden="true" class="max-sm:hidden" />
+			{saving ? 'Scanning' : 'Add and scan'}
+		</Button>
+	</div>
+</div>
