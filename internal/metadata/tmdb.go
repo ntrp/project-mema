@@ -33,6 +33,9 @@ func (s *Service) searchTMDB(ctx context.Context, config Config, request SearchR
 	if err := s.doJSON(ctx, config, http.MethodGet, endpoint, nil, &payload); err != nil {
 		return nil, err
 	}
+	if payload.Results == nil {
+		return nil, ProviderPayloadError{Message: "TMDB search response did not contain results"}
+	}
 	return tmdbResults(payload.Results, request.MediaType, 20), nil
 }
 

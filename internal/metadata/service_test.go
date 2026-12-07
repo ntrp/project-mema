@@ -77,6 +77,27 @@ func TestTMDBSeriesDetailsLoadsSeasonEpisodes(t *testing.T) {
 	}
 }
 
+func TestTMDBConnectionTestRequiresResultsArray(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		want       bool
+	}{
+		{"unrelated JSON", `{"status_message":"invalid credentials"}`, false},
+		{"empty results", `{"results":[]}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
+			})}
+			key := "test-key"
+			result := NewService(client, nil).Test(t.Context(), Config{Type: "tmdb", BaseURL: "https://tmdb.test", APIKey: &key})
+			if result.Success != tc.want {
+				t.Fatalf("test result = %+v, want success=%v", result, tc.want)
+			}
+		})
+	}
+}
+
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (fn roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
