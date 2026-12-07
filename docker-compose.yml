@@ -20,10 +20,14 @@ services:
     environment:
       ADDR: ":18080"
       APP_ENV: development
-      DATABASE_URL: postgres://media_manager:media_manager@postgres:5432/media_manager?sslmode=disable
+      DATABASE_URL: ${APP_DATABASE_URL:-${DATABASE_URL:-}}
+      DB_HOST: ${DB_HOST-postgres}
+      DB_PORT: ${DB_PORT-5432}
+      DB_NAME: ${DB_NAME-media_manager}
+      DB_USER: ${DB_USER-media_manager}
+      DB_PASSWORD: ${DB_PASSWORD-media_manager}
+      DB_SSLMODE: ${DB_SSLMODE-disable}
       WEB_DIR: /app/web
-      ADMIN_USERNAME: admin
-      ADMIN_PASSWORD: admin
       MEDIA_DATA_DIR: /data
     ports:
       - "18080:18080"

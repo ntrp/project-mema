@@ -2,8 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MEDIA_DATA_DIR="${MEDIA_DATA_DIR:-$ROOT_DIR/.data/media}"
-ADDR="${ADDR:-:18080}"
 WEB_PORT="${WEB_PORT:-15173}"
 
 api_pid=""
@@ -42,7 +40,7 @@ trap 'cleanup; exit 143' TERM
 start_api() {
 	(
 		cd "$ROOT_DIR"
-		MEDIA_DATA_DIR="$MEDIA_DATA_DIR" ADDR="$ADDR" ./scripts/dev-api-watch.sh
+		./scripts/dev-api-watch.sh
 	) &
 	api_pid="$!"
 }
@@ -56,7 +54,7 @@ start_web() {
 	)
 }
 
-echo "==> starting API watcher on http://127.0.0.1${ADDR/:/:}"
+echo "==> starting API watcher"
 start_api
 
 echo "==> starting frontend dev server on http://127.0.0.1:$WEB_PORT"

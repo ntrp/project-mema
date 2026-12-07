@@ -3,37 +3,37 @@ package main
 import (
 	"context"
 	"database/sql"
-	"database/sql/driver"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"media-manager/internal/storage"
+	"media-manager/internal/testdb"
 )
 
-type recordingExecer struct {
-	query string
-	args  []any
-}
-
-func (db *recordingExecer) ExecContext(_ context.Context, query string, args ...any) (sql.Result, error) {
-	db.query, db.args = query, args
-	return driver.RowsAffected(1), nil
-}
-
-func TestResetSeedsConfiguredDefaultAdmin(t *testing.T) {
+func TestSeedDevelopmentAdminMarksSetupComplete(t *testing.T) {
 	t.Setenv("ADMIN_USERNAME", "local-admin")
 	t.Setenv("ADMIN_PASSWORD", "local-password")
-	db := &recordingExecer{}
-	if err := ensureDefaultAdminUser(context.Background(), db); err != nil {
+	ctx := t.Context()
+	databaseURL := testdb.Create(t)
+	if err := storage.EnsureSchema(ctx, databaseURL); err != nil {
 		t.Fatal(err)
 	}
-	if len(db.args) != 3 || db.args[1] != "local-admin" {
-		t.Fatalf("admin seed args = %#v", db.args)
-	}
-	hash, ok := db.args[2].(string)
-	if !ok || !storage.VerifyPassword("local-password", hash) {
-		t.Fatal("admin password was not seeded with the configured value")
+	if err := withDB(ctx, databaseURL, func(db *sql.DB) error {
+		if err := seedDevelopmentAdmin(ctx, db); err != nil {
+			return err
+		}
+		var hash string
+		var completed bool
+		if err := db.QueryRowContext(ctx, `select password_hash, completed from app.users, app.setup_state where username = 'local-admin' and role = 'admin' and singleton`).Scan(&hash, &completed); err != nil {
+			return err
+		}
+		if !completed || !storage.VerifyPassword("local-password", hash) {
+			t.Fatal("development admin credentials or completed setup were not seeded")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 }
 

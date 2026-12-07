@@ -3,11 +3,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GOCACHE="${GOCACHE:-$ROOT_DIR/.cache/go-build}"
-ADDR="${ADDR:-:18080}"
-DATABASE_URL="${DATABASE_URL:-postgres://media_manager:media_manager@localhost:15432/media_manager?sslmode=disable}"
-WEB_DIR="${WEB_DIR:-web/build}"
-APP_ENV="${APP_ENV:-development}"
-MEDIA_DATA_DIR="${MEDIA_DATA_DIR:-$ROOT_DIR/.data/media}"
 OPENAPI_FINGERPRINT_FILE="${OPENAPI_FINGERPRINT_FILE:-$ROOT_DIR/.cache/dev-api-openapi.sha}"
 
 server_pid=""
@@ -47,15 +42,9 @@ run_api() {
 		GOCACHE="$GOCACHE" go build -o bin/server ./cmd/server
 	)
 
-	echo "==> starting API on $ADDR"
+	echo "==> starting API"
 	cd "$ROOT_DIR"
-	exec env \
-		ADDR="$ADDR" \
-		APP_ENV="$APP_ENV" \
-		DATABASE_URL="$DATABASE_URL" \
-		MEDIA_DATA_DIR="$MEDIA_DATA_DIR" \
-		WEB_DIR="$WEB_DIR" \
-		"$ROOT_DIR/bin/server"
+	exec "$ROOT_DIR/bin/server"
 }
 
 cleanup() {
@@ -102,7 +91,7 @@ restart_api() {
 	server_pid="$!"
 }
 
-echo "==> watching API sources; API URL is http://127.0.0.1${ADDR/:/:}"
+echo "==> watching API sources"
 if command -v watchexec >/dev/null 2>&1; then
 	watch_args=(
 		--restart

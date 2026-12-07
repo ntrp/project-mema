@@ -29,7 +29,10 @@ The default local database URL is:
 postgres://media_manager:media_manager@localhost:15432/media_manager?sslmode=disable
 ```
 
-## Reset The Development Database
+## Optional: Load Development Fixtures
+
+Skip this step for a fresh installation. The server creates the schema and
+production defaults at startup. The following command **replaces local data**:
 
 ```sh
 make db-reset
@@ -39,6 +42,11 @@ Development database cleanup, reset, and local seed application are external
 tools. They are not part of the production server command.
 
 ## Run The App
+
+Mema requires a reachable PostgreSQL database at startup. Set the database
+connection using [environment variables or a YAML configuration file](/user-guide/getting-started/configuration/)
+before starting the server. Changing databases does not migrate existing users
+or settings.
 
 Start the Go API:
 
@@ -55,7 +63,21 @@ make dev-web
 The API listens on port `18080` and the frontend listens on port `15173` by
 default.
 
-After the app is running, continue with the
-[Setup Guide](/user-guide/using/setup-guide/). It walks through metadata
-providers, library folders, path mappings, download clients, indexers, quality
-settings, profiles, and subtitle providers in the recommended order.
+## Claim a Fresh Installation
+
+Keep Mema on a trusted network until you have created its first administrator.
+Open the frontend and choose the first administrator’s username and password.
+Only the first successful request creates the account and signs it in; there
+are no default credentials or second login prompt. Existing installations
+continue to use normal login.
+
+The sidebar lists **Library → Metadata → Indexer → Downloads**.
+Select any step to open it. Selecting a step does not run its check; use
+**Continue** beside its title to validate the saved settings.
+
+Library needs at least one accessible movie or series root path. Metadata tests
+the TMDB connection. Indexer and Downloads each offer **Skip**. You can configure
+those integrations and path mappings later in Settings. Each step has its own
+URL; opening `/setup` resumes at the first unfinished step.
+
+See the [Setup Guide](/user-guide/using/setup-guide/) for configuration examples.

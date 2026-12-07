@@ -1,13 +1,12 @@
 GOCACHE ?= $(CURDIR)/.cache/go-build
 GOFLAGS ?=
 DATABASE_URL ?= postgres://media_manager:media_manager@localhost:15432/media_manager?sslmode=disable
-MEDIA_DATA_DIR ?= $(CURDIR)/.data/media
 IMAGE ?= project-mema:local
 APP_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.0.0-dev)
 APP_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo dev)
 APP_SOURCE_URL ?= Not configured
 
-.PHONY: api-generate api-generate-go api-generate-web build check coverage coverage-backend coverage-web db-clean db-reset db-seed-local dev dev-api dev-api-watch dev-watch dev-web docker-build docs-build docs-dev docs-install docs-preview format river-migrate sqlc-generate test test-api test-deps test-e2e verify-generated verify-sqlc-generated web-install
+.PHONY: api-generate api-generate-go api-generate-web build check coverage coverage-backend coverage-web db-clean db-wipe db-reset db-seed-local dev dev-api dev-api-watch dev-watch dev-web docker-build docs-build docs-dev docs-install docs-preview format river-migrate sqlc-generate test test-api test-deps test-e2e verify-generated verify-sqlc-generated web-install
 
 api-generate: api-generate-go api-generate-web
 
@@ -56,6 +55,8 @@ coverage-backend: test-deps
 coverage-web:
 	cd web && pnpm run test:coverage
 
+db-wipe: db-clean
+
 db-clean:
 	GOCACHE=$(GOCACHE) DATABASE_URL=$(DATABASE_URL) go run ./cmd/devdb clean
 
@@ -71,11 +72,14 @@ river-migrate:
 dev:
 	$(MAKE) dev-api-watch & $(MAKE) dev-web & wait
 
+# Host-run development uses the bundled Compose database unless configured otherwise.
+dev-api dev-api-watch dev-watch: export MEMA_CONFIG_FILE ?= $(firstword $(wildcard mema.yaml) mema.example.yaml)
+
 dev-api:
-	GOCACHE=$(GOCACHE) MEDIA_DATA_DIR=$(MEDIA_DATA_DIR) go run ./cmd/server
+	GOCACHE=$(GOCACHE) go run ./cmd/server
 
 dev-api-watch:
-	MEDIA_DATA_DIR=$(MEDIA_DATA_DIR) ./scripts/dev-api-watch.sh
+	./scripts/dev-api-watch.sh
 
 dev-watch:
 	./scripts/dev-watch.sh
@@ -110,7 +114,7 @@ test-deps:
 	docker compose up -d postgres
 
 test-e2e: test-deps
-	cd web && pnpm run e2e
+	cd web && DATABASE_URL="$(DATABASE_URL)" pnpm run e2e
 
 web-install:
 	cd web && pnpm install

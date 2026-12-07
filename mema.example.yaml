@@ -1,0 +1,11 @@
+# Copy to mema.yaml for a host-run API using the development Compose database.
+# Replace these credentials and use verified TLS in production.
+addr: ':18080'
+session_ttl: 24h
+database:
+  host: localhost
+  port: 15432
+  name: media_manager
+  user: media_manager
+  password: media_manager
+  sslmode: disable

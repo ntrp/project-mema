@@ -15,7 +15,6 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"media-manager/internal/config"
 	"media-manager/internal/storage"
 )
 
@@ -84,7 +83,7 @@ func reset(ctx context.Context, databaseURL string) error {
 		if err := applyOptionalSeed(ctx, db, devLocalSeedPath); err != nil {
 			return err
 		}
-		return ensureDefaultAdminUser(ctx, db)
+		return seedDevelopmentAdmin(ctx, db)
 	})
 }
 
@@ -92,19 +91,24 @@ type contextExecer interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }
 
-func ensureDefaultAdminUser(ctx context.Context, db contextExecer) error {
-	cfg := config.Load()
-	hash, err := storage.HashPassword(cfg.AdminPassword)
+func seedDevelopmentAdmin(ctx context.Context, db contextExecer) error {
+	username := envString("ADMIN_USERNAME", "admin")
+	hash, err := storage.HashPassword(envString("ADMIN_PASSWORD", "admin"))
 	if err != nil {
-		return fmt.Errorf("default admin password hash failed: %w", err)
+		return fmt.Errorf("development admin password hash failed: %w", err)
 	}
 	_, err = db.ExecContext(ctx, `
-		insert into app.users (id, username, password_hash, role)
-		select $1, $2, $3, 'admin'
-		where not exists (select 1 from app.users where username = $2)
-	`, uuid.New(), cfg.AdminUsername, hash)
+		with seeded_admin as (
+			insert into app.users (id, username, password_hash, role)
+			select $1, $2, $3, 'admin'
+			where not exists (select 1 from app.users where lower(username) = lower($2))
+			returning id
+		)
+		update app.setup_state set completed = true
+		where singleton and (exists (select 1 from seeded_admin) or exists (select 1 from app.users where role = 'admin'))
+	`, uuid.New(), username, hash)
 	if err != nil {
-		return fmt.Errorf("default admin seed failed: %w", err)
+		return fmt.Errorf("development admin seed failed: %w", err)
 	}
 	return nil
 }

@@ -90,7 +90,22 @@ PIA via `haugene/transmission-openvpn`, stores its ignored local config under
 TRANSMISSION_OPENVPN_CONFIG=sweden docker compose up -d transmission-openvpn
 ```
 
-Create the development schema:
+The server reads `mema.yaml` from its working directory, or the file named by
+`MEMA_CONFIG_FILE`. Environment variables override matching YAML settings.
+See [`mema.example.yaml`](mema.example.yaml) for a host-run development example.
+
+Configure PostgreSQL through environment variables or the YAML file and make sure
+it’s reachable before starting Mema. Open a fresh installation on a trusted
+network and create the first administrator; you are signed in immediately.
+There are no production default credentials. To finish setup,
+Library and Metadata must pass. Indexer and Downloads can be skipped
+and configured later in Settings. Select any step in the left sidebar to visit it.
+
+To test first-run setup again, stop the API, run `make db-wipe`, then restart
+it. This deletes the local application data, including users and settings,
+without loading development fixtures. Media files and River jobs are not removed.
+
+For **development fixtures only**, reset the local database instead (destructive):
 
 ```sh
 make db-reset
@@ -199,12 +214,13 @@ Run the app image with the compose-managed PostgreSQL service:
 docker compose up --build app
 ```
 
-For a direct container run, point `DATABASE_URL` at a reachable PostgreSQL
-instance and mount media storage at `/data`:
+For a direct container run, put your `DB_*` settings in a private env file
+and mount media storage at `/data`. Use a database host reachable from inside
+the container. Alternatively, mount `mema.yaml` at `/app/mema.yaml:ro`.
 
 ```sh
 docker run --rm -p 18080:18080 \
-  -e DATABASE_URL=postgres://media_manager:media_manager@host.docker.internal:15432/media_manager?sslmode=disable \
+  --env-file .env \
   -v "$PWD/.data/media:/data" \
   project-mema:local
 ```

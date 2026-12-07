@@ -12,27 +12,54 @@ import (
 	"media-manager/internal/testdb"
 )
 
-func TestOpenDatabaseCreatesRiverSchema(t *testing.T) {
-	cfg := config.Config{
-		DatabaseURL:   testdb.Create(t),
-		AdminUsername: "admin",
-		AdminPassword: "password",
-	}
+func TestOpenDatabaseCreatesRiverSchemaWithoutDefaultAdmin(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("ADMIN_USERNAME", "admin")
+	t.Setenv("ADMIN_PASSWORD", "admin")
+	cfg := config.Config{DatabaseURL: testdb.Create(t)}
 	for range 2 {
 		pool, err := openDatabase(context.Background(), cfg)
 		if err != nil {
 			t.Fatal(err)
 		}
-		var jobsExist, queuesExist bool
+		var jobsExist, queuesExist, usersExist bool
 		err = pool.QueryRow(context.Background(), `
-			select to_regclass('river_job') is not null, to_regclass('river_queue') is not null
-		`).Scan(&jobsExist, &queuesExist)
+			select to_regclass('river_job') is not null, to_regclass('river_queue') is not null,
+			       exists (select 1 from app.users)
+		`).Scan(&jobsExist, &queuesExist, &usersExist)
 		pool.Close()
 		if err != nil {
 			t.Fatal(err)
 		}
+		if usersExist {
+			t.Fatal("startup created a default user")
+		}
 		if !jobsExist || !queuesExist {
 			t.Fatalf("River tables missing: river_job=%v river_queue=%v", jobsExist, queuesExist)
+		}
+	}
+}
+
+func TestNewConnectedAppGatesNormalAPIUntilSetup(t *testing.T) {
+	cfg := config.Config{DatabaseURL: testdb.Create(t), AppEnv: "production", MediaDataDir: t.TempDir()}
+	pool, err := openDatabase(t.Context(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	app, err := newConnectedApp(cfg, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]int{
+		"/api/health":         http.StatusOK,
+		"/api/setup":          http.StatusOK,
+		"/api/settings/users": http.StatusConflict,
+	} {
+		res := httptest.NewRecorder()
+		app.ServeHTTP(res, httptest.NewRequest(http.MethodGet, path, nil))
+		if res.Code != want {
+			t.Errorf("GET %s: got %d, want %d; body = %s", path, res.Code, want, res.Body.String())
 		}
 	}
 }

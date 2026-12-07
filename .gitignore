@@ -28,6 +28,7 @@ docs/website/node_modules/
 output/playwright/
 
 # Local config
+/mema.yaml
 .env
 .env.*
 !.env.example
