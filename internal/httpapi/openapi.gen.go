@@ -5941,7 +5941,7 @@ type ServerInterface interface {
 	// Stream server-sent application events
 	// (GET /events)
 	StreamEvents(w http.ResponseWriter, r *http.Request)
-	// Get application health
+	// Check application readiness and database connectivity
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
 	// Search selected metadata providers with detailed filters
@@ -6625,7 +6625,7 @@ func (_ Unimplemented) StreamEvents(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Get application health
+// Check application readiness and database connectivity
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)

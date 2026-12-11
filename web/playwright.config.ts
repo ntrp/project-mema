@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:15173';
-const reuseExistingServer = !process.env.CI;
+const baseURL = 'http://127.0.0.1:15173';
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -13,23 +12,18 @@ export default defineConfig({
 	},
 	webServer: [
 		{
-			command: 'ADDR=0.0.0.0:18080 make dev-api',
+			command: 'sh scripts/e2e-api.sh',
 			cwd: '..',
 			url: 'http://127.0.0.1:18080/api/health',
-			reuseExistingServer,
-			timeout: 120_000
+			reuseExistingServer: false,
+			stdout: 'pipe',
+			stderr: 'pipe',
+			timeout: 180_000
 		},
 		{
-			command: 'node e2e/support/mock-services.mjs',
-			url: 'http://127.0.0.1:18180/health',
-			reuseExistingServer,
-			timeout: 30_000
-		},
-		{
-			command:
-				'NVIM_LISTEN_ADDRESS=/tmp/project-mema.nvim LAUNCH_EDITOR=/Users/ntrp/_pws/project-mema/scripts/open-in-nvim.sh pnpm exec vite dev --host 0.0.0.0 --port 15173',
+			command: 'pnpm exec vite dev --host 127.0.0.1 --port 15173 --strictPort',
 			url: baseURL,
-			reuseExistingServer,
+			reuseExistingServer: false,
 			timeout: 120_000
 		}
 	],

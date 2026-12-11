@@ -1,6 +1,6 @@
 FROM node:24-bookworm AS web-build
 WORKDIR /src/web
-COPY web/package.json web/pnpm-lock.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN corepack enable && pnpm install --frozen-lockfile
 COPY web ./
 COPY api /src/api
@@ -21,6 +21,7 @@ ARG APP_SOURCE_URL=Not configured
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
+        curl \
         ffmpeg \
         mediainfo \
         mkvtoolnix \
@@ -28,6 +29,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=go-build /out/server /app/server
 COPY --from=web-build /src/web/build /app/web
+COPY scripts/container-healthcheck.sh /app/healthcheck.sh
 ENV ADDR=:18080 \
     APP_ENV=production \
     WEB_DIR=/app/web \
@@ -35,4 +37,6 @@ ENV ADDR=:18080 \
     APP_COMMIT=$APP_COMMIT \
     APP_SOURCE_URL=$APP_SOURCE_URL
 EXPOSE 18080
+HEALTHCHECK --interval=10s --timeout=4s --start-period=30s --retries=3 \
+    CMD ["sh", "/app/healthcheck.sh"]
 ENTRYPOINT ["/app/server"]

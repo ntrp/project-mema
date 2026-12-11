@@ -4229,7 +4229,7 @@ export const getGetHealthUrl = () => {
 };
 
 /**
- * @summary Get application health
+ * @summary Check application readiness and database connectivity
  */
 export const getHealth = async (options?: RequestInit): Promise<HealthResponse> => {
 	const res = await fetch(getGetHealthUrl(), {
@@ -4249,7 +4249,7 @@ export const getGetHealthQueryKey = () => {
 
 export const getGetHealthQueryOptions = <
 	TData = Awaited<ReturnType<typeof getHealth>>,
-	TError = unknown
+	TError = ErrorResponse
 >(options?: {
 	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
 	fetch?: RequestInit;
@@ -4269,13 +4269,16 @@ export const getGetHealthQueryOptions = <
 };
 
 export type GetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>;
-export type GetHealthQueryError = unknown;
+export type GetHealthQueryError = ErrorResponse;
 
 /**
- * @summary Get application health
+ * @summary Check application readiness and database connectivity
  */
 
-export function createGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TError = unknown>(
+export function createGetHealth<
+	TData = Awaited<ReturnType<typeof getHealth>>,
+	TError = ErrorResponse
+>(
 	options?: () => {
 		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
 		fetch?: RequestInit;

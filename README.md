@@ -175,6 +175,21 @@ make test-api
 make test-e2e
 ```
 
+For E2E, install Go, Node/pnpm, Docker Compose with `up --wait` support,
+and the web dependencies (`make web-install`). Install Chromium with
+`pnpm --dir web exec playwright install chromium` (add `--with-deps` on Linux CI).
+From the repository root, `make test-e2e` starts the bundled PostgreSQL and
+waits for its TCP healthcheck, then starts the API and waits for HTTP 200 from
+`/api/health`. Direct `pnpm run e2e` from `web/` uses the same startup. Keep
+ports 18080 and 15173 free so Playwright can start its own servers. Set `POSTGRES_PORT` if the
+default 15432 is taken, or supply `DATABASE_URL` for an already running test
+database. The launcher prints Compose diagnostics if PostgreSQL fails to start;
+Playwright streams API startup logs.
+
+The production image reports its own Docker health status via `/api/health`,
+independent of PostgreSQL's container status. The API only listens after
+startup completes and returns HTTP 503 if it loses database connectivity.
+
 Behavior scenarios live in `features/behavior` and use stable IDs such as
 `SCN-AUTH-001`. Gherkin scenarios drive API/integration and E2E tests; focused
 Go and TypeScript unit tests remain normal code tests and reference the relevant

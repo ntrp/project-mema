@@ -113,8 +113,8 @@ test-api: test-deps
 test-deps:
 	docker compose up -d postgres
 
-test-e2e: test-deps
-	cd web && DATABASE_URL="$(DATABASE_URL)" pnpm run e2e
+test-e2e:
+	cd web && pnpm run e2e
 
 web-install:
 	cd web && pnpm install

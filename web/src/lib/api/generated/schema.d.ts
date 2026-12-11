@@ -11,7 +11,7 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Get application health */
+		/** Check application readiness and database connectivity */
 		get: operations['getHealth'];
 		put?: never;
 		post?: never;
@@ -6042,6 +6042,15 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['HealthResponse'];
+				};
+			};
+			/** @description The application cannot reach its database */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
 		};
