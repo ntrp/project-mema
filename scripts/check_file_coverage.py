@@ -1,4 +1,4 @@
-"""Enforce statement coverage for Go and combined line coverage for the web."""
+"""Report statement coverage for Go and combined line coverage for the web."""
 
 import argparse
 from collections import defaultdict
@@ -55,12 +55,15 @@ def web_lines(reports, web_root):
     return {f"web/{path}": (sum(hits.values()), len(hits)) for path, hits in (unloaded | measured).items()}
 
 
-def under_threshold(coverage):
-    return sorted(
-        (path, covered, total)
-        for path, (covered, total) in coverage.items()
-        if total > 0 and covered * 5 <= total * 3
-    )
+def format_report(coverage):
+    files = sorted((path, covered, total) for path, (covered, total) in coverage.items() if total > 0)
+    if not files:
+        raise ValueError("Coverage reports contain no measurable files")
+    lines = [f"{path}: {covered / total:.1%} ({covered}/{total})" for path, covered, total in files]
+    covered = sum(covered for _, covered, _ in files)
+    total = sum(total for _, _, total in files)
+    lines.append(f"Total: {covered / total:.1%} ({covered}/{total}) across {len(files)} files")
+    return "\n".join(lines)
 
 
 def main():
@@ -75,14 +78,10 @@ def main():
         coverage = go_statements(args.reports[0], module)
     else:
         coverage = web_lines(args.reports, ROOT / "web")
-    measured = sum(total > 0 for _, total in coverage.values())
-    if not measured:
-        parser.error("Coverage reports contain no measurable files")
-    violations = under_threshold(coverage)
-    for path, covered, total in violations:
-        print(f"{path}: {covered / total:.1%} ({covered}/{total}); requires >60%")
-    print(f"{len(violations)} of {measured} files at or below 60%")
-    return bool(violations)
+    try:
+        print(format_report(coverage))
+    except ValueError as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

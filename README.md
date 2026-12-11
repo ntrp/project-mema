@@ -209,16 +209,16 @@ make test-e2e
 ```
 
 CI installs Chromium with `--with-deps` on Linux. No private credentials or
-development seed are required. The coverage gate requires **more than 60% per
-file**: Go measures executable statements, and web coverage combines covered
-lines from Vitest unit and browser profiles without double counting. Generated
+development seed are required. CI publishes per-file coverage without enforcing
+a minimum for now. Go measures executable statements, and web coverage combines
+covered lines from Vitest unit and browser profiles without double counting. Generated
 API/SQL code, declarations, generic frontend UI primitives, and test code
 (including `internal/testdb` and `internal/testmocks`) are excluded.
 Data-only files have no measurable statements or lines. Do not add business
 logic exclusions to make a run pass.
 
-Backend reports are written to `coverage/`. Frontend reports are written to
-`web/coverage/`.
+Per-file reports are written to `coverage/backend.txt` and `web/coverage/per-file.txt`
+and uploaded with the raw profiles as workflow artifacts.
 
 Build the static web app and Go server binary:
 

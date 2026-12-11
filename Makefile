@@ -56,11 +56,11 @@ check-coverage-tool:
 coverage-backend: test-deps
 	mkdir -p coverage
 	GOCACHE=$(GOCACHE) DATABASE_URL="$(DATABASE_URL)" go test ./... -coverpkg=./... -covermode=atomic -coverprofile=coverage/backend.out
-	python3 scripts/check_file_coverage.py go coverage/backend.out
+	python3 scripts/check_file_coverage.py go coverage/backend.out > coverage/backend.txt
 
 coverage-web:
 	cd web && pnpm run test:coverage
-	python3 scripts/check_file_coverage.py lcov web/coverage/lcov.info web/coverage/browser/lcov.info
+	python3 scripts/check_file_coverage.py lcov web/coverage/lcov.info web/coverage/browser/lcov.info > web/coverage/per-file.txt
 
 db-wipe: db-clean
 

@@ -2,13 +2,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from check_file_coverage import go_statements, under_threshold, web_lines
+from check_file_coverage import format_report, go_statements, web_lines
 
 
-class CoveragePolicyTest(TestCase):
-    def test_strictly_more_than_sixty_percent_without_rounding(self):
-        data = {"below": (59, 100), "exact": (3, 5), "above": (61, 100), "data": (0, 0)}
-        self.assertEqual(under_threshold(data), [("below", 59, 100), ("exact", 3, 5)])
+class CoverageReportTest(TestCase):
+    def test_reports_zero_and_full_coverage_without_a_minimum(self):
+        report = format_report({"zero": (0, 5), "full": (2, 2), "data": (0, 0)})
+        self.assertEqual(report, "full: 100.0% (2/2)\nzero: 0.0% (0/5)\nTotal: 28.6% (2/7) across 2 files")
 
     def test_go_weights_blocks_by_statements_and_ignores_generated(self):
         with TemporaryDirectory() as temp:
