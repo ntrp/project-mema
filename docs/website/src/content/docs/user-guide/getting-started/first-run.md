@@ -75,9 +75,10 @@ The sidebar lists **Library → Metadata → Indexer → Downloads**.
 Select any step to open it. Selecting a step does not run its check; use
 **Continue** beside its title to validate the saved settings.
 
-Library needs at least one accessible movie or series root path. Metadata tests
-the TMDB connection. Indexer and Downloads each offer **Skip**. You can configure
-those integrations and path mappings later in Settings. Each step has its own
+Library needs at least one accessible movie root and one accessible series root.
+Path mappings are optional, but every saved mapping must point to a directory
+Mema can access. Metadata tests the TMDB connection. Indexer and Downloads each
+offer **Skip** and can be configured later in Settings. Each step has its own
 URL; opening `/setup` resumes at the first unfinished step.
 
 See the [Setup Guide](/user-guide/using/setup-guide/) for configuration examples.

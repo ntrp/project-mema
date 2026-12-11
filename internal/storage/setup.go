@@ -30,7 +30,7 @@ func (s *SettingsStore) IsSetupCompleted(ctx context.Context) (bool, error) {
 	return completed.Bool, err
 }
 
-// UpdateSetupState serializes setup attempts with each other and with reset.
+// UpdateSetupState serializes setup attempts, reset, and writes to the settings being validated.
 // Validation reads use the locking transaction so checks don't need a second pool connection.
 func (s *SettingsStore) UpdateSetupState(ctx context.Context, update func(*SettingsStore, SetupState) (bool, json.RawMessage, error)) (SetupState, error) {
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
@@ -44,6 +44,13 @@ func (s *SettingsStore) UpdateSetupState(ctx context.Context, update func(*Setti
 		return SetupState{}, err
 	}
 	state := SetupState{BootstrapRequired: row.BootstrapRequired, Completed: row.Completed, Steps: row.Steps}
+	if !state.Completed {
+		// Keep the checked configuration stable until the setup outcome is committed.
+		if _, err := tx.Exec(ctx, `lock table app.download_clients, app.indexers, app.library_folders,
+			app.metadata_providers, app.path_mappings in share mode`); err != nil {
+			return SetupState{}, err
+		}
+	}
 	completed, steps, err := update(checks, state)
 	if err != nil {
 		return SetupState{}, err

@@ -141,12 +141,12 @@
 					{/if}
 				</div>
 				<p>{step.description}</p>
-				{#if step.id === 'roots'}
-					<p class="sr-only" role="status">{rootReason}</p>
-				{:else if stepError}
+				{#if stepError}
 					<p role="alert" class="rounded-md border border-destructive p-3 text-destructive">
 						{stepError}
 					</p>
+				{:else if step.id === 'roots'}
+					<p class="sr-only" role="status">{rootReason}</p>
 				{/if}
 				{#if step.id === 'roots'}
 					<LibrarySettingsRoute setup />

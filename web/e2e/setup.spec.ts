@@ -82,11 +82,11 @@ test('reveals and scrolls to the preferred folder under a hidden ancestor', asyn
 	expect(await tree.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
 
-test('needs one saved root and shows Library validation in the Continue tooltip', async ({
-	page
-}) => {
+test('shows optional path mappings and retries Library validation', async ({ page }) => {
 	const state = await mockSetup(page);
 	await page.goto('/setup?step=library');
+	await expect(page.getByRole('heading', { name: 'Path Mappings' })).toBeVisible();
+	await expect(page.getByText('No paths have been defined.')).toBeVisible();
 	const next = page.getByRole('button', { name: 'Continue', exact: true });
 	await expect(next).toBeDisabled();
 	const tooltip = page.locator('[data-slot="tooltip-content"]');
@@ -96,7 +96,7 @@ test('needs one saved root and shows Library validation in the Continue tooltip'
 	await next.press('Enter');
 	expect(state.submissions).toEqual([]);
 	await expect(page.getByRole('heading', { name: 'Library', exact: true })).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Add path', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Add path', exact: true })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Add library folder' }).click();
 	const modal = page.getByRole('dialog', { name: 'Add library folder' });
@@ -162,7 +162,7 @@ test('needs one saved root and shows Library validation in the Continue tooltip'
 	await page.getByRole('heading', { name: 'Set up Mema' }).hover();
 	await next.hover();
 	await expect(tooltip).toContainText('No accessible root path.');
-	await expect(page.getByRole('alert')).toHaveCount(0);
+	await expect(page.getByRole('alert')).toContainText('No accessible root path.');
 	check.ok = true;
 	await next.click();
 	await expect(page).toHaveURL(/\/setup\?step=metadata$/);
@@ -275,7 +275,16 @@ test('retries failures in place, resumes progress, and opens Mema on server comp
 	await expect(indexer).toHaveAccessibleDescription('Skipped');
 	await expect(current).toHaveAccessibleName('Downloads');
 	await expect(page).toHaveURL(/\/setup\?step=downloads$/);
+	const library = state.checks.get('roots')!;
+	Object.assign(library, {
+		ok: false,
+		message: 'Path mapping row 1 has an inaccessible app folder.'
+	});
 	await skip.click();
+	await expect(current).toHaveAccessibleName('Library');
+	await expect(page.getByRole('alert')).toContainText('Path mapping row 1');
+	library.ok = true;
+	await next.click();
 	await expect(page).toHaveURL(/\/discover$/);
 	await expect(page.getByRole('navigation').first()).toBeVisible();
 });

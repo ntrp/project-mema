@@ -26,7 +26,7 @@ describe('root resource enablement', () => {
 		expect(enabled.indexers()).toBe(false);
 	});
 
-	it('loads only root folders when Library is selected during setup', () => {
+	it('loads root folders and path mappings when Library is selected during setup', () => {
 		const value = state({
 			activeView: 'settings',
 			activeSettingsSection: 'library',
@@ -34,7 +34,7 @@ describe('root resource enablement', () => {
 		});
 		const enabled = createResourceEnablement(value);
 		expect(enabled.libraryFolders()).toBe(true);
-		expect(enabled.pathMappings()).toBe(false);
+		expect(enabled.pathMappings()).toBe(true);
 		expect(enabled.metadataProviders()).toBe(false);
 		expect(enabled.mediaProfiles()).toBe(false);
 

@@ -43,7 +43,7 @@ export function createResourceEnablement(state: AppShellState) {
 			(state.authenticated && state.isAdmin && state.activeView === 'advanced-search'),
 		subtitleProviders: () => settings('subtitles'),
 		libraryFolders: () => settings('library') || home('requests') || mediaDetail() || mediaAction(),
-		pathMappings: () => setupFinished() && settings('library'),
+		pathMappings: () => settings('library'),
 		mediaProfiles: () =>
 			settings('profiles') ||
 			(setupFinished() && settings('library')) ||

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -17,7 +18,7 @@ type setupCheck struct {
 
 func (s *Server) setupChecks() []setupCheck {
 	return []setupCheck{
-		{"roots", "At least one movie or series root folder is accessible", setupLibraryFailure, false},
+		{"roots", "Movie and series roots and any saved path mappings are accessible", setupLibraryFailure, false},
 		{"tmdb", "An enabled TMDB provider passed its connection test", s.setupTMDBFailure, false},
 		{"indexer", "An enabled indexer passed its connection test", s.setupIndexerFailure, true},
 		{"downloadClient", "An enabled download client passed its connection test", s.setupDownloadClientFailure, true},
@@ -94,12 +95,38 @@ func setupLibraryFailure(ctx context.Context, settings *storage.SettingsStore) s
 	if err != nil {
 		return "Could not read root folder settings"
 	}
+	hasMovie := false
+	hasSeries := false
 	for _, folder := range folders {
-		if (folder.Kind == "movie" || folder.Kind == "series") && setupAccessibleDirectory(folder.Path) {
-			return ""
+		if !setupAccessibleDirectory(folder.Path) {
+			continue
+		}
+		if folder.Kind == "movie" {
+			hasMovie = true
+		}
+		if folder.Kind == "series" {
+			hasSeries = true
 		}
 	}
-	return "Configure at least one accessible movie or series root folder"
+	if hasMovie && hasSeries {
+		mappings, err := settings.ListPathMappings(ctx)
+		if err != nil {
+			return "Could not read path mappings"
+		}
+		for i, mapping := range mappings {
+			if !setupAccessibleDirectory(mapping.AppPath) {
+				return fmt.Sprintf("Path mapping row %d has an inaccessible app folder. Correct or remove it in Path Mappings.", i+1)
+			}
+		}
+		return ""
+	}
+	if !hasMovie && !hasSeries {
+		return "Configure at least one accessible movie root and one accessible series root folder"
+	}
+	if !hasMovie {
+		return "Configure at least one accessible movie root folder"
+	}
+	return "Configure at least one accessible series root folder"
 }
 
 func setupAccessibleDirectory(path string) bool {

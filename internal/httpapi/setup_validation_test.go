@@ -73,7 +73,7 @@ func TestSetupStepsChecksSavedConfigurationOnEveryAttempt(t *testing.T) {
 	assertSteps(false, false, false, false)
 
 	seriesRoot := filepath.Join(t.TempDir(), "series")
-	if err := os.WriteFile(seriesRoot, nil, 0600); err != nil {
+	if err := os.MkdirAll(seriesRoot, 0755); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := settings.CreateLibraryFolder(ctx, seriesRoot, "series"); err != nil {
@@ -81,7 +81,11 @@ func TestSetupStepsChecksSavedConfigurationOnEveryAttempt(t *testing.T) {
 	}
 	assertSteps(false, false, false, false)
 
-	if _, err := settings.CreateLibraryFolderWithManual(ctx, t.TempDir(), "movie", true); err != nil {
+	movieRoot := filepath.Join(t.TempDir(), "movie")
+	if err := os.MkdirAll(movieRoot, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := settings.CreateLibraryFolderWithManual(ctx, movieRoot, "movie", true); err != nil {
 		t.Fatal(err)
 	}
 	assertSteps(true, false, false, false)
@@ -96,11 +100,14 @@ func TestSetupStepsChecksSavedConfigurationOnEveryAttempt(t *testing.T) {
 	if _, err := settings.CreatePathMapping(ctx, storage.PathMappingInput{ClientPath: "/client/downloads", AppPath: mappedDirectory}); err != nil {
 		t.Fatal(err)
 	}
-	assertSteps(true, false, false, false)
+	assertSteps(false, false, false, false)
 	if got := requests.Load(); got != 3 {
 		t.Fatalf("failed attempt sent %d requests, want 3", got)
 	}
 
+	if err := os.Mkdir(mappedDirectory, 0700); err != nil {
+		t.Fatal(err)
+	}
 	healthy.Store(true)
 	assertSteps(true, true, true, true)
 	if got := requests.Load(); got != 6 {
