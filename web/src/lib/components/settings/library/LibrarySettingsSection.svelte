@@ -132,16 +132,14 @@
 					{onResetImport}
 				/>
 			</section>
-			{#if !setup}
-				<PathMappingSettings
-					mappings={pathMappings}
-					bind:form={pathMappingForm}
-					saving={savingPathMapping}
-					deletingId={deletingPathMappingId}
-					onSave={onSavePathMapping}
-					onDelete={onDeletePathMapping}
-				/>
-			{/if}
+			<PathMappingSettings
+				mappings={pathMappings}
+				bind:form={pathMappingForm}
+				saving={savingPathMapping}
+				deletingId={deletingPathMappingId}
+				onSave={onSavePathMapping}
+				onDelete={onDeletePathMapping}
+			/>
 		</div>
 	</Card>
 	{#if !setup}

@@ -98,7 +98,8 @@ Configure PostgreSQL through environment variables or the YAML file and make sur
 it’s reachable before starting Mema. Open a fresh installation on a trusted
 network and create the first administrator; you are signed in immediately.
 There are no production default credentials. To finish setup,
-Library and Metadata must pass. Indexer and Downloads can be skipped
+Library (accessible movie and series roots, plus any saved path mappings) and
+Metadata must pass. Indexer and Downloads can be skipped
 and configured later in Settings. Select any step in the left sidebar to visit it.
 
 To test first-run setup again, stop the API, run `make db-wipe`, then restart

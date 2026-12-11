@@ -140,9 +140,8 @@ func TestSetupCompleteRetryResumeAndReset(t *testing.T) {
 	assertSetupCode(t, setupTestRequest(router, "GET", "/settings/users", "", admin), 409)
 	assertSetupCode(t, setupTestRequest(router, "POST", "/settings/library/folders/00000000-0000-0000-0000-000000000001/scan", "", admin), 409)
 	const pathMappings = "/settings/library/path-mappings"
-	assertSetupCode(t, setupTestRequest(router, "GET", pathMappings, "", admin), 409)
-	assertSetupCode(t, setupTestRequest(router, "POST", pathMappings, `{}`, admin), 409)
-	assertSetupCode(t, setupTestRequest(router, "DELETE", pathMappings+"/00000000-0000-0000-0000-000000000001", "", admin), 409)
+	assertSetupCode(t, setupTestRequest(router, "GET", pathMappings, "", viewer), 403)
+	assertSetupCode(t, setupTestRequest(router, "GET", pathMappings, "", admin), 200)
 
 	failed := setupTestStatus(t, setupTestRequest(router, "POST", "/setup/complete", "", admin))
 	assertSetupIDs(t, failed, "roots", "tmdb", "indexer", "downloadClient")

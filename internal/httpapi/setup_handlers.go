@@ -122,7 +122,17 @@ func (s *Server) AdvanceSetupStep(w http.ResponseWriter, r *http.Request) {
 		}
 		step.Skipped = &skip
 		byID[check.id] = step
-		return saveSetupSteps(orderedSetupSteps(byID, checks), checks)
+		steps := orderedSetupSteps(byID, checks)
+		// Recheck earlier passes against current settings before committing completion.
+		if setupStepsPassed(steps, checks) {
+			for i, previous := range steps {
+				if previous.Id != check.id && !setupStepSkipped(previous) {
+					steps[i] = checks[i].run(ctx, settings)
+					steps[i].Skipped = new(bool)
+				}
+			}
+		}
+		return saveSetupSteps(steps, checks)
 	})
 	switch {
 	case errors.Is(err, errSetupStepConflict):
@@ -147,16 +157,20 @@ func (s *Server) ResetSetup(w http.ResponseWriter, r *http.Request) {
 
 func saveSetupSteps(steps []SetupStep, checks []setupCheck) (bool, json.RawMessage, error) {
 	encoded, err := json.Marshal(steps)
+	return setupStepsPassed(steps, checks), encoded, err
+}
+
+func setupStepsPassed(steps []SetupStep, checks []setupCheck) bool {
 	if len(steps) != len(checks) {
-		return false, encoded, err
+		return false
 	}
 	for i, step := range steps {
 		check := checks[i]
 		if step.Id != check.id || (!step.Ok && !(check.optional && setupStepSkipped(step))) {
-			return false, encoded, err
+			return false
 		}
 	}
-	return true, encoded, err
+	return true
 }
 
 func setupStepSkipped(step SetupStep) bool {

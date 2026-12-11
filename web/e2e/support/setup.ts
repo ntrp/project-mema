@@ -100,6 +100,11 @@ export async function mockSetup(
 						const result = state.steps.get(id);
 						return result?.ok || result?.skipped;
 					});
+					const library = state.checks.get('roots')!;
+					if (state.completed && !library.ok) {
+						state.steps.set('roots', { ...library });
+						state.completed = false;
+					}
 					return route.fulfill({ json: status() });
 				}
 				case '/api/settings/library/folder-options': {
@@ -128,6 +133,8 @@ export async function mockSetup(
 					state.folders.push(folder);
 					return route.fulfill({ json: { folder, scan: { folderId: folder.id, manualCount: 0 } } });
 				}
+				case '/api/settings/library/path-mappings':
+					return route.fulfill({ json: { mappings: [] } });
 				case '/api/settings/metadata-providers':
 					return route.fulfill({ json: { providers: state.metadataProviders } });
 				case '/api/settings/metadata-providers/tmdb-provider/test':

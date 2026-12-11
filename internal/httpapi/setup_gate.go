@@ -41,6 +41,7 @@ func allowedDuringSetup(method, pattern string) bool {
 		"GET /settings/download-clients", "POST /settings/download-clients", "POST /settings/download-clients/test",
 		"PUT /settings/download-clients/{id}", "DELETE /settings/download-clients/{id}", "POST /settings/download-clients/{id}/test",
 		"GET /settings/library/folder-options", "POST /settings/library/folder-options",
+		"GET /settings/library/path-mappings", "POST /settings/library/path-mappings", "DELETE /settings/library/path-mappings/{id}",
 		"GET /settings/library/folders", "POST /settings/library/folders",
 		"PATCH /settings/library/folders/{id}", "DELETE /settings/library/folders/{id}":
 		return true

@@ -93,6 +93,9 @@ func TestAdvanceSetupStepAnyOrderRecheckSkipAndCompletion(t *testing.T) {
 	}
 
 	seriesRoot := t.TempDir()
+	if _, err := store.CreateLibraryFolder(ctx, t.TempDir(), "movie"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := store.CreateLibraryFolder(ctx, seriesRoot, "series"); err != nil {
 		t.Fatal(err)
 	}
@@ -112,14 +115,38 @@ func TestAdvanceSetupStepAnyOrderRecheckSkipAndCompletion(t *testing.T) {
 	if err := os.Mkdir(seriesRoot, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.CreatePathMapping(ctx, storage.PathMappingInput{ClientPath: "/client/downloads", AppPath: t.TempDir() + "/missing"}); err != nil {
+	if err := store.ResetSetupState(ctx); err != nil {
 		t.Fatal(err)
 	}
-	completed := advance("roots", false)
+	assertSetupOutcome(t, advance("roots", false), "roots", true, false)
+	assertSetupOutcome(t, advance("tmdb", false), "tmdb", true, false)
+	assertSetupOutcome(t, advance("downloadClient", true), "downloadClient", false, true)
+	mapping, err := store.CreatePathMapping(ctx, storage.PathMappingInput{ClientPath: "/client/downloads", AppPath: t.TempDir() + "/missing"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocked := advance("indexer", true)
+	assertSetupOutcome(t, blocked, "roots", false, false)
+	if blocked.Completed {
+		t.Fatal("an inaccessible saved path mapping must block completion")
+	}
+	assertSetupCode(t, setupTestRequest(router, "DELETE", "/settings/library/path-mappings/"+mapping.ID.String(), "", admin), 204)
+	if _, err := pool.Exec(ctx, `update app.metadata_providers set enabled = false where type = 'tmdb'`); err != nil {
+		t.Fatal(err)
+	}
+	stale := advance("roots", false)
+	assertSetupOutcome(t, stale, "tmdb", false, false)
+	if stale.Completed {
+		t.Fatal("an earlier pass must not allow a now-disabled provider")
+	}
+	if _, err := pool.Exec(ctx, `update app.metadata_providers set enabled = true where type = 'tmdb'`); err != nil {
+		t.Fatal(err)
+	}
+	completed := advance("tmdb", false)
 	assertSetupOutcome(t, completed, "roots", true, false)
 	assertSetupIDs(t, completed, "roots", "tmdb", "indexer", "downloadClient")
-	if !completed.Completed || probes.Load() != 2 {
-		t.Fatalf("expected completion and only the two explicit TMDB probes: %+v; probes=%d", completed, probes.Load())
+	if !completed.Completed || probes.Load() != 5 {
+		t.Fatalf("expected completion with TMDB rechecked and skipped integrations not probed: %+v; probes=%d", completed, probes.Load())
 	}
 	if status := setupTestStatus(t, setupTestRequest(router, "GET", "/setup", "", admin)); !reflect.DeepEqual(completed, status) {
 		t.Fatalf("final outcome did not persist: %+v", status)
@@ -258,29 +285,4 @@ func TestAdvanceSetupStepNormalizesLegacySnapshots(t *testing.T) {
 		assertSetupIDs(t, status, "tmdb", "indexer", "downloadClient", "roots", "pathMappings")
 	}
 	assertSetupCode(t, setupTestRequest(router, "GET", "/settings/users", "", admin), 200)
-}
-
-func requestSetupStep(router http.Handler, cookie *http.Cookie, id string, skip bool) *httptest.ResponseRecorder {
-	return setupTestRequest(router, "POST", "/setup/step", fmt.Sprintf(`{"id":%q,"skip":%t}`, id, skip), cookie)
-}
-
-func assertSetupIDs(t *testing.T, status SetupStatus, want ...string) {
-	t.Helper()
-	var ids []string
-	for _, step := range status.Steps {
-		ids = append(ids, step.Id)
-	}
-	if !reflect.DeepEqual(ids, want) {
-		t.Fatalf("setup IDs = %v; want %v", ids, want)
-	}
-}
-
-func assertSetupOutcome(t *testing.T, status SetupStatus, id string, ok, skipped bool) {
-	t.Helper()
-	for _, step := range status.Steps {
-		if step.Id == id && step.Ok == ok && step.Skipped != nil && *step.Skipped == skipped {
-			return
-		}
-	}
-	t.Fatalf("expected step %q with ok=%t skipped=%t, got %+v", id, ok, skipped, status)
 }

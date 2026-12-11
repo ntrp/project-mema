@@ -8,7 +8,8 @@ export const setupSteps = [
 		id: 'roots',
 		title: 'Library',
 		slug: 'library',
-		description: 'Add at least one accessible movie or series root path.',
+		description:
+			'Add an accessible movie root and series root. Path mappings are optional, but every saved app path must be accessible.',
 		settings: 'library',
 		optional: false
 	},
