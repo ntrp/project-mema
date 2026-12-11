@@ -12,6 +12,15 @@ import (
 
 func (s *SettingsStore) UpdateMediaItemOptions(ctx context.Context, id uuid.UUID, input MediaItemOptionsInput) (MediaItem, error) {
 	qualityProfileID := optionalTrimmed(input.QualityProfileID)
+	if qualityProfileID != nil {
+		exists, err := s.MediaProfileExists(ctx, *qualityProfileID)
+		if err != nil {
+			return MediaItem{}, err
+		}
+		if !exists {
+			return MediaItem{}, ErrNotFound
+		}
+	}
 	minimumAvailability := optionalMinimumAvailability(input.MinimumAvailability)
 	monitorMode := optionalTrimmed(input.MonitorMode)
 	item, err := s.GetMediaItem(ctx, id)

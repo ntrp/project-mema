@@ -16,7 +16,13 @@ func TestChangingMediaRootPreservesImportedEpisode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	relativeNewRoot, err := filepath.Rel(".", newFolder.Path)
+	// Library folder paths may be stored relative; the storage layer resolves
+	// them against the working directory, so simulate that with a CWD-relative path.
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	relativeNewRoot, err := filepath.Rel(cwd, newFolder.Path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +130,39 @@ func TestChangingMediaRootRollsBackWhenOptionsUpdateFails(t *testing.T) {
 	}
 	if _, err := os.Stat(source); err != nil {
 		t.Fatalf("rolled back file: %v", err)
+	}
+}
+
+func TestChangingMediaRootAcceptsExistingQualityProfile(t *testing.T) {
+	ctx, store := testDBStore(t)
+	folder, err := store.CreateLibraryFolder(ctx, t.TempDir(), "movie")
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile, err := store.CreateMediaProfile(ctx, MediaProfileInput{
+		Name:            "Valid Root Profile",
+		FinalContainer:  "mkv",
+		UpgradesAllowed: true,
+		QualityIDs:      []string{"webdl-1080p"},
+		AudioTargets:    []MediaProfileAudioTarget{{LanguageID: "english"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item, err := store.CreateMediaItem(ctx, MediaItemInput{
+		Type: "movie", Title: "Valid Profile Movie", Monitored: true, LibraryFolderID: &folder.ID,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := store.UpdateMediaItemOptions(ctx, item.ID, MediaItemOptionsInput{
+		LibraryFolderID: &folder.ID, QualityProfileID: &profile.ID,
+	})
+	if err != nil {
+		t.Fatalf("existing quality profile rejected: %v", err)
+	}
+	if updated.QualityProfileID == nil || *updated.QualityProfileID != profile.ID {
+		t.Fatalf("quality profile = %#v, want %q", updated.QualityProfileID, profile.ID)
 	}
 }
 
