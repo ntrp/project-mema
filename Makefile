@@ -8,6 +8,8 @@ APP_SOURCE_URL ?= Not configured
 
 .PHONY: api-generate api-generate-go api-generate-web build check coverage coverage-backend coverage-web db-clean db-wipe db-reset db-seed-local dev dev-api dev-api-watch dev-watch dev-web docker-build docs-build docs-dev docs-install docs-preview format river-migrate sqlc-generate test test-api test-deps test-e2e verify-generated verify-sqlc-generated web-install
 
+.PHONY: check-web check-coverage-tool web-install-frozen
+
 api-generate: api-generate-go api-generate-web
 
 api-generate-go:
@@ -39,21 +41,26 @@ docker-build:
 
 check: verify-generated verify-sqlc-generated
 	GOCACHE=$(GOCACHE) go test ./...
+	$(MAKE) check-web
+
+check-web:
 	cd web && pnpm run check
 	cd web && pnpm run lint
 	cd web && pnpm run format:check
 
 coverage: coverage-backend coverage-web
 
+check-coverage-tool:
+	python3 -B -m unittest discover -s scripts -p 'test_file_coverage.py'
+
 coverage-backend: test-deps
 	mkdir -p coverage
-	GOCACHE=$(GOCACHE) DATABASE_URL=$(DATABASE_URL) go test ./... -coverpkg=./... -covermode=atomic -coverprofile=coverage/backend.raw.out
-	grep -v '/openapi.gen.go:' coverage/backend.raw.out > coverage/backend.out
-	go tool cover -func=coverage/backend.out > coverage/backend.txt
-	awk '/^total:/ { sub("%", "", $$3); if ($$3 < 60) exit 1 }' coverage/backend.txt
+	GOCACHE=$(GOCACHE) DATABASE_URL="$(DATABASE_URL)" go test ./... -coverpkg=./... -covermode=atomic -coverprofile=coverage/backend.out
+	python3 scripts/check_file_coverage.py go coverage/backend.out > coverage/backend.txt
 
 coverage-web:
 	cd web && pnpm run test:coverage
+	python3 scripts/check_file_coverage.py lcov web/coverage/lcov.info web/coverage/browser/lcov.info > web/coverage/per-file.txt
 
 db-wipe: db-clean
 
@@ -111,10 +118,15 @@ test-api: test-deps
 	GOCACHE=$(GOCACHE) DATABASE_URL=$(DATABASE_URL) go test ./internal/httpapi ./internal/indexers ./internal/metadata
 
 test-deps:
-	docker compose up -d postgres
+	@docker compose up -d --wait --wait-timeout 60 postgres || { \
+		docker compose ps --all postgres; docker compose logs --no-color --tail=80 postgres; exit 1; \
+	}
 
 test-e2e:
 	cd web && pnpm run e2e
 
 web-install:
 	cd web && pnpm install
+
+web-install-frozen:
+	cd web && pnpm install --frozen-lockfile

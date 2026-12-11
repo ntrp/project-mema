@@ -2,6 +2,7 @@
 set -eu
 
 root_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+mkdir -p "$root_dir/.research"
 tmp_dir=$(mktemp -d "$root_dir/.research/sqlc-verify.XXXXXX")
 
 cleanup() {

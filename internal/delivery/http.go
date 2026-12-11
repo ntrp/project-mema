@@ -22,7 +22,9 @@ func ServeFile(w http.ResponseWriter, r *http.Request, target string) error {
 		return ErrDirectory
 	}
 	w.Header().Set("Accept-Ranges", "bytes")
-	w.Header().Set("Content-Type", ContentType(target))
+	if w.Header().Get("Content-Type") == "" {
+		w.Header().Set("Content-Type", ContentType(target))
+	}
 	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
 	return nil
 }

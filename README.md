@@ -196,14 +196,29 @@ Behavior scenarios live in `features/behavior` and use stable IDs such as
 Go and TypeScript unit tests remain normal code tests and reference the relevant
 scenario ID when they cover cataloged behavior.
 
-Generate coverage reports with the shared 60% target:
+Reproduce the GitHub Actions jobs from the repository root (Go from `go.mod`,
+Node 24, pnpm 12.11.2, Python 3, Docker with Compose):
 
 ```sh
-make coverage
+make web-install-frozen
+pnpm --dir web exec playwright install chromium
+make check-coverage-tool verify-generated verify-sqlc-generated
+make coverage-backend
+make check-web coverage-web
+make test-e2e
 ```
 
-Backend reports are written to `coverage/`. Frontend reports are written to
-`web/coverage/`.
+CI installs Chromium with `--with-deps` on Linux. No private credentials or
+development seed are required. CI publishes per-file coverage without enforcing
+a minimum for now. Go measures executable statements, and web coverage combines
+covered lines from Vitest unit and browser profiles without double counting. Generated
+API/SQL code, declarations, generic frontend UI primitives, and test code
+(including `internal/testdb` and `internal/testmocks`) are excluded.
+Data-only files have no measurable statements or lines. Do not add business
+logic exclusions to make a run pass.
+
+Per-file reports are written to `coverage/backend.txt` and `web/coverage/per-file.txt`
+and uploaded with the raw profiles as workflow artifacts.
 
 Build the static web app and Go server binary:
 
