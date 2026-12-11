@@ -24,7 +24,7 @@ paths:
       operationId: getHealth
       tags:
         - Health
-      summary: Get application health
+      summary: Check application readiness and database connectivity
       responses:
         "200":
           description: Application health state
@@ -32,6 +32,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: The application cannot reach its database
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /setup:
     get:
       operationId: getSetup

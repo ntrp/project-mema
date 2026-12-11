@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,4 +24,8 @@ type SettingsStore struct {
 
 func NewSettingsStore(pool *pgxpool.Pool) *SettingsStore {
 	return &SettingsStore{pool: pool, queries: storagegen.New(pool)}
+}
+
+func (s *SettingsStore) PingDatabase(ctx context.Context) error {
+	return s.pool.Ping(ctx)
 }

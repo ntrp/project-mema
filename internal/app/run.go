@@ -64,7 +64,6 @@ func run(ctx context.Context, cfg config.Config) (runErr error) {
 	if err != nil {
 		return err
 	}
-	defer listener.Close()
 	serverDone := make(chan error, 1)
 	go func() {
 		slog.Info("server listening", "addr", listener.Addr())

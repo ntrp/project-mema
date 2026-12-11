@@ -1,17 +1,26 @@
 package httpapi
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"media-manager/internal/logging"
 	"media-manager/internal/storage"
 	"media-manager/internal/tools"
 )
 
-func (s *Server) GetHealth(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) GetHealth(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if s.settings == nil || s.settings.PingDatabase(ctx) != nil {
+		writeError(w, http.StatusServiceUnavailable, "database_unavailable", "Mema cannot reach PostgreSQL")
+		return
+	}
 	writeJSON(w, http.StatusOK, HealthResponse{
 		Status:  Ok,
 		Version: s.cfg.Version,
