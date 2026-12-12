@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
@@ -63,15 +64,18 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		<form class="grid gap-4" novalidate onsubmit={submit}>
-			<fieldset class="flex min-w-0 flex-wrap gap-3 text-sm" disabled={saving}>
-				<legend class="mb-2 font-semibold">Number format</legend>
-				<label class="flex items-center gap-2"
-					><input type="radio" name={id} value="season" bind:group={mode} />Season and episode</label
-				>
-				<label class="flex items-center gap-2"
-					><input type="radio" name={id} value="absolute" bind:group={mode} />Absolute number</label
-				>
-			</fieldset>
+			<div class="grid gap-2">
+				<Label for={id + '-format'}>Number format</Label>
+				<Choice
+					id={id + '-format'}
+					bind:value={mode}
+					disabled={saving}
+					options={[
+						{ value: 'season', label: 'Season and episode' },
+						{ value: 'absolute', label: 'Absolute number' }
+					]}
+				/>
+			</div>
 			{#if mode === 'season'}
 				<div class="grid grid-cols-2 gap-3">
 					<div class="grid gap-2">

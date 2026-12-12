@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Label } from '$lib/components/ui/label';
 	import { strategies, type Save, type Strategy } from './review';
 
@@ -24,17 +24,14 @@
 	{#if choose}
 		<Label for={fieldId}>Numbering strategy</Label>
 		<div class="flex min-w-0 flex-wrap items-center gap-2">
-			<div
-				class="min-w-0 flex-1 basis-64 [&_[data-slot=select-trigger]]:h-auto! [&_[data-slot=select-trigger]]:text-left [&_[data-slot=select-trigger]]:whitespace-normal"
-			>
-				<SettingsSelect
-					id={fieldId}
-					value={selected ?? ''}
-					{options}
-					onValueChange={selectStrategy}
-					placeholder="Choose a strategy"
-				/>
-			</div>
+			<Choice
+				id={fieldId}
+				class="h-auto! flex-1 basis-64 text-left [&>span]:whitespace-normal"
+				value={selected ?? ''}
+				{options}
+				onValueChange={selectStrategy}
+				placeholder="Choose a strategy"
+			/>
 			<ConfirmActionButton
 				label="Apply strategy"
 				title="Change episode numbering?"

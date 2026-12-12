@@ -134,7 +134,9 @@ it('explains inactive numbering on episodes without provider facts', async () =>
 it('validates, saves a special, edits it to absolute, and only clears after confirmation', async () => {
 	await show();
 	await add.click();
-	await page.getByRole('radio', { name: 'Season and episode' }).click();
+	await button('Number format').click();
+	await page.getByRole('option', { name: 'Season and episode' }).click();
+	await expect.element(button('Number format')).toHaveTextContent('Season and episode');
 	await field('Episode').fill('0');
 	await submit.click();
 	await expect.element(page.getByRole('alert')).toHaveTextContent('Enter an episode');
@@ -159,7 +161,9 @@ it('validates, saves a special, edits it to absolute, and only clears after conf
 	});
 	await button('Edit override for S00E01').click();
 	await expect.element(note).toHaveValue('OVA split');
-	await page.getByRole('radio', { name: 'Absolute number' }).click();
+	await button('Number format').click();
+	await page.getByRole('option', { name: 'Absolute number' }).click();
+	await expect.element(button('Number format')).toHaveTextContent('Absolute number');
 	await field('Absolute episode').fill('1001');
 	await note.clear();
 	const absolute = { ...ids, absoluteNumber: 1001 };

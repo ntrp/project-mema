@@ -142,6 +142,7 @@ it('applies a supported numbering strategy without changing episode facts', asyn
 	await expect.element(button('Apply strategy')).toBeDisabled();
 	await button('Numbering strategy').click();
 	await page.getByRole('option', { name: 'TVDB seasons and episodes' }).click();
+	await expect.element(button('Numbering strategy')).toHaveTextContent('TVDB seasons and episodes');
 	await button('Apply strategy').click();
 	await button('Use strategy').click();
 	await expect.element(dialog).toHaveTextContent('Current strategy · TVDB seasons and episodes');

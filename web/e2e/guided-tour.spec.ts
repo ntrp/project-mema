@@ -93,7 +93,9 @@ test('collapsing the sidebar keeps the tour visible and keyboard focus on Next',
 	await tourServer()(page);
 	await page.goto('/discover');
 	await expectStep(page, 1, '/discover');
-	await page.locator('header').getByRole('button', { name: 'Toggle Sidebar' }).click();
+	const toggle = page.getByRole('button', { name: 'Toggle navigation' });
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 	await expect(tour(page)).toBeInViewport({ ratio: 1 });
 	await button(page, 'Next').press('Enter');
 	await expectStep(page, 2, '/movies');

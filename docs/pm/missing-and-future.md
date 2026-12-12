@@ -1,8 +1,8 @@
 # Missing and Future Features
 
 The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1)
-sets the release scope. [Current features](current-features.md) includes the
-preview work in this checkout, pending publication. The remaining product
+sets the release scope. [Current features](current-features.md) lists the
+implemented preview workflows. The remaining product
 work below excludes the automated dependency dashboard.
 
 ## Product backlog

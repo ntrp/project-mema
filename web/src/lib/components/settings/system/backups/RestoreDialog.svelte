@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import BackupSummary from './BackupSummary.svelte';
 	import {
@@ -91,7 +92,7 @@
 						Integrations may resume immediately. Keep media files at their original paths. Confirm
 						within 15 minutes.
 					</p>
-					<label class="grid gap-1.5 font-medium">
+					<Label class="grid gap-1.5">
 						Type RESTORE to confirm
 						<Input
 							autocomplete="off"
@@ -100,7 +101,7 @@
 							disabled={busy}
 							required
 						/>
-					</label>
+					</Label>
 				{:else}
 					<p role="status" class="rounded-md bg-muted p-3">
 						This installation already has data. Restore on a fresh installation immediately after
@@ -108,11 +109,11 @@
 					</p>
 				{/if}
 			{:else}
-				<label class="grid min-w-0 gap-1.5 font-medium">
+				<Label class="grid min-w-0 gap-1.5">
 					Backup file
 					<Input type="file" accept=".mema" bind:files disabled={busy} required />
-				</label>
-				<label class="grid gap-1.5 font-medium">
+				</Label>
+				<Label class="grid gap-1.5">
 					Backup passphrase
 					<Input
 						type="password"
@@ -121,13 +122,11 @@
 						disabled={busy}
 						required
 					/>
-				</label>
+				</Label>
 			{/if}
 			{#if error}<p role="alert" class="text-destructive">{error}</p>{/if}
 			{#if busy}
-				<div role="status">
-					<InlineSpinner label={preview ? 'Restoring backup…' : 'Checking backup…'} />
-				</div>
+				<InlineSpinner label={preview ? 'Restoring backup…' : 'Checking backup…'} />
 			{/if}
 			<Dialog.Footer>
 				{#if preview}

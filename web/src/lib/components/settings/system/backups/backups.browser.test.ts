@@ -86,6 +86,7 @@ it('checks matching passphrases, polls the job and downloads an encrypted file',
 	await fill('label:nth-child(2) input', phrase);
 	await userEvent.click(button('Create backup'));
 	expect(button('Create backup').disabled).toBe(true);
+	expect(target.querySelectorAll('[role=status]')).toHaveLength(1);
 	expect([...inputs].every((field) => !field.value)).toBe(true);
 	await vi.waitFor(() => expect(target.textContent).toContain('Backup ready'), { timeout: 4000 });
 	await userEvent.click(button('Download backup'));
@@ -114,11 +115,14 @@ it('recovers the latest job after an expired download', async () => {
 
 it('rejects invalid files and only previews on a populated installation', async () => {
 	const fetch = await setup();
+	const pending = Promise.withResolvers<globalThis.Response>();
 	fetch
-		.mockResolvedValueOnce(Response.json({ message: 'Invalid backup' }, { status: 400 }))
+		.mockReturnValueOnce(pending.promise)
 		.mockResolvedValueOnce(Response.json({ ...preview, canRestore: false }));
 	await userEvent.click(button('Restore backup'));
 	await chooseFile();
+	expect(document.querySelectorAll('[role=dialog] [role=status]')).toHaveLength(1);
+	pending.resolve(Response.json({ message: 'Invalid backup' }, { status: 400 }));
 	await vi.waitFor(() => expect(document.body.textContent).toContain('Invalid backup'));
 	await userEvent.click(button('Preview backup'));
 	await vi.waitFor(() => expect(document.body.textContent).toContain('already has data'));

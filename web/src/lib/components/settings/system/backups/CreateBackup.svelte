@@ -5,6 +5,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import { formatDateTime } from '$lib/settings/dateFormat';
 	import {
@@ -104,7 +105,7 @@
 	</Card.Header>
 	<Card.Content class="grid gap-4">
 		<form class="grid gap-4" onsubmit={submit}>
-			<label class="grid gap-1.5 font-medium">
+			<Label class="grid gap-1.5">
 				Backup passphrase
 				<Input
 					type="password"
@@ -114,8 +115,8 @@
 					placeholder="At least 12 characters"
 					required
 				/>
-			</label>
-			<label class="grid gap-1.5 font-medium">
+			</Label>
+			<Label class="grid gap-1.5">
 				Confirm passphrase
 				<Input
 					type="password"
@@ -124,17 +125,15 @@
 					disabled={busy}
 					required
 				/>
-			</label>
+			</Label>
 			{#if validationError}<p role="alert" class="text-destructive">{validationError}</p>{/if}
 			<Button class="justify-self-start" type="submit" disabled={busy}>Create backup</Button>
 		</form>
 
 		{#if creating || job?.status === 'running' || checking}
-			<div role="status">
-				<InlineSpinner
-					label={creating || job ? 'Creating encrypted backup…' : 'Checking for backups…'}
-				/>
-			</div>
+			<InlineSpinner
+				label={creating || job ? 'Creating encrypted backup…' : 'Checking for backups…'}
+			/>
 		{:else if job?.status === 'ready'}
 			<div class="grid gap-3 border-t pt-4">
 				<div role="status">
