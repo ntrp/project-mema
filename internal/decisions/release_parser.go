@@ -89,7 +89,7 @@ func splitReleaseGroup(title string) (string, string) {
 		return title, ""
 	}
 	group := strings.TrimSpace(title[index+1:])
-	if strings.ContainsAny(group, " ._") || len(group) > 40 {
+	if strings.ContainsAny(group, " ._") || len(group) > 40 || seasonEpisodePattern.MatchString(group) {
 		return title, ""
 	}
 	return strings.TrimSpace(title[:index]), group

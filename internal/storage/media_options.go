@@ -1,5 +1,45 @@
 package storage
 
+import "media-manager/internal/numbering"
+
+func (item MediaItem) ManualNumbering() bool {
+	return item.Type == "serie" && item.ContentKind == "anime" && item.NumberingStrategy != nil && *item.NumberingStrategy == "manual"
+}
+
+func (item MediaItem) Numbering() *numbering.Index {
+	var strategy, primary string
+	if item.ContentKind == "anime" && item.Type == "serie" && item.NumberingStrategy != nil {
+		strategy = *item.NumberingStrategy
+	}
+	if item.ExternalProvider != nil {
+		primary = *item.ExternalProvider
+	}
+	for _, m := range item.ProviderMappings {
+		if m.Canonical && m.EntityType == "media_item" {
+			primary = m.ProviderName
+			break
+		}
+	}
+	idx := numbering.New(strategy, primary)
+	for _, s := range item.Seasons {
+		for _, ep := range s.Episodes {
+			idx.AddEpisode(s.ID, ep.ID, s.SeasonNumber, ep.EpisodeNumber)
+		}
+	}
+	for _, fact := range item.EpisodeNumbering {
+		idx.AddFact(fact.SeasonID, fact.EpisodeID, numbering.Number{
+			Source: "provider", ProviderName: fact.ProviderName, SeasonNumber: fact.SeasonNumber,
+			EpisodeNumber: fact.EpisodeNumber, AbsoluteNumber: fact.AbsoluteNumber,
+		})
+	}
+	for _, local := range item.EpisodeNumberOverrides {
+		idx.AddFact(&local.SeasonID, local.EpisodeID, numbering.Number{
+			Source: "local", SeasonNumber: local.SeasonNumber, EpisodeNumber: local.EpisodeNumber, AbsoluteNumber: local.AbsoluteNumber,
+		})
+	}
+	return idx
+}
+
 func normalizeMediaItemOptions(input MediaItemInput) MediaItemInput {
 	input.ContentKind = normalizeContentKind(input.ContentKind)
 	input.MonitorMode = normalizeMonitorMode(input.Type, input.MonitorMode)

@@ -1,12 +1,47 @@
 package httpapi
 
 import (
+	"errors"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"media-manager/internal/storage"
 )
+
+func (s *Server) SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id, seasonID, episodeID ResourceId) {
+	var body EpisodeNumberOverrideInput
+	if !s.authorizeAnimeChange(w, r, &body) {
+		return
+	}
+	item, err := s.settings.SetEpisodeNumberOverride(r.Context(), id, storage.EpisodeNumberOverride{
+		SeasonID: seasonID, EpisodeID: episodeID, SeasonNumber: body.SeasonNumber,
+		EpisodeNumber: body.EpisodeNumber, AbsoluteNumber: body.AbsoluteNumber, Note: body.Note,
+	})
+	writeEpisodeNumberChange(w, item, err)
+}
+
+func (s *Server) ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id, seasonID, episodeID ResourceId) {
+	if !s.authorizeAnimeChange(w, r, nil) {
+		return
+	}
+	item, err := s.settings.ClearEpisodeNumberOverride(r.Context(), id, seasonID, episodeID)
+	writeEpisodeNumberChange(w, item, err)
+}
+
+func writeEpisodeNumberChange(w http.ResponseWriter, item storage.MediaItem, err error) {
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusOK, mediaItemResponse(item))
+	case errors.Is(err, storage.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_episode_numbering", "Choose either a season and episode or an absolute number for an anime series episode.")
+	case errors.Is(err, storage.ErrNotFound):
+		writeError(w, http.StatusNotFound, "episode_not_found", "Episode not found in this series and season.")
+	default:
+		writeError(w, http.StatusInternalServerError, "episode_numbering_failed", "Could not update episode numbering.")
+	}
+}
 
 func applySeriesMonitoring(input storage.MediaItemInput) storage.MediaItemInput {
 	if input.Type != "serie" {

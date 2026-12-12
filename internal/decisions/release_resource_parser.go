@@ -3,10 +3,13 @@ package decisions
 import (
 	"regexp"
 	"strings"
+
+	"media-manager/internal/episodepath"
+	"media-manager/internal/storage"
 )
 
 var (
-	seasonEpisodePattern   = regexp.MustCompile(`(?i)\bs(\d{1,2})(?:e(\d{1,3}))?\b`)
+	seasonEpisodePattern   = regexp.MustCompile(`(?i)\bs(\d{1,4})(?:e(\d{1,5}))?\b`)
 	absoluteEpisodePattern = regexp.MustCompile(`(?i)(?:^|[\s._-])(?:e|ep|episode)?[\s._-]?(\d{1,3})(?:v\d+)?(?:[\s._-]|$)`)
 	seriesPackPattern      = regexp.MustCompile(`(?i)\b(?:the[\s._-]+)?complete[\s._-]+(?:tv[\s._-]+)?series\b`)
 )
@@ -35,13 +38,26 @@ func detectSeasonEpisode(title string) (*int32, *int32) {
 		return nil, nil
 	}
 	season := parsePositiveInt32(match[1])
-	if season == nil {
-		return nil, nil
+	if season == nil { // Season zero identifies specials.
+		season = new(int32)
 	}
 	if len(match) < 3 || match[2] == "" {
 		return season, nil
 	}
 	return season, parsePositiveInt32(match[2])
+}
+
+// ParseEpisodeRelease recognizes absolute numbers only in the context of a
+// series using them. Regular releases retain their original title parser.
+func ParseEpisodeRelease(item storage.MediaItem, title string) ParsedRelease {
+	parsed := ParseReleaseFileName(title)
+	if item.ManualNumbering() && parsed.SeasonNumber == nil {
+		if number := episodepath.AbsoluteNumber(title); number != nil {
+			parsed.EpisodeNumber = number
+			parsed.SeriesTitle = cleanReleaseResourceTitle(episodepath.AbsolutePrefix(title))
+		}
+	}
+	return parsed
 }
 
 func detectAbsoluteEpisode(title string) *int32 {

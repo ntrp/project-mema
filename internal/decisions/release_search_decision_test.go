@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"media-manager/internal/storage"
 )
 
@@ -207,5 +209,83 @@ func TestSCNMedia002EngineDetectsHighestMatchingQuality(t *testing.T) {
 	}
 	if quality := engine.detectQuality("Scenario.Movie.2026.SourceFree-GRP"); quality.id != "" {
 		t.Fatalf("unknown quality = %#v", quality)
+	}
+}
+
+func manualNumberingSeries() storage.MediaItem {
+	seasonID, episodeID := uuid.New(), uuid.New()
+	strategy := "manual"
+	absolute, providerNumber := int32(1234), int32(14)
+	return storage.MediaItem{
+		Title: "The Show", Type: "serie", ContentKind: "anime", NumberingStrategy: &strategy,
+		MediaMetadataSnapshot: storage.MediaMetadataSnapshot{Seasons: []storage.MediaSeason{{
+			ID: &seasonID, SeasonNumber: 2, Episodes: []storage.MediaEpisode{{ID: &episodeID, EpisodeNumber: 1}},
+		}}},
+		EpisodeNumbering:       []storage.MediaEpisodeNumbering{{ProviderName: "anidb", EpisodeID: episodeID, SeasonID: &seasonID, AbsoluteNumber: &providerNumber}},
+		EpisodeNumberOverrides: []storage.EpisodeNumberOverride{{EpisodeID: episodeID, SeasonID: seasonID, AbsoluteNumber: &absolute}},
+	}
+}
+func TestManualNumberingPrefersOverridesThenProviderThenLibrary(t *testing.T) {
+	item := manualNumberingSeries()
+	episodeID := item.Seasons[0].Episodes[0].ID
+	verify := func(query, accept, reject string) {
+		t.Helper()
+		const original = "The Show S02E01"
+		criteria := SearchCriteriaForQuery(item, original)
+		queries := SearchQueriesForCriteria(criteria, original)
+		if !slices.Contains(queries, query) || (query != original && slices.Contains(queries, original)) || criteria.EpisodeID == nil || *criteria.EpisodeID != *episodeID {
+			t.Fatalf("criteria=%+v queries=%v", criteria, queries)
+		}
+		candidate := storage.ReleaseCandidate{Title: accept, SearchKind: "episode", RequestedSeason: criteria.SeasonNumber, RequestedEpisode: criteria.EpisodeNumber, EpisodeID: episodeID}
+		if match := EvaluateReleaseMatch(item, candidate); match.Severity == "error" || match.MatchedEpisodeID == nil || *match.MatchedEpisodeID != *episodeID {
+			t.Fatalf("expected %q to match: %+v", accept, match)
+		}
+		candidate.Title = reject
+		if match := EvaluateReleaseMatch(item, candidate); match.Severity != "error" {
+			t.Fatalf("superseded release accepted %q", reject)
+		}
+	}
+	verify("The Show E1234", "The.Show.1234.1080p.WEBDL", "The.Show.S02E01.1080p.WEBDL")
+	verify("The Show - 1234", "The Show - 1234", "The Show S01E1234")
+	season, episode := int32(0), int32(5)
+	local := &item.EpisodeNumberOverrides[0]
+	local.AbsoluteNumber, local.SeasonNumber, local.EpisodeNumber = nil, &season, &episode
+	verify("The Show S00E05", "The.Show.S00E05.1080p.WEBDL", "The Show - 14")
+	item.EpisodeNumberOverrides = nil
+	verify("The Show E014", "The Show - 14", "The Show - 1234")
+	item.EpisodeNumbering = nil
+	verify("The Show S02E01", "The.Show.S02E01.1080p.WEBDL", "The Show - 14")
+}
+
+func TestManualNumberingResolvesUntargetedReleasesAndIgnoresInactiveOverrides(t *testing.T) {
+	item := manualNumberingSeries()
+	for _, title := range []string{"The Show - 14", "The Show S02E01", "The Show E012"} {
+		if match := EvaluateReleaseMatch(item, storage.ReleaseCandidate{Title: title}); match.Severity != "error" {
+			t.Fatalf("unexpected match for %q: %+v", title, match)
+		}
+	}
+	if match := EvaluateReleaseMatch(item, storage.ReleaseCandidate{Title: "The Show - 1234"}); match.Severity == "error" || match.MatchedEpisodeID == nil {
+		t.Fatalf("missing episode ID %+v", match)
+	}
+	if criteria := SearchCriteriaForQuery(item, "The Show - 1234"); criteria.EpisodeID == nil {
+		t.Fatalf("missing episode ID %+v", criteria)
+	}
+	for _, query := range []string{"The Show 2024", "The Show 1080p", "The Show 2160"} {
+		if criteria := SearchCriteriaForQuery(item, query); criteria.Kind != "serie" {
+			t.Fatalf("mistook %q for episode %+v", query, criteria)
+		}
+	}
+	numericTitle := item
+	numericTitle.Title = "Mob Psycho 100"
+	year := int32(2016)
+	numericTitle.Year = &year
+	for _, query := range []string{"mob psycho 100", SearchQueryForMediaItem(numericTitle)} {
+		if criteria := SearchCriteriaForQuery(numericTitle, query); criteria.Kind != "serie" {
+			t.Fatalf("mistook series title %q for episode %+v", query, criteria)
+		}
+	}
+	*item.NumberingStrategy = "tmdb_season_episode"
+	if criteria := SearchCriteriaForQuery(item, "The Show S02E01"); criteria.SeasonNumber == nil || *criteria.SeasonNumber != 2 || *criteria.EpisodeNumber != 1 {
+		t.Fatalf("inactive override %+v", criteria)
 	}
 }

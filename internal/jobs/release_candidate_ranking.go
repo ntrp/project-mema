@@ -173,6 +173,9 @@ func releaseMatchCacheKey(release storage.ReleaseCandidateInput) string {
 	if release.GUID != nil {
 		values = append(values, *release.GUID)
 	}
+	if release.EpisodeID != nil {
+		values = append(values, "episode", release.EpisodeID.String())
+	}
 	if release.RequestedSeason != nil {
 		values = append(values, "s", stringInt32(*release.RequestedSeason))
 	}

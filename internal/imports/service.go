@@ -189,7 +189,24 @@ func manualTargetFileName(item storage.MediaItem, input ManualImportInput, sourc
 			}
 			return "", fmt.Errorf("episode is required for series imports")
 		}
-		if animeAbsoluteNumbering(item) {
+		if item.ManualNumbering() {
+			// The episode picker uses stable library coordinates. Name the file
+			// using its release number so importing it resolves to the same ID.
+			numbers := item.Numbering()
+			seasonID, episodeID := numbers.LibraryIDs(input.SeasonNumber, input.EpisodeNumber)
+			if episodeID != nil {
+				n := numbers.Resolve(seasonID, episodeID, input.SeasonNumber, input.EpisodeNumber)
+				input.SeasonNumber, input.EpisodeNumber = n.SeasonNumber, n.EpisodeNumber
+				if n.AbsoluteNumber != nil {
+					input.EpisodeNumber = n.AbsoluteNumber
+				}
+			}
+			_, target := numbers.EffectiveIDs(input.SeasonNumber, input.EpisodeNumber)
+			if target == nil || (episodeID != nil && *target != *episodeID) {
+				return "", fmt.Errorf("episode numbering does not resolve to a unique library episode")
+			}
+		}
+		if animeAbsoluteNumbering(item) || (item.ManualNumbering() && input.SeasonNumber == nil) {
 			parts = append(parts, title, fmt.Sprintf("E%03d", *input.EpisodeNumber))
 		} else {
 			if input.SeasonNumber == nil {

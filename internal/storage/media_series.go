@@ -15,6 +15,70 @@ func (s *SettingsStore) ListMediaSeriesSeasons(ctx context.Context, mediaItemID 
 	return listMediaSeriesSeasons(ctx, s.pool, mediaItemID)
 }
 
+func (s *SettingsStore) SetEpisodeNumberOverride(ctx context.Context, itemID uuid.UUID, override EpisodeNumberOverride) (MediaItem, error) {
+	note := normalizedOptionalString(override.Note)
+	if !override.validNumbers() || (note != nil && !validAnimeText(*note, 500)) {
+		return MediaItem{}, ErrInvalidInput
+	}
+	return s.changeEpisodeNumberOverride(ctx, itemID, override.SeasonID, override.EpisodeID, func(q *storagegen.Queries) error {
+		return q.SetEpisodeNumberOverride(ctx, storagegen.SetEpisodeNumberOverrideParams{
+			EpisodeID: override.EpisodeID, Note: textValue(note),
+			SeasonNumber: int4Value(override.SeasonNumber), EpisodeNumber: int4Value(override.EpisodeNumber),
+			AbsoluteNumber: int4Value(override.AbsoluteNumber),
+		})
+	})
+}
+
+func (override EpisodeNumberOverride) validNumbers() bool {
+	if override.AbsoluteNumber != nil {
+		return override.SeasonNumber == nil && override.EpisodeNumber == nil &&
+			*override.AbsoluteNumber > 0 && *override.AbsoluteNumber <= 99999
+	}
+	return override.SeasonNumber != nil && *override.SeasonNumber >= 0 && *override.SeasonNumber <= 9999 &&
+		override.EpisodeNumber != nil && *override.EpisodeNumber > 0 && *override.EpisodeNumber <= 99999
+}
+
+func (s *SettingsStore) ClearEpisodeNumberOverride(ctx context.Context, itemID, seasonID, episodeID uuid.UUID) (MediaItem, error) {
+	return s.changeEpisodeNumberOverride(ctx, itemID, seasonID, episodeID, func(q *storagegen.Queries) error {
+		return q.ClearEpisodeNumberOverride(ctx, episodeID)
+	})
+}
+
+// Lock the series before its episodes, just as a metadata refresh does. The
+// local write and the returned view then refer to the same episode identity.
+func (s *SettingsStore) changeEpisodeNumberOverride(
+	ctx context.Context, itemID, seasonID, episodeID uuid.UUID, write func(*storagegen.Queries) error,
+) (MediaItem, error) {
+	var item MediaItem
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.queries.WithTx(tx)
+		entity, err := q.LockAnimeProviderReview(ctx, itemID)
+		if err != nil {
+			return err
+		}
+		if entity.MediaType != "serie" || entity.ContentKind != "anime" {
+			return ErrInvalidInput
+		}
+		if _, err := q.LockEpisodeForNumberOverride(ctx, storagegen.LockEpisodeForNumberOverrideParams{
+			MediaItemID: itemID, SeasonID: seasonID, EpisodeID: episodeID,
+		}); err != nil {
+			return err
+		}
+		if err := write(q); err != nil {
+			return err
+		}
+		item, err = getMediaItem(ctx, tx, itemID)
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return MediaItem{}, ErrNotFound
+	}
+	if err != nil {
+		return MediaItem{}, err
+	}
+	return item, nil
+}
+
 func listMediaSeriesSeasons(
 	ctx context.Context,
 	q storagegen.DBTX,

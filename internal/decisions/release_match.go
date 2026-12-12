@@ -37,38 +37,17 @@ type ReleaseScoreContributor struct {
 }
 
 type ReleaseSearchCriteria struct {
-	Kind          string
-	Title         string
-	Aliases       []string
-	Year          *int32
-	SeasonID      *uuid.UUID
-	EpisodeID     *uuid.UUID
-	SeasonName    string
-	SeasonNumber  *int32
-	EpisodeNumber *int32
-}
-
-func SearchCriteriaForQuery(item storage.MediaItem, query string) ReleaseSearchCriteria {
-	criteria := ReleaseSearchCriteria{Title: item.Title, Aliases: releaseAliasTexts(item.Aliases), Year: item.Year}
-	if item.Type == "movie" {
-		criteria.Kind = "movie"
-		return criteria
-	}
-	season, episode := detectSeasonEpisode(query)
-	if item.ContentKind == "anime" && item.NumberingStrategy != nil && *item.NumberingStrategy == "anidb_absolute" && season == nil && episode == nil {
-		episode = detectAbsoluteEpisode(query)
-	}
-	criteria.SeasonNumber = season
-	criteria.EpisodeNumber = episode
-	switch {
-	case episode != nil:
-		criteria.Kind = "episode"
-	case season != nil:
-		criteria.Kind = "season"
-	default:
-		criteria.Kind = "serie"
-	}
-	return criteria
+	Kind           string
+	Title          string
+	Aliases        []string
+	Year           *int32
+	SeasonID       *uuid.UUID
+	EpisodeID      *uuid.UUID
+	SeasonName     string
+	SeasonNumber   *int32
+	EpisodeNumber  *int32
+	manualEpisode  bool
+	unknownEpisode bool
 }
 
 func SearchQueryForMediaItem(item storage.MediaItem) string {
@@ -114,6 +93,15 @@ func SearchQueriesForCriteria(criteria ReleaseSearchCriteria, original string) [
 			addQuery(fmt.Sprintf("%s season", title))
 		}
 	case "episode":
+		if criteria.manualEpisode && criteria.EpisodeNumber != nil {
+			// A user's search can include additional text. Retain the text,
+			// replacing only the library coordinate with the release coordinate.
+			code := fmt.Sprintf("E%03d", *criteria.EpisodeNumber)
+			if criteria.SeasonNumber != nil {
+				code = fmt.Sprintf("S%02dE%02d", *criteria.SeasonNumber, *criteria.EpisodeNumber)
+			}
+			original = seasonEpisodePattern.ReplaceAllString(original, code)
+		}
 		addQuery(original)
 		if criteria.SeasonNumber != nil && criteria.EpisodeNumber != nil {
 			for _, title := range titles {
@@ -122,6 +110,9 @@ func SearchQueriesForCriteria(criteria ReleaseSearchCriteria, original string) [
 			}
 		} else if criteria.EpisodeNumber != nil {
 			for _, title := range titles {
+				if criteria.manualEpisode {
+					addQuery(fmt.Sprintf("%s E%03d", title, *criteria.EpisodeNumber))
+				}
 				addQuery(fmt.Sprintf("%s %d", title, *criteria.EpisodeNumber))
 				addQuery(fmt.Sprintf("%s - %s", title, padded(*criteria.EpisodeNumber, 2)))
 			}
@@ -155,8 +146,8 @@ func EvaluateReleaseMatchWithLanguageContext(
 	formats []storage.CustomFormat,
 	languages []storage.Language,
 ) ReleaseMatch {
-	criteria := releaseCriteria(item, release)
-	parsed := ParseReleaseFileName(release.Title)
+	parsed := ParseEpisodeRelease(item, release.Title)
+	criteria := releaseCriteria(item, release, parsed)
 	context := ReleaseEvaluationContext{
 		Item:      item,
 		Profile:   profile,

@@ -8,11 +8,9 @@
 	import MediaSeasonActions from '$lib/components/app/media/series/MediaSeasonActions.svelte';
 	import MediaSeasonPanel from '$lib/components/app/media/series/MediaSeasonPanel.svelte';
 	import MediaSeriesMonitorBookmark from '$lib/components/app/media/series/MediaSeriesMonitorBookmark.svelte';
-	import {
-		monitorUpdate,
-		toggledEpisodeMonitor,
-		toggledSeasonMonitor
-	} from '$lib/components/app/media/series/mediaMonitoring';
+	import { monitorUpdate, toggledEpisodeMonitor, toggledSeasonMonitor } from './mediaMonitoring';
+	import EpisodeNumbering from './numbering/EpisodeNumbering.svelte';
+	import { episodeNumbers } from './numbering/episodeNumbers';
 	import { fileRow, type MediaFileRow } from '$lib/components/app/media/files/mediaFiles';
 	import { seasonFileSummary } from '$lib/components/app/media/series/mediaSeasonSummary';
 	import {
@@ -52,6 +50,7 @@
 	let searchContext = $state<ReleaseSearchContext | undefined>();
 	let subtitleSearch = $state<{ row: MediaFileRow; languageId: string } | undefined>();
 	const seasons = $derived(item.seasons ?? []);
+	const numbers = $derived(episodeNumbers(item));
 	const mediaRows = $derived(item.filePaths.map((path) => fileRow(item, path, qualityProfiles)));
 
 	function saveSeasonMonitor(season: MediaMetadataSeason) {
@@ -119,6 +118,7 @@
 					{#if seasonRows.length > 0}
 						<div class="grid px-4.5">
 							{#each seasonRows as file (file.episode.episodeNumber)}
+								{@const numbering = numbers?.(season, file.episode)}
 								<MediaEpisodeRow episode={file.episode} title={episodeTitle(file.episode)}>
 									{#snippet beforeTitle()}
 										<MediaSeriesMonitorBookmark
@@ -129,6 +129,9 @@
 											onToggle={() => saveEpisodeMonitor(season, file.episode)}
 										/>
 									{/snippet}
+									{#if numbering}
+										<EpisodeNumbering numbers={numbering} {canManage} />
+									{/if}
 									<MediaFileSummary
 										mediaItemId={item.id}
 										mediaTitle={item.title}

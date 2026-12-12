@@ -46,6 +46,7 @@ func mediaItemResponse(item storage.MediaItem) MediaItem {
 	providerMappings := mediaProviderMappingResponses(item.ProviderMappings)
 	aliases := mediaAliasResponses(item.Aliases)
 	episodeNumbering := mediaEpisodeNumberingResponses(item.EpisodeNumbering)
+	overrides, effective := episodeNumberChoices(item)
 	externalSubtitles := mediaSubtitleResponses(item.ExternalSubtitles)
 	componentSources := mediaComponentSourceResponses(item.ComponentSources)
 	assemblyRuns := mediaComponentAssemblyRunResponses(item.AssemblyRuns)
@@ -53,60 +54,62 @@ func mediaItemResponse(item storage.MediaItem) MediaItem {
 	rollup := mediaItemRollupSummary(item.Status)
 	targetSatisfaction := targetSatisfactionSummaryResponse(nil, nil)
 	return MediaItem{
-		Id:                  openapi_types.UUID(item.ID),
-		Type:                MediaType(item.Type),
-		Title:               item.Title,
-		Status:              MediaItemStatus(item.Status),
-		Year:                item.Year,
-		Monitored:           item.Monitored,
-		ContentKind:         &contentKind,
-		ExternalProvider:    item.ExternalProvider,
-		ExternalId:          item.ExternalID,
-		ExternalUrl:         mediaItemExternalURL(item),
-		Overview:            item.Overview,
-		PosterPath:          item.PosterPath,
-		CollectionId:        item.CollectionID,
-		CollectionName:      item.CollectionName,
-		BackdropPath:        item.BackdropPath,
-		MetadataStatus:      item.MetadataStatus,
-		OriginalLanguage:    item.OriginalLanguage,
-		ReleaseDate:         item.ReleaseDate,
-		FirstAirDate:        item.FirstAirDate,
-		RuntimeMinutes:      item.RuntimeMinutes,
-		SeasonCount:         item.SeasonCount,
-		EpisodeCount:        item.EpisodeCount,
-		VoteAverage:         item.VoteAverage,
-		Genres:              &genres,
-		Keywords:            &keywords,
-		Facts:               &facts,
-		Seasons:             &seasons,
-		Cast:                &cast,
-		Crew:                &crew,
-		Recommendations:     &recommendations,
-		Similar:             &similar,
-		MonitorMode:         MediaMonitorMode(item.MonitorMode),
-		SeriesType:          optionalOpenAPISeriesType(item.SeriesType),
-		NumberingStrategy:   optionalOpenAPINumberingStrategy(item.NumberingStrategy),
-		MinimumAvailability: MinimumAvailability(item.MinimumAvailability),
-		QualityProfileId:    item.QualityProfileID,
-		QualityProfileName:  item.QualityProfileName,
-		LibraryFolderId:     optionalOpenAPIUUID(item.LibraryFolderID),
-		LibraryFolderPath:   item.LibraryFolderPath,
-		MediaFolderPath:     item.MediaFolderPath,
-		FilePaths:           item.FilePaths,
-		Files:               mediaFileInfoResponses(item),
-		ExternalSubtitles:   &externalSubtitles,
-		ComponentSources:    &componentSources,
-		AssemblyRuns:        &assemblyRuns,
-		Rollup:              &rollup,
-		TargetSatisfaction:  &targetSatisfaction,
-		ProviderMappings:    &providerMappings,
-		Aliases:             &aliases,
-		EpisodeNumbering:    &episodeNumbering,
-		MetadataFilePaths:   item.MetadataFilePaths,
-		Tags:                &item.Tags,
-		CreatedAt:           item.CreatedAt,
-		UpdatedAt:           item.UpdatedAt,
+		Id:                      openapi_types.UUID(item.ID),
+		Type:                    MediaType(item.Type),
+		Title:                   item.Title,
+		Status:                  MediaItemStatus(item.Status),
+		Year:                    item.Year,
+		Monitored:               item.Monitored,
+		ContentKind:             &contentKind,
+		ExternalProvider:        item.ExternalProvider,
+		ExternalId:              item.ExternalID,
+		ExternalUrl:             mediaItemExternalURL(item),
+		Overview:                item.Overview,
+		PosterPath:              item.PosterPath,
+		CollectionId:            item.CollectionID,
+		CollectionName:          item.CollectionName,
+		BackdropPath:            item.BackdropPath,
+		MetadataStatus:          item.MetadataStatus,
+		OriginalLanguage:        item.OriginalLanguage,
+		ReleaseDate:             item.ReleaseDate,
+		FirstAirDate:            item.FirstAirDate,
+		RuntimeMinutes:          item.RuntimeMinutes,
+		SeasonCount:             item.SeasonCount,
+		EpisodeCount:            item.EpisodeCount,
+		VoteAverage:             item.VoteAverage,
+		Genres:                  &genres,
+		Keywords:                &keywords,
+		Facts:                   &facts,
+		Seasons:                 &seasons,
+		Cast:                    &cast,
+		Crew:                    &crew,
+		Recommendations:         &recommendations,
+		Similar:                 &similar,
+		MonitorMode:             MediaMonitorMode(item.MonitorMode),
+		SeriesType:              optionalOpenAPISeriesType(item.SeriesType),
+		NumberingStrategy:       optionalOpenAPINumberingStrategy(item.NumberingStrategy),
+		MinimumAvailability:     MinimumAvailability(item.MinimumAvailability),
+		QualityProfileId:        item.QualityProfileID,
+		QualityProfileName:      item.QualityProfileName,
+		LibraryFolderId:         optionalOpenAPIUUID(item.LibraryFolderID),
+		LibraryFolderPath:       item.LibraryFolderPath,
+		MediaFolderPath:         item.MediaFolderPath,
+		FilePaths:               item.FilePaths,
+		Files:                   mediaFileInfoResponses(item),
+		ExternalSubtitles:       &externalSubtitles,
+		ComponentSources:        &componentSources,
+		AssemblyRuns:            &assemblyRuns,
+		Rollup:                  &rollup,
+		TargetSatisfaction:      &targetSatisfaction,
+		ProviderMappings:        &providerMappings,
+		Aliases:                 &aliases,
+		EpisodeNumbering:        &episodeNumbering,
+		EpisodeNumberOverrides:  overrides,
+		EffectiveEpisodeNumbers: effective,
+		MetadataFilePaths:       item.MetadataFilePaths,
+		Tags:                    &item.Tags,
+		CreatedAt:               item.CreatedAt,
+		UpdatedAt:               item.UpdatedAt,
 	}
 }
 
@@ -173,6 +176,7 @@ func mediaSeasonResponses(values []storage.MediaSeason) []MediaMetadataSeason {
 	for _, value := range values {
 		episodes := mediaEpisodeResponses(value.Episodes)
 		items = append(items, MediaMetadataSeason{
+			Id:           value.ID,
 			Name:         value.Name,
 			SeasonNumber: value.SeasonNumber,
 			EpisodeCount: value.EpisodeCount,
@@ -189,6 +193,7 @@ func mediaEpisodeResponses(values []storage.MediaEpisode) []MediaMetadataEpisode
 	items := make([]MediaMetadataEpisode, 0, len(values))
 	for _, value := range values {
 		items = append(items, MediaMetadataEpisode{
+			Id:            value.ID,
 			Name:          value.Name,
 			EpisodeNumber: value.EpisodeNumber,
 			Overview:      value.Overview,
@@ -237,4 +242,30 @@ func optionalOpenAPINumberingStrategy(value *string) *MediaNumberingStrategy {
 	}
 	strategy := MediaNumberingStrategy(*value)
 	return &strategy
+}
+
+func episodeNumberChoices(item storage.MediaItem) (*[]EpisodeNumberOverride, *[]EffectiveEpisodeNumber) {
+	if item.ContentKind != "anime" || item.Type != "serie" {
+		return nil, nil
+	}
+	overrides := make([]EpisodeNumberOverride, 0, len(item.EpisodeNumberOverrides))
+	for _, o := range item.EpisodeNumberOverrides {
+		overrides = append(overrides, EpisodeNumberOverride{SeasonId: o.SeasonID, EpisodeId: o.EpisodeID, Note: o.Note,
+			SeasonNumber: o.SeasonNumber, EpisodeNumber: o.EpisodeNumber, AbsoluteNumber: o.AbsoluteNumber})
+	}
+	numbers := item.Numbering()
+	effective := []EffectiveEpisodeNumber{}
+	for _, s := range item.Seasons {
+		for _, e := range s.Episodes {
+			if s.ID == nil || e.ID == nil {
+				continue
+			}
+			n := numbers.Resolve(s.ID, e.ID, &s.SeasonNumber, &e.EpisodeNumber)
+			effective = append(effective, EffectiveEpisodeNumber{SeasonId: *s.ID, EpisodeId: *e.ID,
+				SeasonNumber: n.SeasonNumber, EpisodeNumber: n.EpisodeNumber, AbsoluteNumber: n.AbsoluteNumber,
+				Source: EffectiveEpisodeNumberSource(n.Source), ProviderName: optionalMetadataProviderType(optionalString(n.ProviderName)),
+			})
+		}
+	}
+	return &overrides, &effective
 }

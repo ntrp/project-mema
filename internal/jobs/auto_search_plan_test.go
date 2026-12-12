@@ -175,3 +175,53 @@ func automaticPlanSeries(episodeCount int) storage.MediaItem {
 		}}},
 	}
 }
+
+func manualNumberingSeries() storage.MediaItem {
+	item := automaticPlanSeries(3)
+	item.ContentKind = "anime"
+	item.NumberingStrategy = stringPtr("manual")
+	season := item.Seasons[0]
+	first, second, third := *season.Episodes[0].ID, *season.Episodes[1].ID, *season.Episodes[2].ID
+	item.EpisodeNumberOverrides = []storage.EpisodeNumberOverride{
+		{SeasonID: *season.ID, EpisodeID: first, AbsoluteNumber: int32Ptr(1111)},
+		{SeasonID: *season.ID, EpisodeID: second, SeasonNumber: int32Ptr(0), EpisodeNumber: int32Ptr(7)},
+	}
+	item.EpisodeNumbering = []storage.MediaEpisodeNumbering{
+		{SeasonID: season.ID, EpisodeID: first, ProviderName: "anidb", NumberingScheme: "absolute", AbsoluteNumber: int32Ptr(14)},
+		{SeasonID: season.ID, EpisodeID: third, ProviderName: "tvdb", NumberingScheme: "season_episode", SeasonNumber: int32Ptr(2), EpisodeNumber: int32Ptr(1)},
+	}
+	return item
+}
+func TestAutomaticTargetsUseManualCoordinatesAndOriginalEpisodeIDs(t *testing.T) {
+	item := manualNumberingSeries()
+	releases := []storage.ReleaseCandidateInput{
+		{Title: "The.Show.S01.1080p.WEBDL"},
+		{Title: "The.Show.S01E01.1080p.WEBDL"},
+		{Title: "The Show - 14 1080p WEBDL"},
+		{Title: "The.Show.S02E01.1080p.WEBDL"},
+		{Title: "The.Show.S00E07.1080p.WEBDL"},
+		{Title: "The Show - 1111 1080p WEBDL"},
+	}
+	targets, missing := automaticReleaseTargets(decisions.NewEngine(), item, nil, nil, nil, releases)
+	if len(missing) != 0 || len(targets) != 3 {
+		t.Fatalf("targets=%+v missing=%+v", targets, missing)
+	}
+	for i, target := range targets {
+		if len(target.candidates) != 1 {
+			t.Fatalf("wrong candidate count %+v", target)
+		}
+		candidate := target.candidates[0]
+		if candidate.Title != releases[5-i].Title || candidate.EpisodeID == nil || *candidate.EpisodeID != *item.Seasons[0].Episodes[i].ID {
+			t.Fatalf("wrong episode %+v", candidate)
+		}
+	}
+	targets, missing = automaticReleaseTargets(decisions.NewEngine(), item, nil, nil, nil, releases[:3])
+	if len(targets) != 0 || len(missing) != 3 {
+		t.Fatal("obsolete releases or a season pack were treated as effective episodes")
+	}
+	item.EpisodeNumberOverrides = nil
+	targets, missing = automaticReleaseTargets(decisions.NewEngine(), item, nil, nil, nil, releases[2:3])
+	if len(targets) != 1 || len(missing) != 2 || targets[0].candidates[0].Title != releases[2].Title {
+		t.Fatal("clearing override did not restore provider fallback")
+	}
+}

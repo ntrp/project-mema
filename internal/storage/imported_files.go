@@ -166,9 +166,27 @@ func importedEpisodeReferenceWithNumbers(
 	if item.Type != "serie" {
 		return nil, nil, nil
 	}
+	// A scan or download can outlive a strategy change or an override edit.
+	// Lock the same row as those edits before resolving the current episode.
+	entity, err := storagegen.New(q).LockAnimeProviderReview(ctx, item.ID)
+	if err != nil {
+		return nil, nil, err
+	}
 	seasons, err := listMediaSeriesSeasons(ctx, q, item.ID)
 	if err != nil || !mediaSeriesHasEpisodes(seasons) {
 		return nil, nil, err
+	}
+	if entity.ContentKind == "anime" {
+		current, err := hydrateMediaItemAnime(ctx, q, MediaItem{
+			ID: item.ID, Type: entity.MediaType, ExternalProvider: item.ExternalProvider,
+		})
+		if err != nil {
+			return nil, nil, err
+		}
+		if current.ManualNumbering() {
+			current.Seasons = mediaSeasonsFromSeriesRows(seasons)
+			return manualEpisodeReference(current, filePath, seasonOverride, episodeOverride)
+		}
 	}
 	seasonNumber, episodeNumber, ok := resolvedImportedEpisodeNumbers(filePath, seasonOverride, episodeOverride)
 	if !ok {
@@ -185,6 +203,21 @@ func importedEpisodeReferenceWithNumbers(
 		}
 	}
 	return nil, nil, fmt.Errorf("episode import target S%02dE%02d is not known for %s", seasonNumber, episodeNumber, item.Title)
+}
+
+func manualEpisodeReference(item MediaItem, filePath string, season, episode *int32) (*uuid.UUID, *uuid.UUID, error) {
+	if season == nil && episode == nil {
+		if s, e, ok := importedEpisodeNumbers(filePath); ok {
+			season, episode = &s, &e
+		} else {
+			episode = episodepath.AbsoluteNumber(filePath)
+		}
+	}
+	seasonID, episodeID := item.Numbering().EffectiveIDs(season, episode)
+	if seasonID == nil || episodeID == nil {
+		return nil, nil, fmt.Errorf("episode import target for %s does not match a unique effective episode", filepath.Base(filePath))
+	}
+	return seasonID, episodeID, nil
 }
 
 func mediaSeriesHasEpisodes(seasons []MediaSeriesSeason) bool {

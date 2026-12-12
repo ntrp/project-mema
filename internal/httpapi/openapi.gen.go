@@ -262,6 +262,27 @@ func (e DownloadClientType) Valid() bool {
 	}
 }
 
+// Defines values for EffectiveEpisodeNumberSource.
+const (
+	EffectiveEpisodeNumberSourceLibrary  EffectiveEpisodeNumberSource = "library"
+	EffectiveEpisodeNumberSourceLocal    EffectiveEpisodeNumberSource = "local"
+	EffectiveEpisodeNumberSourceProvider EffectiveEpisodeNumberSource = "provider"
+)
+
+// Valid indicates whether the value is a known member of the EffectiveEpisodeNumberSource enum.
+func (e EffectiveEpisodeNumberSource) Valid() bool {
+	switch e {
+	case EffectiveEpisodeNumberSourceLibrary:
+		return true
+	case EffectiveEpisodeNumberSourceLocal:
+		return true
+	case EffectiveEpisodeNumberSourceProvider:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FileDeleteMode.
 const (
 	Keep      FileDeleteMode = "keep"
@@ -1254,22 +1275,22 @@ func (e MediaMonitorMode) Valid() bool {
 
 // Defines values for MediaNumberingStrategy.
 const (
-	MediaNumberingStrategyAnidbAbsolute     MediaNumberingStrategy = "anidb_absolute"
-	MediaNumberingStrategyManual            MediaNumberingStrategy = "manual"
-	MediaNumberingStrategyTmdbSeasonEpisode MediaNumberingStrategy = "tmdb_season_episode"
-	MediaNumberingStrategyTvdbSeasonEpisode MediaNumberingStrategy = "tvdb_season_episode"
+	AnidbAbsolute     MediaNumberingStrategy = "anidb_absolute"
+	Manual            MediaNumberingStrategy = "manual"
+	TmdbSeasonEpisode MediaNumberingStrategy = "tmdb_season_episode"
+	TvdbSeasonEpisode MediaNumberingStrategy = "tvdb_season_episode"
 )
 
 // Valid indicates whether the value is a known member of the MediaNumberingStrategy enum.
 func (e MediaNumberingStrategy) Valid() bool {
 	switch e {
-	case MediaNumberingStrategyAnidbAbsolute:
+	case AnidbAbsolute:
 		return true
-	case MediaNumberingStrategyManual:
+	case Manual:
 		return true
-	case MediaNumberingStrategyTmdbSeasonEpisode:
+	case TmdbSeasonEpisode:
 		return true
-	case MediaNumberingStrategyTvdbSeasonEpisode:
+	case TvdbSeasonEpisode:
 		return true
 	default:
 		return false
@@ -2887,6 +2908,38 @@ type DownloadClientRequest struct {
 // DownloadClientType defines model for DownloadClientType.
 type DownloadClientType string
 
+// EffectiveEpisodeNumber defines model for EffectiveEpisodeNumber.
+type EffectiveEpisodeNumber struct {
+	AbsoluteNumber *int32                       `json:"absoluteNumber,omitempty"`
+	EpisodeId      openapi_types.UUID           `json:"episodeId"`
+	EpisodeNumber  *int32                       `json:"episodeNumber,omitempty"`
+	ProviderName   *MetadataProviderType        `json:"providerName,omitempty"`
+	SeasonId       openapi_types.UUID           `json:"seasonId"`
+	SeasonNumber   *int32                       `json:"seasonNumber,omitempty"`
+	Source         EffectiveEpisodeNumberSource `json:"source"`
+}
+
+// EffectiveEpisodeNumberSource defines model for EffectiveEpisodeNumber.Source.
+type EffectiveEpisodeNumberSource string
+
+// EpisodeNumberOverride defines model for EpisodeNumberOverride.
+type EpisodeNumberOverride struct {
+	AbsoluteNumber *int32             `json:"absoluteNumber,omitempty"`
+	EpisodeId      openapi_types.UUID `json:"episodeId"`
+	EpisodeNumber  *int32             `json:"episodeNumber,omitempty"`
+	Note           *string            `json:"note,omitempty"`
+	SeasonId       openapi_types.UUID `json:"seasonId"`
+	SeasonNumber   *int32             `json:"seasonNumber,omitempty"`
+}
+
+// EpisodeNumberOverrideInput Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+type EpisodeNumberOverrideInput struct {
+	AbsoluteNumber *int32  `json:"absoluteNumber,omitempty"`
+	EpisodeNumber  *int32  `json:"episodeNumber,omitempty"`
+	Note           *string `json:"note,omitempty"`
+	SeasonNumber   *int32  `json:"seasonNumber,omitempty"`
+}
+
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse struct {
 	Code    string                  `json:"code"`
@@ -3993,60 +4046,62 @@ type MediaGroupedSearchResponse struct {
 
 // MediaItem defines model for MediaItem.
 type MediaItem struct {
-	Aliases             *[]MediaItemAlias            `json:"aliases,omitempty"`
-	AssemblyRuns        *[]MediaComponentAssemblyRun `json:"assemblyRuns,omitempty"`
-	BackdropPath        *string                      `json:"backdropPath,omitempty"`
-	Cast                *[]MediaMetadataPerson       `json:"cast,omitempty"`
-	CollectionId        *string                      `json:"collectionId,omitempty"`
-	CollectionName      *string                      `json:"collectionName,omitempty"`
-	ComponentSources    *[]MediaComponentSource      `json:"componentSources,omitempty"`
-	ContentKind         *MediaContentKind            `json:"contentKind,omitempty"`
-	CreatedAt           time.Time                    `json:"createdAt"`
-	Crew                *[]MediaMetadataPerson       `json:"crew,omitempty"`
-	EpisodeCount        *int32                       `json:"episodeCount,omitempty"`
-	EpisodeNumbering    *[]MediaEpisodeNumbering     `json:"episodeNumbering,omitempty"`
-	ExternalId          *string                      `json:"externalId,omitempty"`
-	ExternalProvider    *string                      `json:"externalProvider,omitempty"`
-	ExternalSubtitles   *[]MediaItemSubtitle         `json:"externalSubtitles,omitempty"`
-	ExternalUrl         *string                      `json:"externalUrl,omitempty"`
-	Facts               *[]MediaMetadataFact         `json:"facts,omitempty"`
-	FilePaths           []string                     `json:"filePaths"`
-	Files               *[]MediaFileInfo             `json:"files,omitempty"`
-	FirstAirDate        *string                      `json:"firstAirDate,omitempty"`
-	Genres              *[]string                    `json:"genres,omitempty"`
-	Id                  openapi_types.UUID           `json:"id"`
-	Keywords            *[]string                    `json:"keywords,omitempty"`
-	LibraryFolderId     *openapi_types.UUID          `json:"libraryFolderId,omitempty"`
-	LibraryFolderPath   *string                      `json:"libraryFolderPath,omitempty"`
-	MediaFolderPath     *string                      `json:"mediaFolderPath,omitempty"`
-	MetadataFilePaths   []string                     `json:"metadataFilePaths"`
-	MetadataStatus      *string                      `json:"metadataStatus,omitempty"`
-	MinimumAvailability MinimumAvailability          `json:"minimumAvailability"`
-	MonitorMode         MediaMonitorMode             `json:"monitorMode"`
-	Monitored           bool                         `json:"monitored"`
-	NumberingStrategy   *MediaNumberingStrategy      `json:"numberingStrategy,omitempty"`
-	OriginalLanguage    *string                      `json:"originalLanguage,omitempty"`
-	Overview            *string                      `json:"overview,omitempty"`
-	PosterPath          *string                      `json:"posterPath,omitempty"`
-	ProviderMappings    *[]MediaProviderMapping      `json:"providerMappings,omitempty"`
-	QualityProfileId    *string                      `json:"qualityProfileId,omitempty"`
-	QualityProfileName  *string                      `json:"qualityProfileName,omitempty"`
-	Recommendations     *[]MediaSearchResult         `json:"recommendations,omitempty"`
-	ReleaseDate         *string                      `json:"releaseDate,omitempty"`
-	Rollup              *MediaRollupSummary          `json:"rollup,omitempty"`
-	RuntimeMinutes      *int32                       `json:"runtimeMinutes,omitempty"`
-	SeasonCount         *int32                       `json:"seasonCount,omitempty"`
-	Seasons             *[]MediaMetadataSeason       `json:"seasons,omitempty"`
-	SeriesType          *SeriesType                  `json:"seriesType,omitempty"`
-	Similar             *[]MediaSearchResult         `json:"similar,omitempty"`
-	Status              MediaItemStatus              `json:"status"`
-	Tags                *[]string                    `json:"tags,omitempty"`
-	TargetSatisfaction  *TargetSatisfactionSummary   `json:"targetSatisfaction,omitempty"`
-	Title               string                       `json:"title"`
-	Type                MediaType                    `json:"type"`
-	UpdatedAt           time.Time                    `json:"updatedAt"`
-	VoteAverage         *float64                     `json:"voteAverage,omitempty"`
-	Year                *int32                       `json:"year,omitempty"`
+	Aliases                 *[]MediaItemAlias            `json:"aliases,omitempty"`
+	AssemblyRuns            *[]MediaComponentAssemblyRun `json:"assemblyRuns,omitempty"`
+	BackdropPath            *string                      `json:"backdropPath,omitempty"`
+	Cast                    *[]MediaMetadataPerson       `json:"cast,omitempty"`
+	CollectionId            *string                      `json:"collectionId,omitempty"`
+	CollectionName          *string                      `json:"collectionName,omitempty"`
+	ComponentSources        *[]MediaComponentSource      `json:"componentSources,omitempty"`
+	ContentKind             *MediaContentKind            `json:"contentKind,omitempty"`
+	CreatedAt               time.Time                    `json:"createdAt"`
+	Crew                    *[]MediaMetadataPerson       `json:"crew,omitempty"`
+	EffectiveEpisodeNumbers *[]EffectiveEpisodeNumber    `json:"effectiveEpisodeNumbers,omitempty"`
+	EpisodeCount            *int32                       `json:"episodeCount,omitempty"`
+	EpisodeNumberOverrides  *[]EpisodeNumberOverride     `json:"episodeNumberOverrides,omitempty"`
+	EpisodeNumbering        *[]MediaEpisodeNumbering     `json:"episodeNumbering,omitempty"`
+	ExternalId              *string                      `json:"externalId,omitempty"`
+	ExternalProvider        *string                      `json:"externalProvider,omitempty"`
+	ExternalSubtitles       *[]MediaItemSubtitle         `json:"externalSubtitles,omitempty"`
+	ExternalUrl             *string                      `json:"externalUrl,omitempty"`
+	Facts                   *[]MediaMetadataFact         `json:"facts,omitempty"`
+	FilePaths               []string                     `json:"filePaths"`
+	Files                   *[]MediaFileInfo             `json:"files,omitempty"`
+	FirstAirDate            *string                      `json:"firstAirDate,omitempty"`
+	Genres                  *[]string                    `json:"genres,omitempty"`
+	Id                      openapi_types.UUID           `json:"id"`
+	Keywords                *[]string                    `json:"keywords,omitempty"`
+	LibraryFolderId         *openapi_types.UUID          `json:"libraryFolderId,omitempty"`
+	LibraryFolderPath       *string                      `json:"libraryFolderPath,omitempty"`
+	MediaFolderPath         *string                      `json:"mediaFolderPath,omitempty"`
+	MetadataFilePaths       []string                     `json:"metadataFilePaths"`
+	MetadataStatus          *string                      `json:"metadataStatus,omitempty"`
+	MinimumAvailability     MinimumAvailability          `json:"minimumAvailability"`
+	MonitorMode             MediaMonitorMode             `json:"monitorMode"`
+	Monitored               bool                         `json:"monitored"`
+	NumberingStrategy       *MediaNumberingStrategy      `json:"numberingStrategy,omitempty"`
+	OriginalLanguage        *string                      `json:"originalLanguage,omitempty"`
+	Overview                *string                      `json:"overview,omitempty"`
+	PosterPath              *string                      `json:"posterPath,omitempty"`
+	ProviderMappings        *[]MediaProviderMapping      `json:"providerMappings,omitempty"`
+	QualityProfileId        *string                      `json:"qualityProfileId,omitempty"`
+	QualityProfileName      *string                      `json:"qualityProfileName,omitempty"`
+	Recommendations         *[]MediaSearchResult         `json:"recommendations,omitempty"`
+	ReleaseDate             *string                      `json:"releaseDate,omitempty"`
+	Rollup                  *MediaRollupSummary          `json:"rollup,omitempty"`
+	RuntimeMinutes          *int32                       `json:"runtimeMinutes,omitempty"`
+	SeasonCount             *int32                       `json:"seasonCount,omitempty"`
+	Seasons                 *[]MediaMetadataSeason       `json:"seasons,omitempty"`
+	SeriesType              *SeriesType                  `json:"seriesType,omitempty"`
+	Similar                 *[]MediaSearchResult         `json:"similar,omitempty"`
+	Status                  MediaItemStatus              `json:"status"`
+	Tags                    *[]string                    `json:"tags,omitempty"`
+	TargetSatisfaction      *TargetSatisfactionSummary   `json:"targetSatisfaction,omitempty"`
+	Title                   string                       `json:"title"`
+	Type                    MediaType                    `json:"type"`
+	UpdatedAt               time.Time                    `json:"updatedAt"`
+	VoteAverage             *float64                     `json:"voteAverage,omitempty"`
+	Year                    *int32                       `json:"year,omitempty"`
 }
 
 // MediaItemAlias defines model for MediaItemAlias.
@@ -4206,12 +4261,13 @@ type MediaMetadataDetails struct {
 
 // MediaMetadataEpisode defines model for MediaMetadataEpisode.
 type MediaMetadataEpisode struct {
-	AirDate       *string `json:"airDate,omitempty"`
-	EpisodeNumber int32   `json:"episodeNumber"`
-	Monitored     *bool   `json:"monitored,omitempty"`
-	Name          string  `json:"name"`
-	Overview      *string `json:"overview,omitempty"`
-	StillPath     *string `json:"stillPath,omitempty"`
+	AirDate       *string             `json:"airDate,omitempty"`
+	EpisodeNumber int32               `json:"episodeNumber"`
+	Id            *openapi_types.UUID `json:"id,omitempty"`
+	Monitored     *bool               `json:"monitored,omitempty"`
+	Name          string              `json:"name"`
+	Overview      *string             `json:"overview,omitempty"`
+	StillPath     *string             `json:"stillPath,omitempty"`
 }
 
 // MediaMetadataFact defines model for MediaMetadataFact.
@@ -4234,6 +4290,7 @@ type MediaMetadataSeason struct {
 	AirDate      *string                 `json:"airDate,omitempty"`
 	EpisodeCount *int32                  `json:"episodeCount,omitempty"`
 	Episodes     *[]MediaMetadataEpisode `json:"episodes,omitempty"`
+	Id           *openapi_types.UUID     `json:"id,omitempty"`
 	Monitored    *bool                   `json:"monitored,omitempty"`
 	Name         string                  `json:"name"`
 	PosterPath   *string                 `json:"posterPath,omitempty"`
@@ -5838,6 +5895,9 @@ type EnqueueMediaReleaseSearchJSONRequestBody = ReleaseSearchRequest
 // ApplyMediaRenameJSONRequestBody defines body for ApplyMediaRename for application/json ContentType.
 type ApplyMediaRenameJSONRequestBody = MediaRenameApplyRequest
 
+// SetEpisodeNumberOverrideJSONRequestBody defines body for SetEpisodeNumberOverride for application/json ContentType.
+type SetEpisodeNumberOverrideJSONRequestBody = EpisodeNumberOverrideInput
+
 // GrabMediaSubtitleJSONRequestBody defines body for GrabMediaSubtitle for application/json ContentType.
 type GrabMediaSubtitleJSONRequestBody = GrabSubtitleRequest
 
@@ -6224,6 +6284,12 @@ type ServerInterface interface {
 	// Preview safe rename/reorganize paths for media files
 	// (GET /media/items/{id}/rename-preview)
 	PreviewMediaRename(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Remove the local override and restore provider fallback
+	// (DELETE /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+	ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID)
+	// Save local numbering for one anime episode without changing the series strategy
+	// (PUT /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+	SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID)
 	// Download a selected subtitle candidate
 	// (POST /media/items/{id}/subtitle-grabs)
 	GrabMediaSubtitle(w http.ResponseWriter, r *http.Request, id ResourceId)
@@ -7076,6 +7142,18 @@ func (_ Unimplemented) ApplyMediaRename(w http.ResponseWriter, r *http.Request, 
 // Preview safe rename/reorganize paths for media files
 // (GET /media/items/{id}/rename-preview)
 func (_ Unimplemented) PreviewMediaRename(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Remove the local override and restore provider fallback
+// (DELETE /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+func (_ Unimplemented) ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save local numbering for one anime episode without changing the series strategy
+// (PUT /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+func (_ Unimplemented) SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10736,6 +10814,106 @@ func (siw *ServerInterfaceWrapper) PreviewMediaRename(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewMediaRename(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearEpisodeNumberOverride operation middleware
+func (siw *ServerInterfaceWrapper) ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "seasonId" -------------
+	var seasonId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seasonId", chi.URLParam(r, "seasonId"), &seasonId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seasonId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "episodeId" -------------
+	var episodeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "episodeId", chi.URLParam(r, "episodeId"), &episodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "episodeId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearEpisodeNumberOverride(w, r, id, seasonId, episodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetEpisodeNumberOverride operation middleware
+func (siw *ServerInterfaceWrapper) SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "seasonId" -------------
+	var seasonId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seasonId", chi.URLParam(r, "seasonId"), &seasonId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seasonId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "episodeId" -------------
+	var episodeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "episodeId", chi.URLParam(r, "episodeId"), &episodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "episodeId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetEpisodeNumberOverride(w, r, id, seasonId, episodeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15410,6 +15588,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/media/items/{id}/rename-preview", wrapper.PreviewMediaRename)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering", wrapper.ClearEpisodeNumberOverride)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering", wrapper.SetEpisodeNumberOverride)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/subtitle-grabs", wrapper.GrabMediaSubtitle)

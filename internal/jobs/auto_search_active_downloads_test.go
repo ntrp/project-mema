@@ -47,3 +47,16 @@ func TestMarkActiveEpisodeDownloadsIgnoresCompletedHistory(t *testing.T) {
 		t.Fatalf("covered=%v fileFacts=%#v", covered, updated.FileFacts)
 	}
 }
+
+func TestMarkActiveManualDownloadUsesLibraryID(t *testing.T) {
+	item := manualNumberingSeries()
+	active := []storage.DownloadActivity{{MediaItemID: item.ID, ReleaseTitle: "The Show - 1111 - Test", Status: "downloading"}}
+	updated, covered := markActiveEpisodeDownloads(item, active)
+	if covered || len(updated.FileFacts) != 1 || updated.FileFacts[0].EpisodeID == nil || *updated.FileFacts[0].EpisodeID != *item.Seasons[0].Episodes[0].ID {
+		t.Fatalf("active absolute download lost its episode ID: %+v %v", updated.FileFacts, covered)
+	}
+	active[0].ReleaseTitle = "The Show - 14"
+	if _, covered = markActiveEpisodeDownloads(item, active); !covered {
+		t.Fatal("unresolved active download should prevent duplicates")
+	}
+}
