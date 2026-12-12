@@ -25,6 +25,29 @@ type UserProfileInput struct {
 	PictureURL  string
 }
 
+type UserTour struct {
+	Step   int32
+	Status string
+}
+
+func (s *SettingsStore) GetUserTour(ctx context.Context, id uuid.UUID) (UserTour, error) {
+	row, err := s.queries.GetUserTour(ctx, id)
+	if err == pgx.ErrNoRows {
+		return UserTour{}, ErrNotFound
+	}
+	return UserTour(row), err
+}
+
+func (s *SettingsStore) UpdateUserTour(ctx context.Context, id uuid.UUID, tour UserTour) (UserTour, error) {
+	row, err := s.queries.UpsertUserTour(ctx, storagegen.UpsertUserTourParams{
+		UserID: id, Step: tour.Step, Status: tour.Status,
+	})
+	if err == pgx.ErrNoRows {
+		return UserTour{}, ErrNotFound
+	}
+	return UserTour(row), err
+}
+
 func (s *SettingsStore) GetUserProfile(ctx context.Context, id uuid.UUID) (UserProfile, error) {
 	row, err := storagegen.New(s.pool).GetUserProfile(ctx, id)
 	if err == pgx.ErrNoRows {

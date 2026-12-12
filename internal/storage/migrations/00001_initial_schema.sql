@@ -24,6 +24,13 @@ end $$;
 create unique index if not exists idx_users_username_lower
     on app.users (lower(username));
 
+create table if not exists app.user_tours (
+    user_id uuid primary key references app.users(id) on delete cascade,
+    step integer not null check (step between 1 and 5),
+    status text not null check (status in ('active', 'skipped', 'completed')),
+    check (status <> 'completed' or step = 5)
+);
+
 create table if not exists app.setup_state (
     singleton boolean primary key default true check (singleton),
     completed boolean not null default false,

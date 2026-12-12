@@ -31,7 +31,7 @@ work below excludes the automated dependency dashboard.
         [#47](https://github.com/ntrp/project-mema/issues/47).
   - [x] External media-tool hardening is complete via
         [#48](https://github.com/ntrp/project-mema/issues/48).
-  - [ ] The full backup workflow, advanced integrations decision and guided tour remain open.
+  - [ ] The full backup workflow and advanced integrations decision remain open.
 
 ### Anime metadata and correction workflows
 
@@ -57,12 +57,6 @@ user-facing correction workflows remain:
 - [ ] **Manual anime numbering overrides** — correction workflow for provider
       mappings, split seasons, specials, OVAs, and complex series numbering
       ([#72](https://github.com/ntrp/project-mema/issues/72)).
-
-### First-start experience
-
-- [ ] **Skippable guided tour** — per-user bottom-left stepper covering core
-      routes, with skip/finish/restart state and responsive/error behavior
-      ([#74](https://github.com/ntrp/project-mema/issues/74)).
 
 ### DLNA follow-up
 

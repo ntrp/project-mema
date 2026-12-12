@@ -7,7 +7,11 @@ export default defineConfig({
 	...viteConfig,
 	optimizeDeps: {
 		...viteConfig.optimizeDeps,
-		include: [...(viteConfig.optimizeDeps?.include ?? []), '@lucide/svelte/icons/folder-plus']
+		include: [
+			...(viteConfig.optimizeDeps?.include ?? []),
+			'@lucide/svelte/icons/folder-plus',
+			'svelte/server'
+		]
 	},
 	test: {
 		include: ['src/**/*.browser.test.ts'],

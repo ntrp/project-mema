@@ -20,6 +20,7 @@ import {
 import { AppShellState } from './state.svelte';
 import { defaultRouteState, type AppRouteState } from './routeState';
 import { createResourceEnablement } from './resourceEnablement';
+import { createGuidedTour } from '$lib/features/tour/tour.svelte';
 
 export type { PeopleSectionKind, RelatedSectionKind } from './types';
 export type { AppRouteState } from './routeState';
@@ -64,7 +65,7 @@ export function createAppShellController(route: AppRouteState = defaultRouteStat
 		setAutocomplete: (query) => (autocompleteRequest = query),
 		setAdvanced: (request) => (advancedRequest = request)
 	});
-	const controller = Object.assign(state, ...actions);
+	const controller = Object.assign(state, { tour: createGuidedTour(state) }, ...actions);
 	return Object.defineProperties(controller, {
 		...resources.properties,
 		discoverBlacklist: { get: () => discoverBlacklist.data ?? [] },

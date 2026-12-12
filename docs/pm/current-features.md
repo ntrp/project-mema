@@ -10,6 +10,7 @@ This checklist includes the first self-hosted preview changes. See the [backlog]
 - [x] Database-aware health checks for Docker and E2E startup ([#144](https://github.com/ntrp/project-mema/issues/144)).
 - [x] [Command-line backup, restore drill and recovery runbook](../recovery.md) for the preview scope of [#45](https://github.com/ntrp/project-mema/issues/45).
 - [x] Local username/password authentication with login, logout, current-session bootstrap, and profile editing.
+- [x] [Five-step guided tour](../website/src/content/docs/user-guide/getting-started/first-run.md#take-the-guided-tour) with per-account progress, skip, finish and restart from Profile ([#74](https://github.com/ntrp/project-mema/issues/74)).
 - [x] Database-backed sessions that survive process restarts and can be invalidated ([#43](https://github.com/ntrp/project-mema/issues/43)).
 - [x] Administrator and regular-user roles with administrator-managed users.
 - [x] Credential redaction and tests covering secrets in API responses, logs, events, and UI-facing state ([#44](https://github.com/ntrp/project-mema/issues/44)).

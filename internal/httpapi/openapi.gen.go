@@ -2227,6 +2227,27 @@ func (e ToolName) Valid() bool {
 	}
 }
 
+// Defines values for TourStateStatus.
+const (
+	TourActive    TourStateStatus = "active"
+	TourCompleted TourStateStatus = "completed"
+	TourSkipped   TourStateStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the TourStateStatus enum.
+func (e TourStateStatus) Valid() bool {
+	switch e {
+	case TourActive:
+		return true
+	case TourCompleted:
+		return true
+	case TourSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserRole.
 const (
 	UserRoleAdmin UserRole = "admin"
@@ -5358,6 +5379,17 @@ type ToolStatusResponse struct {
 	Tools []ToolStatus `json:"tools"`
 }
 
+// TourState defines model for TourState.
+type TourState struct {
+	Status TourStateStatus `json:"status"`
+
+	// Step One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+	Step int32 `json:"step"`
+}
+
+// TourStateStatus defines model for TourState.Status.
+type TourStateStatus string
+
 // UserCreateRequest defines model for UserCreateRequest.
 type UserCreateRequest struct {
 	Password string   `json:"password"`
@@ -5458,6 +5490,9 @@ type Conflict = ErrorResponse
 
 // Forbidden defines model for Forbidden.
 type Forbidden = ErrorResponse
+
+// InternalServerError defines model for InternalServerError.
+type InternalServerError = ErrorResponse
 
 // NotFound defines model for NotFound.
 type NotFound = ErrorResponse
@@ -5731,6 +5766,9 @@ type SearchMediaJSONRequestBody = MediaSearchRequest
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = UserProfileUpdateRequest
+
+// UpdateProfileTourJSONRequestBody defines body for UpdateProfileTour for application/json ContentType.
+type UpdateProfileTourJSONRequestBody = TourState
 
 // SetRendererMuteJSONRequestBody defines body for SetRendererMute for application/json ContentType.
 type SetRendererMuteJSONRequestBody = RendererMuteRequest
@@ -6124,6 +6162,12 @@ type ServerInterface interface {
 	// Update current user profile
 	// (PUT /profile)
 	UpdateProfile(w http.ResponseWriter, r *http.Request)
+	// Get the signed-in user's guided tour progress
+	// (GET /profile/tour)
+	GetProfileTour(w http.ResponseWriter, r *http.Request)
+	// Save the signed-in user's guided tour progress
+	// (PUT /profile/tour)
+	UpdateProfileTour(w http.ResponseWriter, r *http.Request)
 	// List discovered DLNA renderers
 	// (GET /renderers)
 	ListRenderers(w http.ResponseWriter, r *http.Request)
@@ -6988,6 +7032,18 @@ func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request) {
 // Update current user profile
 // (PUT /profile)
 func (_ Unimplemented) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get the signed-in user's guided tour progress
+// (GET /profile/tour)
+func (_ Unimplemented) GetProfileTour(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save the signed-in user's guided tour progress
+// (PUT /profile/tour)
+func (_ Unimplemented) UpdateProfileTour(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10818,6 +10874,46 @@ func (siw *ServerInterfaceWrapper) UpdateProfile(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProfileTour operation middleware
+func (siw *ServerInterfaceWrapper) GetProfileTour(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProfileTour(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProfileTour operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProfileTour(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProfileTour(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15037,6 +15133,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/profile", wrapper.UpdateProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/profile/tour", wrapper.GetProfileTour)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/profile/tour", wrapper.UpdateProfileTour)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/renderers", wrapper.ListRenderers)

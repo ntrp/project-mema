@@ -8,6 +8,7 @@
 	import SeriesIcon from '@lucide/svelte/icons/tv';
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '$lib/components/ui/sidebar';
+	import TourStepper from '$lib/features/tour/TourStepper.svelte';
 
 	type MenuIcon =
 		| 'discover'
@@ -168,5 +169,7 @@
 			</Sidebar.GroupContent>
 		</Sidebar.Group>
 	</Sidebar.Content>
+	<TourStepper inSidebar />
 	<Sidebar.Rail />
 </Sidebar.Root>
+<TourStepper />
