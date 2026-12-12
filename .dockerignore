@@ -35,6 +35,7 @@ docs/website/node_modules/
 output/playwright/
 
 # Local config and secrets
+**/*.mema
 mema.yaml
 .env
 .env.*

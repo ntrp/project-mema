@@ -277,3 +277,15 @@ func rssSyncFeed(title string, downloadURL string) string {
 func stringPtr(value string) *string {
 	return &value
 }
+
+func TestRSSManualNumberingPreservesEpisodeReference(t *testing.T) {
+	ctx, store := rssSyncTestStore(t)
+	item := manualNumberingSeries()
+	candidate, ok := rssReleaseCandidate(ctx, store, item, indexers.Release{Title: "The Show - 1111 - Test.1080p.WEBDL"})
+	if !ok || candidate.EpisodeID == nil || *candidate.EpisodeID != *item.Seasons[0].Episodes[0].ID || candidate.RequestedSeason != nil || candidate.RequestedEpisode == nil || *candidate.RequestedEpisode != 1111 {
+		t.Fatalf("RSS did not retain the episode identity: %+v", candidate)
+	}
+	if _, ok = rssReleaseCandidate(ctx, store, item, indexers.Release{Title: "The Show - 14 - Test.1080p.WEBDL"}); ok {
+		t.Fatal("RSS accepted a superseded provider number")
+	}
+}

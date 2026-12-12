@@ -38,8 +38,28 @@ function show(completed = false) {
 		target.remove();
 		vi.clearAllMocks();
 	});
-	return { resetSetup, advanceSetup };
+	return { app, resetSetup, advanceSetup };
 }
+
+it('allows an admin to cancel a restore before the first library folder is added', async () => {
+	const { app, advanceSetup } = show();
+	const folders = app.libraryFolders.splice(0);
+	const restore = page.getByRole('button', { name: 'Restore backup' });
+	app.setupBusy = true;
+	await expect.element(restore).toBeDisabled();
+	app.setupBusy = false;
+	await restore.click();
+	const dialog = page.getByRole('dialog', { name: 'Restore backup' });
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect.element(dialog).not.toBeInTheDocument();
+	await expect.element(restore).toBeEnabled();
+	expect(advanceSetup).not.toHaveBeenCalled();
+	app.libraryFolders.push(...folders);
+	await expect.element(restore).not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('button', { name: 'Continue' }))
+		.toHaveAttribute('aria-disabled', 'false');
+});
 
 it('advances from an accessible current step and moves focus to the next panel', async () => {
 	const { advanceSetup } = show();

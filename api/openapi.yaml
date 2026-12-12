@@ -212,6 +212,57 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /profile/tour:
+    get:
+      operationId: getProfileTour
+      tags:
+        - Users
+      summary: Get the signed-in user's guided tour progress
+      description: After setup, users with no saved progress start at step 1 with active status.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current tour progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TourState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    put:
+      operationId: updateProfileTour
+      tags:
+        - Users
+      summary: Save the signed-in user's guided tour progress
+      description: Save active status at step 1 to restart. Only the final step can be completed.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TourState"
+      responses:
+        "200":
+          description: Saved tour progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TourState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/search:
     post:
       operationId: searchMedia
@@ -1100,6 +1151,120 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: episodeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: setEpisodeNumberOverride
+      tags: [Media]
+      summary: Save local numbering for one anime episode without changing the series strategy
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EpisodeNumberOverrideInput"
+      responses:
+        "200":
+          description: The updated anime series with provider facts and effective numbers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: clearEpisodeNumberOverride
+      tags: [Media]
+      summary: Remove the local override and restore provider fallback
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The updated anime series with provider facts and effective numbers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /media/items/{id}/provider-review:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: getAnimeProviderReview
+      tags: [Media]
+      summary: Compare stored anime provider values and current library choices
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          $ref: "#/components/responses/AnimeProviderComparison"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    put:
+      operationId: selectAnimeProvider
+      tags: [Media]
+      summary: Choose one stored provider source or a series numbering strategy
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnimeProviderSelection"
+      responses:
+        "200":
+          $ref: "#/components/responses/AnimeProviderComparison"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/items/{id}/aliases:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
@@ -4905,6 +5070,158 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /system/backups:
+    get:
+      operationId: latestBackup
+      tags: [System]
+      summary: Get the current administrator’s most recent backup job
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current job if still available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupJobResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createBackup
+      tags: [System]
+      summary: Start an encrypted application backup
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBackupRequest"
+      responses:
+        "202":
+          description: Backup queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /system/backups/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: getBackupJob
+      tags: [System]
+      summary: Check the status of an administrator backup
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Backup job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupJob"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /system/backups/{id}/download:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: downloadBackup
+      tags: [System]
+      summary: Download an encrypted backup within 15 minutes of completion
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Encrypted application backup
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /system/backups/preview:
+    post:
+      operationId: previewBackup
+      tags: [System]
+      summary: Authenticate and inspect an encrypted backup without restoring it
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BackupUpload"
+      responses:
+        "200":
+          description: Verified backup summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BackupPreview"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/BackupTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /system/backups/restore:
+    post:
+      operationId: restoreBackup
+      tags: [System]
+      summary: Restore the same verified file into an empty installation
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BackupRestoreRequest"
+      responses:
+        "204":
+          description: Restored successfully. Log in again using a restored account.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/BackupTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /system/jobs:
     get:
       operationId: listSystemJobs
@@ -5579,6 +5896,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    AnimeProviderComparison:
+      description: Stored provider values and effective choices without the original provider payloads
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnimeProviderReview"
     MediaAliasesUpdated:
       description: All aliases for this item, including disabled titles
       content:
@@ -5609,7 +5932,97 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    BackupTooLarge:
+      description: Backup exceeds the upload or expansion limit
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    BackupPassphrase:
+      type: string
+      format: password
+      writeOnly: true
+      minLength: 12
+      maxLength: 256
+      description: At least 12 characters and at most 256 UTF-8 bytes.
+    CreateBackupRequest:
+      type: object
+      additionalProperties: false
+      required: [passphrase]
+      properties:
+        passphrase:
+          $ref: "#/components/schemas/BackupPassphrase"
+    BackupJob:
+      type: object
+      required: [id, status, message, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [running, ready, failed]
+          x-enum-varnames: [BackupRunning, BackupReady, BackupFailed]
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    BackupJobResponse:
+      type: object
+      properties:
+        job:
+          $ref: "#/components/schemas/BackupJob"
+    BackupUpload:
+      type: object
+      required: [file, passphrase]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: Encrypted .mema backup up to 128 MiB.
+        passphrase:
+          $ref: "#/components/schemas/BackupPassphrase"
+    BackupRestoreRequest:
+      allOf:
+        - $ref: "#/components/schemas/BackupUpload"
+        - type: object
+          required: [digest, confirm]
+          properties:
+            digest:
+              type: string
+              description: SHA-256 digest returned by preview
+              pattern: "^[0-9a-f]{64}$"
+            confirm:
+              type: string
+              enum: [RESTORE]
+              x-enum-varnames: [ConfirmBackupRestore]
+    BackupPreview:
+      type: object
+      required: [digest, version, createdAt, users, mediaItems, libraryFolders, providers, profiles, setupComplete, canRestore]
+      properties:
+        digest:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        users:
+          type: integer
+        mediaItems:
+          type: integer
+        libraryFolders:
+          type: integer
+        providers:
+          type: integer
+        profiles:
+          type: integer
+        setupComplete:
+          type: boolean
+        canRestore:
+          type: boolean
     SetupStatus:
       type: object
       required: [bootstrapRequired, completed, steps]
@@ -5741,6 +6154,21 @@ components:
         updatedAt:
           type: string
           format: date-time
+    TourState:
+      type: object
+      additionalProperties: false
+      required: [step, status]
+      properties:
+        step:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+          description: One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+        status:
+          type: string
+          enum: [active, skipped, completed]
+          x-enum-varnames: [TourActive, TourSkipped, TourCompleted]
     UserProfileUpdateRequest:
       type: object
       additionalProperties: false
@@ -6301,6 +6729,9 @@ components:
         - name
         - seasonNumber
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         seasonNumber:
@@ -6326,6 +6757,9 @@ components:
         - name
         - episodeNumber
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         episodeNumber:
@@ -6468,6 +6902,14 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/MediaEpisodeNumbering"
+            episodeNumberOverrides:
+              type: array
+              items:
+                $ref: "#/components/schemas/EpisodeNumberOverride"
+            effectiveEpisodeNumbers:
+              type: array
+              items:
+                $ref: "#/components/schemas/EffectiveEpisodeNumber"
             originalLanguage:
               type: string
             releaseDate:
@@ -6664,6 +7106,82 @@ components:
         confidence:
           type: number
           format: double
+    AnimeProviderReview:
+      type: object
+      additionalProperties: false
+      required: [fields, episodes, aliases]
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderField"
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderField"
+        aliases:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItemAlias"
+        numberingStrategy:
+          $ref: "#/components/schemas/MediaNumberingStrategy"
+    AnimeProviderField:
+      type: object
+      additionalProperties: false
+      required: [field, label, conflict, values]
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+        conflict:
+          type: boolean
+          description: At least two non-empty provider values disagree after normalization.
+        effectiveValue:
+          type: string
+        selectedMappingId:
+          type: string
+          format: uuid
+          description: An explicit library choice, independent of automatic defaults.
+        episodeId:
+          type: string
+          format: uuid
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderValue"
+    AnimeProviderValue:
+      type: object
+      additionalProperties: false
+      required: [providerName, externalId, value, selected, selectable]
+      properties:
+        providerName:
+          $ref: "#/components/schemas/MetadataProviderType"
+        externalId:
+          type: string
+        mappingId:
+          type: string
+          format: uuid
+        value:
+          type: string
+        selected:
+          type: boolean
+        selectable:
+          type: boolean
+    AnimeProviderSelection:
+      type: object
+      additionalProperties: false
+      description: Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+      required: [field]
+      properties:
+        field:
+          type: string
+          enum: [canonical, title, year, releaseDate, firstAirDate, posterPath, backdropPath, numberingStrategy]
+        mappingId:
+          type: string
+          format: uuid
+        numberingStrategy:
+          $ref: "#/components/schemas/MediaNumberingStrategy"
     MediaItemAliasKind:
       type: string
       enum: [canonical, romaji, english, native, synonym, release_title]
@@ -6734,6 +7252,83 @@ components:
         providerMappingId:
           type: string
           format: uuid
+    EpisodeNumberOverrideInput:
+      type: object
+      additionalProperties: false
+      description: Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+      properties:
+        seasonNumber:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 9999
+        episodeNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        absoluteNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        note:
+          type: string
+          maxLength: 500
+    EpisodeNumberOverride:
+      type: object
+      additionalProperties: false
+      required: [seasonId, episodeId]
+      properties:
+        seasonId:
+          type: string
+          format: uuid
+        episodeId:
+          type: string
+          format: uuid
+        seasonNumber:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 9999
+        episodeNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        absoluteNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        note:
+          type: string
+          maxLength: 500
+    EffectiveEpisodeNumber:
+      type: object
+      additionalProperties: false
+      required: [seasonId, episodeId, source]
+      properties:
+        seasonId:
+          type: string
+          format: uuid
+        episodeId:
+          type: string
+          format: uuid
+        seasonNumber:
+          type: integer
+          format: int32
+        episodeNumber:
+          type: integer
+          format: int32
+        absoluteNumber:
+          type: integer
+          format: int32
+        source:
+          type: string
+          enum: [local, provider, library]
+        providerName:
+          $ref: "#/components/schemas/MetadataProviderType"
     MediaEpisodeNumbering:
       type: object
       additionalProperties: false

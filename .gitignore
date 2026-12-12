@@ -31,6 +31,7 @@ docs/website/node_modules/
 output/playwright/
 
 # Local config
+*.mema
 /mema.yaml
 .env
 .env.*

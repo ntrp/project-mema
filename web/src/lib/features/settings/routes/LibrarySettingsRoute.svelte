@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RestoreBackup from '$lib/components/settings/system/backups/RestoreBackup.svelte';
 	import LibrarySettingsSection from '$lib/components/settings/library/LibrarySettingsSection.svelte';
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
 	import SettingsRouteFrame from '../SettingsRouteFrame.svelte';
@@ -36,6 +37,14 @@
 {/snippet}
 
 {#if setup}
+	{#if app.isAdmin && !app.libraryFolders.length}
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 text-sm"
+		>
+			<p>Moving an existing library? Restore your backup before adding folders.</p>
+			<RestoreBackup disabled={app.setupBusy} />
+		</div>
+	{/if}
 	{@render library()}
 {:else}
 	<SettingsRouteFrame>

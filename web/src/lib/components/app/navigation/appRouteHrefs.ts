@@ -33,20 +33,5 @@ export function settingsSectionHref(section: SettingsSection): SettingsHref {
 }
 
 export function systemSectionHref(section: SystemSection): SystemHref {
-	switch (section) {
-		case 'status':
-			return '/system/status';
-		case 'dlna':
-			return '/system/dlna';
-		case 'indexing':
-			return '/system/indexing';
-		case 'metadata':
-			return '/system/metadata';
-		case 'jobs':
-			return '/system/jobs';
-		case 'logs':
-			return '/system/logs';
-		case 'events':
-			return '/system/events';
-	}
+	return `/system/${section}`;
 }

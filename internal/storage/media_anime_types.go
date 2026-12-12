@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/text/unicode/norm"
 
+	"media-manager/internal/animereview"
 	storagegen "media-manager/internal/storage/generated"
 )
 
@@ -24,6 +25,7 @@ type MediaProviderMapping struct {
 	Canonical          bool
 	Confidence         *float64
 	Source             map[string]any
+	Facts              map[string]string
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
 }
@@ -38,6 +40,7 @@ type MediaProviderMappingInput struct {
 	Canonical          bool
 	Confidence         *float64
 	Source             map[string]any
+	Facts              map[string]string
 }
 
 type MediaItemAlias struct {
@@ -80,6 +83,16 @@ type MediaEpisodeNumbering struct {
 	UpdatedAt       time.Time
 }
 
+// EpisodeNumberOverride belongs to the library. It is never provider metadata.
+type EpisodeNumberOverride struct {
+	SeasonID       uuid.UUID
+	EpisodeID      uuid.UUID
+	SeasonNumber   *int32
+	EpisodeNumber  *int32
+	AbsoluteNumber *int32
+	Note           *string
+}
+
 type MediaEpisodeNumberingInput struct {
 	SeasonID        *uuid.UUID
 	EpisodeID       uuid.UUID
@@ -110,6 +123,7 @@ func providerMappingParams(mediaItemID uuid.UUID, input MediaProviderMappingInpu
 		Canonical:          input.Canonical,
 		Confidence:         float8Value(input.Confidence),
 		Source:             jsonObject(input.Source),
+		ProviderFacts:      jsonObject(animereview.Values(input.Facts, nil)),
 	}
 }
 
@@ -146,6 +160,8 @@ func numberingParams(mediaItemID uuid.UUID, input MediaEpisodeNumberingInput) st
 }
 
 func mediaProviderMappingFromRow(row storagegen.AppMediaProviderMapping) MediaProviderMapping {
+	var facts map[string]string
+	_ = json.Unmarshal(row.ProviderFacts, &facts)
 	return MediaProviderMapping{
 		ID:                 row.ID,
 		MediaItemID:        row.MediaItemID,
@@ -158,6 +174,7 @@ func mediaProviderMappingFromRow(row storagegen.AppMediaProviderMapping) MediaPr
 		Canonical:          row.Canonical,
 		Confidence:         float8Ptr(row.Confidence),
 		Source:             jsonMap(row.Source),
+		Facts:              facts,
 		CreatedAt:          row.CreatedAt,
 		UpdatedAt:          row.UpdatedAt,
 	}
@@ -213,9 +230,9 @@ func ValidMediaAliasKind(kind string) bool {
 	return false
 }
 
-func jsonObject(source map[string]any) []byte {
+func jsonObject[T any](source map[string]T) []byte {
 	if source == nil {
-		source = map[string]any{}
+		source = map[string]T{}
 	}
 	payload, _ := json.Marshal(source)
 	return payload

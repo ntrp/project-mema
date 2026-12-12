@@ -8,8 +8,9 @@ This checklist includes the first self-hosted preview changes. See the [backlog]
 - [x] Docker and local-development startup flows, static frontend serving, and a contract-first OpenAPI workflow.
 - [x] First-run administrator bootstrap, required library and TMDB checks, optional indexer and download client steps ([#73](https://github.com/ntrp/project-mema/issues/73)).
 - [x] Database-aware health checks for Docker and E2E startup ([#144](https://github.com/ntrp/project-mema/issues/144)).
-- [x] [Command-line backup, restore drill and recovery runbook](../recovery.md) for the preview scope of [#45](https://github.com/ntrp/project-mema/issues/45).
+- [x] [Encrypted admin backup jobs, download, preview and first-run restore](../website/src/content/docs/user-guide/using/backups.md) plus [offline PostgreSQL recovery and drills](../recovery.md) ([#45](https://github.com/ntrp/project-mema/issues/45)).
 - [x] Local username/password authentication with login, logout, current-session bootstrap, and profile editing.
+- [x] [Five-step guided tour](../website/src/content/docs/user-guide/getting-started/first-run.md#take-the-guided-tour) with per-account progress, skip, finish and restart from Profile ([#74](https://github.com/ntrp/project-mema/issues/74)).
 - [x] Database-backed sessions that survive process restarts and can be invalidated ([#43](https://github.com/ntrp/project-mema/issues/43)).
 - [x] Administrator and regular-user roles with administrator-managed users.
 - [x] Credential redaction and tests covering secrets in API responses, logs, events, and UI-facing state ([#44](https://github.com/ntrp/project-mema/issues/44)).
@@ -37,6 +38,8 @@ This checklist includes the first self-hosted preview changes. See the [backlog]
 - [x] First-class seasons and episodes, monitoring controls, and series-specific actions.
 - [x] Anime classification, provider-mapping storage, provider-derived aliases, numbering strategies, and absolute-number matching foundation ([#30](https://github.com/ntrp/project-mema/issues/30)).
 - [x] Local anime aliases and independent controls for including local and provider titles in release search and matching ([#68](https://github.com/ntrp/project-mema/issues/68)).
+- [x] Anime provider review compares stored identities, dates, artwork, aliases and episode numbers. Administrators can choose a primary mapping, a source for each identity field, and a series numbering strategy ([#69](https://github.com/ntrp/project-mema/issues/69)).
+- [x] Manual anime numbering supports local seasonal or absolute numbers for each episode, with provider fallback for release searches, matching and imports ([#72](https://github.com/ntrp/project-mema/issues/72)).
 - [x] User media requests, request detail, and administrator approval.
 - [x] Movie and series root folders, server-visible folder selection, folder creation, scans, and path mappings.
 - [x] Library import, matching, manual import, reset, and rescan workflows.

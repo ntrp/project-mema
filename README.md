@@ -56,8 +56,10 @@ absolute path of a dedicated writable directory before starting. The default
 media path is `./.data/preview/media`. Use a fresh directory for evaluation.
 
 Stop with `docker compose -f compose.preview.yml down`. The named database
-volume and host files persist. Follow the [recovery runbook](docs/recovery.md)
-to protect both before an upgrade. **Database backups include credentials.**
+volume and host files persist. Admins can [download an encrypted backup](docs/website/src/content/docs/user-guide/using/backups.md)
+from **System → Backups** and restore it during first-run setup on a fresh instance.
+Copy media separately. The [recovery runbook](docs/recovery.md) also covers
+offline PostgreSQL backups and restore drills. **Database backups include credentials.**
 See the [subtitle conversion limits](docs/subtitle-conversion.md) and
 [provider support](docs/subtitle-providers.md) for preview limitations.
 
@@ -65,11 +67,12 @@ See the [subtitle conversion limits](docs/subtitle-conversion.md) and
 
 Run `make test-preview` with Python 3.9+ and Docker Compose supporting
 `!reset` and `up --wait`. The manual Quality workflow runs this check too.
-It builds the app, creates two disposable installations on private Docker
+It builds the app, creates disposable installations on private Docker
 networks, and uses a mock TMDB endpoint and a generated H.264 movie.
 It checks setup, the production provider list, import, range requests,
 FFmpeg decoding, restart persistence and recovery to fresh database and
-media volumes. No live provider account or existing library is used.
+media volumes. It also checks encrypted backup and restore, rejected uploads,
+account access and playback after recovery. No live provider account or existing library is used.
 The test cleans up its own containers, networks, volumes and image tag.
 
 Run `make test-recovery` for fast backup checks. With a local `postgres:17`
@@ -142,6 +145,10 @@ There are no production default credentials. To finish setup,
 Library (accessible movie and series roots, plus any saved path mappings) and
 Metadata must pass. Indexer and Downloads can be skipped
 and configured later in Settings. Select any step in the left sidebar to visit it.
+
+After setup, each signed-in user gets a [five-step guided tour](docs/website/src/content/docs/user-guide/getting-started/first-run.md#take-the-guided-tour).
+Progress follows the account across browsers. Select **Skip** to dismiss it or
+**Profile → Restart tour** to start again.
 
 To test first-run setup again, stop the API, run `make db-wipe`, then restart
 it. This deletes the local application data, including users and settings,

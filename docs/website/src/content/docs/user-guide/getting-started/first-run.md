@@ -16,8 +16,9 @@ Open [the local app](http://127.0.0.1:18080/) and
 [claim the installation](#claim-a-fresh-installation). The preview serves the
 production UI, keeps PostgreSQL private and mounts `./.data/preview/media`
 at `/data`. Use `MEMA_MEDIA_DIR` to select another writable media directory.
-Follow `docs/recovery.md` in your checkout to back up the database and
-your media. Backups contain secrets and need encrypted storage.
+See [Backup and Recovery](/user-guide/using/backups/) for encrypted
+admin backups. Follow `docs/recovery.md` in your checkout for offline
+database backups and media copies.
 
 Skip the development instructions below when using the preview.
 
@@ -89,6 +90,10 @@ Only the first successful request creates the account and signs it in; there
 are no default credentials or second login prompt. Existing installations
 continue to use normal login.
 
+To [restore an encrypted backup](/user-guide/using/backups/#restore-on-a-fresh-installation),
+use this first administrator as a temporary account. Choose **Restore backup**
+on the Library step before adding any folders or changing settings.
+
 The sidebar lists **Library → Metadata → Indexer → Downloads**.
 Select any step to open it. Selecting a step does not run its check; use
 **Continue** beside its title to validate the saved settings.
@@ -100,3 +105,24 @@ offer **Skip** and can be configured later in Settings. Each step has its own
 URL; opening `/setup` resumes at the first unfinished step.
 
 See the [Setup Guide](/user-guide/using/setup-guide/) for configuration examples.
+
+## Take the guided tour
+
+Once setup is complete, sign in to see a short tour at the bottom left.
+Use **Next** and **Back** to visit each stop, or keep browsing on your own.
+Select the title in the tour to return to the current stop. You can use
+**Tab** to move between controls and **Enter** to activate them.
+
+1. **Discover** helps you find a movie or series.
+2. **Movies and Series** opens your movie library. Select **Series** in the
+   tour to see your shows.
+3. **Activity** shows the download queue and history.
+4. **Settings** opens the configuration page for administrators. Other users
+   see their personal account settings in Profile.
+5. **Profile** lets you change your name or picture. Select **Finish** to
+   close the tour.
+
+Mema remembers your step when you reload or sign in from another browser.
+**Skip** and **Finish** keep the tour closed for your account. To start over,
+open the user menu and select **Profile → Restart tour**. Other users keep
+their own progress.

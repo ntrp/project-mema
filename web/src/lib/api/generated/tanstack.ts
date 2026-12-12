@@ -16,6 +16,71 @@ import type {
 	QueryKey
 } from '@tanstack/svelte-query';
 
+/**
+ * At least 12 characters and at most 256 UTF-8 bytes.
+ * @minLength 12
+ * @maxLength 256
+ */
+export type BackupPassphrase = string;
+
+export interface CreateBackupRequest {
+	passphrase: BackupPassphrase;
+}
+
+export type BackupJobStatus = (typeof BackupJobStatus)[keyof typeof BackupJobStatus];
+
+export const BackupJobStatus = {
+	BackupRunning: 'running',
+	BackupReady: 'ready',
+	BackupFailed: 'failed'
+} as const;
+
+export interface BackupJob {
+	id: string;
+	status: BackupJobStatus;
+	message: string;
+	createdAt: string;
+}
+
+export interface BackupJobResponse {
+	job?: BackupJob;
+}
+
+export interface BackupUpload {
+	/** Encrypted .mema backup up to 128 MiB. */
+	file: Blob;
+	passphrase: BackupPassphrase;
+}
+
+export type BackupRestoreRequestConfirm =
+	(typeof BackupRestoreRequestConfirm)[keyof typeof BackupRestoreRequestConfirm];
+
+export const BackupRestoreRequestConfirm = {
+	ConfirmBackupRestore: 'RESTORE'
+} as const;
+
+export type BackupRestoreRequest = BackupUpload & {
+	/**
+	 * SHA-256 digest returned by preview
+	 * @pattern ^[0-9a-f]{64}$
+	 */
+	digest: string;
+	confirm: BackupRestoreRequestConfirm;
+};
+
+export interface BackupPreview {
+	digest: string;
+	version: number;
+	createdAt: string;
+	users: number;
+	mediaItems: number;
+	libraryFolders: number;
+	providers: number;
+	profiles: number;
+	setupComplete: boolean;
+	canRestore: boolean;
+}
+
 export interface SetupStep {
 	/** The administrator explicitly skipped this optional step. */
 	skipped?: boolean;
@@ -91,6 +156,24 @@ export interface UserProfile {
 	pictureUrl: string;
 	role: UserRole;
 	updatedAt: string;
+}
+
+export type TourStateStatus = (typeof TourStateStatus)[keyof typeof TourStateStatus];
+
+export const TourStateStatus = {
+	TourActive: 'active',
+	TourSkipped: 'skipped',
+	TourCompleted: 'completed'
+} as const;
+
+export interface TourState {
+	/**
+	 * One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+	 * @minimum 1
+	 * @maximum 5
+	 */
+	step: number;
+	status: TourStateStatus;
 }
 
 export interface UserProfileUpdateRequest {
@@ -329,6 +412,7 @@ export interface MediaMetadataFact {
 }
 
 export interface MediaMetadataEpisode {
+	id?: string;
 	name: string;
 	episodeNumber: number;
 	overview?: string;
@@ -338,6 +422,7 @@ export interface MediaMetadataEpisode {
 }
 
 export interface MediaMetadataSeason {
+	id?: string;
 	name: string;
 	seasonNumber: number;
 	episodeCount?: number;
@@ -580,6 +665,47 @@ export interface MediaEpisodeNumbering {
 	seasonNumber?: number;
 	episodeNumber?: number;
 	absoluteNumber?: number;
+}
+
+export interface EpisodeNumberOverride {
+	seasonId: string;
+	episodeId: string;
+	/**
+	 * @minimum 0
+	 * @maximum 9999
+	 */
+	seasonNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	episodeNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	absoluteNumber?: number;
+	/** @maxLength 500 */
+	note?: string;
+}
+
+export type EffectiveEpisodeNumberSource =
+	(typeof EffectiveEpisodeNumberSource)[keyof typeof EffectiveEpisodeNumberSource];
+
+export const EffectiveEpisodeNumberSource = {
+	local: 'local',
+	provider: 'provider',
+	library: 'library'
+} as const;
+
+export interface EffectiveEpisodeNumber {
+	seasonId: string;
+	episodeId: string;
+	seasonNumber?: number;
+	episodeNumber?: number;
+	absoluteNumber?: number;
+	source: EffectiveEpisodeNumberSource;
+	providerName?: MetadataProviderType;
 }
 
 export type MediaFileInfoStatus = (typeof MediaFileInfoStatus)[keyof typeof MediaFileInfoStatus];
@@ -1118,6 +1244,8 @@ export type MediaItem = MediaItemRequest & {
 	providerMappings?: MediaProviderMapping[];
 	aliases?: MediaItemAlias[];
 	episodeNumbering?: MediaEpisodeNumbering[];
+	episodeNumberOverrides?: EpisodeNumberOverride[];
+	effectiveEpisodeNumbers?: EffectiveEpisodeNumber[];
 	originalLanguage?: string;
 	releaseDate?: string;
 	firstAirDate?: string;
@@ -1152,6 +1280,57 @@ export interface MediaItemListResponse {
 	items: MediaItem[];
 }
 
+export interface AnimeProviderValue {
+	providerName: MetadataProviderType;
+	externalId: string;
+	mappingId?: string;
+	value: string;
+	selected: boolean;
+	selectable: boolean;
+}
+
+export interface AnimeProviderField {
+	field: string;
+	label: string;
+	/** At least two non-empty provider values disagree after normalization. */
+	conflict: boolean;
+	effectiveValue?: string;
+	/** An explicit library choice, independent of automatic defaults. */
+	selectedMappingId?: string;
+	episodeId?: string;
+	values: AnimeProviderValue[];
+}
+
+export interface AnimeProviderReview {
+	fields: AnimeProviderField[];
+	episodes: AnimeProviderField[];
+	aliases: MediaItemAlias[];
+	numberingStrategy?: MediaNumberingStrategy;
+}
+
+export type AnimeProviderSelectionField =
+	(typeof AnimeProviderSelectionField)[keyof typeof AnimeProviderSelectionField];
+
+export const AnimeProviderSelectionField = {
+	canonical: 'canonical',
+	title: 'title',
+	year: 'year',
+	releaseDate: 'releaseDate',
+	firstAirDate: 'firstAirDate',
+	posterPath: 'posterPath',
+	backdropPath: 'backdropPath',
+	numberingStrategy: 'numberingStrategy'
+} as const;
+
+/**
+ * Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+ */
+export interface AnimeProviderSelection {
+	field: AnimeProviderSelectionField;
+	mappingId?: string;
+	numberingStrategy?: MediaNumberingStrategy;
+}
+
 export interface MediaAliasInput {
 	/**
 	 * A local title that contains a letter or number and is unique after normalization within this item.
@@ -1170,6 +1349,29 @@ export interface MediaAliasPreference {
 
 export interface MediaAliasesResponse {
 	aliases: MediaItemAlias[];
+}
+
+/**
+ * Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+ */
+export interface EpisodeNumberOverrideInput {
+	/**
+	 * @minimum 0
+	 * @maximum 9999
+	 */
+	seasonNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	episodeNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	absoluteNumber?: number;
+	/** @maxLength 500 */
+	note?: string;
 }
 
 export type MediaItemCreateRequest = MediaItemRequest & {
@@ -3939,6 +4141,11 @@ export type ForbiddenResponse = ErrorResponse;
 export type RateLimitedResponse = ErrorResponse;
 
 /**
+ * Stored provider values and effective choices without the original provider payloads
+ */
+export type AnimeProviderComparisonResponse = AnimeProviderReview;
+
+/**
  * All aliases for this item, including disabled titles
  */
 export type MediaAliasesUpdatedResponse = MediaAliasesResponse;
@@ -3962,6 +4169,11 @@ export type BadGatewayResponse = ErrorResponse;
  * Unexpected server error
  */
 export type InternalServerErrorResponse = ErrorResponse;
+
+/**
+ * Backup exceeds the upload or expansion limit
+ */
+export type BackupTooLargeResponse = ErrorResponse;
 
 export type MediaFilePathParameter = string;
 
@@ -5049,6 +5261,176 @@ export function createUpdateProfile<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getUpdateProfileQueryOptions(userProfileUpdateRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetProfileTourUrl = () => {
+	return `/api/profile/tour`;
+};
+
+/**
+ * After setup, users with no saved progress start at step 1 with active status.
+ * @summary Get the signed-in user's guided tour progress
+ */
+export const getProfileTour = async (options?: RequestInit): Promise<TourState> => {
+	const res = await fetch(getGetProfileTourUrl(), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: TourState = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetProfileTourQueryKey = () => {
+	return [`/api/profile/tour`] as const;
+};
+
+export const getGetProfileTourQueryOptions = <
+	TData = Awaited<ReturnType<typeof getProfileTour>>,
+	TError = UnauthorizedResponse | ConflictResponse | InternalServerErrorResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfileTour>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetProfileTourQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfileTour>>> = ({ signal }) =>
+		getProfileTour({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof getProfileTour>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetProfileTourQueryResult = NonNullable<Awaited<ReturnType<typeof getProfileTour>>>;
+export type GetProfileTourQueryError =
+	| UnauthorizedResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Get the signed-in user's guided tour progress
+ */
+
+export function createGetProfileTour<
+	TData = Awaited<ReturnType<typeof getProfileTour>>,
+	TError = UnauthorizedResponse | ConflictResponse | InternalServerErrorResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfileTour>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetProfileTourQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getUpdateProfileTourUrl = () => {
+	return `/api/profile/tour`;
+};
+
+/**
+ * Save active status at step 1 to restart. Only the final step can be completed.
+ * @summary Save the signed-in user's guided tour progress
+ */
+export const updateProfileTour = async (
+	tourState: TourState,
+	options?: RequestInit
+): Promise<TourState> => {
+	const res = await fetch(getUpdateProfileTourUrl(), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(tourState)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: TourState = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getUpdateProfileTourQueryKey = (tourState?: TourState) => {
+	return ['PUT', `/api/profile/tour`, tourState] as const;
+};
+
+export const getUpdateProfileTourQueryOptions = <
+	TData = Awaited<ReturnType<typeof updateProfileTour>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	tourState: TourState,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateProfileTour>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getUpdateProfileTourQueryKey(tourState);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof updateProfileTour>>> = ({ signal }) =>
+		updateProfileTour(tourState, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof updateProfileTour>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type UpdateProfileTourQueryResult = NonNullable<
+	Awaited<ReturnType<typeof updateProfileTour>>
+>;
+export type UpdateProfileTourQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Save the signed-in user's guided tour progress
+ */
+
+export function createUpdateProfileTour<
+	TData = Awaited<ReturnType<typeof updateProfileTour>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	tourState: () => TourState,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateProfileTour>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getUpdateProfileTourQueryOptions(tourState(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -7401,6 +7783,480 @@ export function createDeleteMediaItem<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getDeleteMediaItemQueryOptions(id(), params?.(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getSetEpisodeNumberOverrideUrl = (id: string, seasonId: string, episodeId: string) => {
+	return `/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`;
+};
+
+/**
+ * @summary Save local numbering for one anime episode without changing the series strategy
+ */
+export const setEpisodeNumberOverride = async (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput: EpisodeNumberOverrideInput,
+	options?: RequestInit
+): Promise<MediaItem> => {
+	const res = await fetch(getSetEpisodeNumberOverrideUrl(id, seasonId, episodeId), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(episodeNumberOverrideInput)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaItem = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getSetEpisodeNumberOverrideQueryKey = (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput?: EpisodeNumberOverrideInput
+) => {
+	return [
+		'PUT',
+		`/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`,
+		episodeNumberOverrideInput
+	] as const;
+};
+
+export const getSetEpisodeNumberOverrideQueryOptions = <
+	TData = Awaited<ReturnType<typeof setEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput: EpisodeNumberOverrideInput,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ??
+		getSetEpisodeNumberOverrideQueryKey(id, seasonId, episodeId, episodeNumberOverrideInput);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof setEpisodeNumberOverride>>> = ({
+		signal
+	}) =>
+		setEpisodeNumberOverride(id, seasonId, episodeId, episodeNumberOverrideInput, {
+			signal,
+			...fetchOptions
+		});
+
+	return {
+		queryKey,
+		queryFn,
+		enabled:
+			id !== null &&
+			id !== undefined &&
+			seasonId !== null &&
+			seasonId !== undefined &&
+			episodeId !== null &&
+			episodeId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type SetEpisodeNumberOverrideQueryResult = NonNullable<
+	Awaited<ReturnType<typeof setEpisodeNumberOverride>>
+>;
+export type SetEpisodeNumberOverrideQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Save local numbering for one anime episode without changing the series strategy
+ */
+
+export function createSetEpisodeNumberOverride<
+	TData = Awaited<ReturnType<typeof setEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	seasonId: () => string,
+	episodeId: () => string,
+	episodeNumberOverrideInput: () => EpisodeNumberOverrideInput,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() =>
+			getSetEpisodeNumberOverrideQueryOptions(
+				id(),
+				seasonId(),
+				episodeId(),
+				episodeNumberOverrideInput(),
+				options?.()
+			),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getClearEpisodeNumberOverrideUrl = (
+	id: string,
+	seasonId: string,
+	episodeId: string
+) => {
+	return `/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`;
+};
+
+/**
+ * @summary Remove the local override and restore provider fallback
+ */
+export const clearEpisodeNumberOverride = async (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	options?: RequestInit
+): Promise<MediaItem> => {
+	const res = await fetch(getClearEpisodeNumberOverrideUrl(id, seasonId, episodeId), {
+		...options,
+		method: 'DELETE'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaItem = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getClearEpisodeNumberOverrideQueryKey = (
+	id: string,
+	seasonId: string,
+	episodeId: string
+) => {
+	return [
+		'DELETE',
+		`/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`
+	] as const;
+};
+
+export const getClearEpisodeNumberOverrideQueryOptions = <
+	TData = Awaited<ReturnType<typeof clearEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getClearEpisodeNumberOverrideQueryKey(id, seasonId, episodeId);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>> = ({
+		signal
+	}) => clearEpisodeNumberOverride(id, seasonId, episodeId, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled:
+			id !== null &&
+			id !== undefined &&
+			seasonId !== null &&
+			seasonId !== undefined &&
+			episodeId !== null &&
+			episodeId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type ClearEpisodeNumberOverrideQueryResult = NonNullable<
+	Awaited<ReturnType<typeof clearEpisodeNumberOverride>>
+>;
+export type ClearEpisodeNumberOverrideQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Remove the local override and restore provider fallback
+ */
+
+export function createClearEpisodeNumberOverride<
+	TData = Awaited<ReturnType<typeof clearEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	seasonId: () => string,
+	episodeId: () => string,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getClearEpisodeNumberOverrideQueryOptions(id(), seasonId(), episodeId(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetAnimeProviderReviewUrl = (id: string) => {
+	return `/api/media/items/${id}/provider-review`;
+};
+
+/**
+ * @summary Compare stored anime provider values and current library choices
+ */
+export const getAnimeProviderReview = async (
+	id: string,
+	options?: RequestInit
+): Promise<AnimeProviderComparisonResponse> => {
+	const res = await fetch(getGetAnimeProviderReviewUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: AnimeProviderComparisonResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetAnimeProviderReviewQueryKey = (id: string) => {
+	return [`/api/media/items/${id}/provider-review`] as const;
+};
+
+export const getGetAnimeProviderReviewQueryOptions = <
+	TData = Awaited<ReturnType<typeof getAnimeProviderReview>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetAnimeProviderReviewQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnimeProviderReview>>> = ({ signal }) =>
+		getAnimeProviderReview(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type GetAnimeProviderReviewQueryResult = NonNullable<
+	Awaited<ReturnType<typeof getAnimeProviderReview>>
+>;
+export type GetAnimeProviderReviewQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Compare stored anime provider values and current library choices
+ */
+
+export function createGetAnimeProviderReview<
+	TData = Awaited<ReturnType<typeof getAnimeProviderReview>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetAnimeProviderReviewQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getSelectAnimeProviderUrl = (id: string) => {
+	return `/api/media/items/${id}/provider-review`;
+};
+
+/**
+ * @summary Choose one stored provider source or a series numbering strategy
+ */
+export const selectAnimeProvider = async (
+	id: string,
+	animeProviderSelection: AnimeProviderSelection,
+	options?: RequestInit
+): Promise<AnimeProviderComparisonResponse> => {
+	const res = await fetch(getSelectAnimeProviderUrl(id), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(animeProviderSelection)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: AnimeProviderComparisonResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getSelectAnimeProviderQueryKey = (
+	id: string,
+	animeProviderSelection?: AnimeProviderSelection
+) => {
+	return ['PUT', `/api/media/items/${id}/provider-review`, animeProviderSelection] as const;
+};
+
+export const getSelectAnimeProviderQueryOptions = <
+	TData = Awaited<ReturnType<typeof selectAnimeProvider>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	animeProviderSelection: AnimeProviderSelection,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getSelectAnimeProviderQueryKey(id, animeProviderSelection);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof selectAnimeProvider>>> = ({ signal }) =>
+		selectAnimeProvider(id, animeProviderSelection, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type SelectAnimeProviderQueryResult = NonNullable<
+	Awaited<ReturnType<typeof selectAnimeProvider>>
+>;
+export type SelectAnimeProviderQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Choose one stored provider source or a series numbering strategy
+ */
+
+export function createSelectAnimeProvider<
+	TData = Awaited<ReturnType<typeof selectAnimeProvider>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	animeProviderSelection: () => AnimeProviderSelection,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getSelectAnimeProviderQueryOptions(id(), animeProviderSelection(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -21588,6 +22444,513 @@ export function createGetSystemStatus<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getGetSystemStatusQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getLatestBackupUrl = () => {
+	return `/api/system/backups`;
+};
+
+/**
+ * @summary Get the current administrator’s most recent backup job
+ */
+export const latestBackup = async (options?: RequestInit): Promise<BackupJobResponse> => {
+	const res = await fetch(getLatestBackupUrl(), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJobResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getLatestBackupQueryKey = () => {
+	return [`/api/system/backups`] as const;
+};
+
+export const getLatestBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof latestBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof latestBackup>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getLatestBackupQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof latestBackup>>> = ({ signal }) =>
+		latestBackup({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof latestBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type LatestBackupQueryResult = NonNullable<Awaited<ReturnType<typeof latestBackup>>>;
+export type LatestBackupQueryError = UnauthorizedResponse | ForbiddenResponse;
+
+/**
+ * @summary Get the current administrator’s most recent backup job
+ */
+
+export function createLatestBackup<
+	TData = Awaited<ReturnType<typeof latestBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof latestBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getLatestBackupQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getCreateBackupUrl = () => {
+	return `/api/system/backups`;
+};
+
+/**
+ * @summary Start an encrypted application backup
+ */
+export const createBackup = async (
+	createBackupRequest: CreateBackupRequest,
+	options?: RequestInit
+): Promise<BackupJob> => {
+	const res = await fetch(getCreateBackupUrl(), {
+		...options,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(createBackupRequest)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJob = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getCreateBackupQueryKey = (createBackupRequest?: CreateBackupRequest) => {
+	return ['POST', `/api/system/backups`, createBackupRequest] as const;
+};
+
+export const getCreateBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof createBackup>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	createBackupRequest: CreateBackupRequest,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof createBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getCreateBackupQueryKey(createBackupRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof createBackup>>> = ({ signal }) =>
+		createBackup(createBackupRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof createBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CreateBackupQueryResult = NonNullable<Awaited<ReturnType<typeof createBackup>>>;
+export type CreateBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse;
+
+/**
+ * @summary Start an encrypted application backup
+ */
+
+export function createCreateBackup<
+	TData = Awaited<ReturnType<typeof createBackup>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	createBackupRequest: () => CreateBackupRequest,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof createBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getCreateBackupQueryOptions(createBackupRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetBackupJobUrl = (id: string) => {
+	return `/api/system/backups/${id}`;
+};
+
+/**
+ * @summary Check the status of an administrator backup
+ */
+export const getBackupJob = async (id: string, options?: RequestInit): Promise<BackupJob> => {
+	const res = await fetch(getGetBackupJobUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJob = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetBackupJobQueryKey = (id: string) => {
+	return [`/api/system/backups/${id}`] as const;
+};
+
+export const getGetBackupJobQueryOptions = <
+	TData = Awaited<ReturnType<typeof getBackupJob>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetBackupJobQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getBackupJob>>> = ({ signal }) =>
+		getBackupJob(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type GetBackupJobQueryResult = NonNullable<Awaited<ReturnType<typeof getBackupJob>>>;
+export type GetBackupJobQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse;
+
+/**
+ * @summary Check the status of an administrator backup
+ */
+
+export function createGetBackupJob<
+	TData = Awaited<ReturnType<typeof getBackupJob>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetBackupJobQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getDownloadBackupUrl = (id: string) => {
+	return `/api/system/backups/${id}/download`;
+};
+
+/**
+ * @summary Download an encrypted backup within 15 minutes of completion
+ */
+export const downloadBackup = async (id: string, options?: RequestInit): Promise<Blob> => {
+	const res = await fetch(getDownloadBackupUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+	const data: Blob = body as Blob;
+	return data;
+};
+
+export const getDownloadBackupQueryKey = (id: string) => {
+	return [`/api/system/backups/${id}/download`] as const;
+};
+
+export const getDownloadBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof downloadBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getDownloadBackupQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadBackup>>> = ({ signal }) =>
+		downloadBackup(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type DownloadBackupQueryResult = NonNullable<Awaited<ReturnType<typeof downloadBackup>>>;
+export type DownloadBackupQueryError =
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| ConflictResponse;
+
+/**
+ * @summary Download an encrypted backup within 15 minutes of completion
+ */
+
+export function createDownloadBackup<
+	TData = Awaited<ReturnType<typeof downloadBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getDownloadBackupQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getPreviewBackupUrl = () => {
+	return `/api/system/backups/preview`;
+};
+
+/**
+ * @summary Authenticate and inspect an encrypted backup without restoring it
+ */
+export const previewBackup = async (
+	backupUpload: BackupUpload,
+	options?: RequestInit
+): Promise<BackupPreview> => {
+	const formData = new FormData();
+	formData.append(`file`, backupUpload.file);
+	formData.append(`passphrase`, backupUpload.passphrase);
+
+	const res = await fetch(getPreviewBackupUrl(), {
+		...options,
+		method: 'POST',
+		body: formData
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupPreview = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getPreviewBackupQueryKey = (backupUpload?: BackupUpload) => {
+	return ['POST', `/api/system/backups/preview`, backupUpload] as const;
+};
+
+export const getPreviewBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof previewBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupUpload: BackupUpload,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof previewBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getPreviewBackupQueryKey(backupUpload);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof previewBackup>>> = ({ signal }) =>
+		previewBackup(backupUpload, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof previewBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PreviewBackupQueryResult = NonNullable<Awaited<ReturnType<typeof previewBackup>>>;
+export type PreviewBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse
+	| BackupTooLargeResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Authenticate and inspect an encrypted backup without restoring it
+ */
+
+export function createPreviewBackup<
+	TData = Awaited<ReturnType<typeof previewBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupUpload: () => BackupUpload,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof previewBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getPreviewBackupQueryOptions(backupUpload(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getRestoreBackupUrl = () => {
+	return `/api/system/backups/restore`;
+};
+
+/**
+ * @summary Restore the same verified file into an empty installation
+ */
+export const restoreBackup = async (
+	backupRestoreRequest: BackupRestoreRequest,
+	options?: RequestInit
+): Promise<void> => {
+	const formData = new FormData();
+	formData.append(`file`, backupRestoreRequest.file);
+	formData.append(`passphrase`, backupRestoreRequest.passphrase);
+
+	formData.append(`digest`, backupRestoreRequest.digest);
+	formData.append(`confirm`, backupRestoreRequest.confirm);
+
+	const res = await fetch(getRestoreBackupUrl(), {
+		...options,
+		method: 'POST',
+		body: formData
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: void = body ? JSON.parse(body) : undefined;
+	return data;
+};
+
+export const getRestoreBackupQueryKey = (backupRestoreRequest?: BackupRestoreRequest) => {
+	return ['POST', `/api/system/backups/restore`, backupRestoreRequest] as const;
+};
+
+export const getRestoreBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof restoreBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupRestoreRequest: BackupRestoreRequest,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof restoreBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getRestoreBackupQueryKey(backupRestoreRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof restoreBackup>>> = ({ signal }) =>
+		restoreBackup(backupRestoreRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof restoreBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RestoreBackupQueryResult = NonNullable<Awaited<ReturnType<typeof restoreBackup>>>;
+export type RestoreBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse
+	| BackupTooLargeResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Restore the same verified file into an empty installation
+ */
+
+export function createRestoreBackup<
+	TData = Awaited<ReturnType<typeof restoreBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupRestoreRequest: () => BackupRestoreRequest,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof restoreBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getRestoreBackupQueryOptions(backupRestoreRequest(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

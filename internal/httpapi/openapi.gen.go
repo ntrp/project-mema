@@ -19,6 +19,78 @@ const (
 	SessionCookieScopes sessionCookieContextKey = "sessionCookie.Scopes"
 )
 
+// Defines values for AnimeProviderSelectionField.
+const (
+	AnimeProviderSelectionFieldBackdropPath      AnimeProviderSelectionField = "backdropPath"
+	AnimeProviderSelectionFieldCanonical         AnimeProviderSelectionField = "canonical"
+	AnimeProviderSelectionFieldFirstAirDate      AnimeProviderSelectionField = "firstAirDate"
+	AnimeProviderSelectionFieldNumberingStrategy AnimeProviderSelectionField = "numberingStrategy"
+	AnimeProviderSelectionFieldPosterPath        AnimeProviderSelectionField = "posterPath"
+	AnimeProviderSelectionFieldReleaseDate       AnimeProviderSelectionField = "releaseDate"
+	AnimeProviderSelectionFieldTitle             AnimeProviderSelectionField = "title"
+	AnimeProviderSelectionFieldYear              AnimeProviderSelectionField = "year"
+)
+
+// Valid indicates whether the value is a known member of the AnimeProviderSelectionField enum.
+func (e AnimeProviderSelectionField) Valid() bool {
+	switch e {
+	case AnimeProviderSelectionFieldBackdropPath:
+		return true
+	case AnimeProviderSelectionFieldCanonical:
+		return true
+	case AnimeProviderSelectionFieldFirstAirDate:
+		return true
+	case AnimeProviderSelectionFieldNumberingStrategy:
+		return true
+	case AnimeProviderSelectionFieldPosterPath:
+		return true
+	case AnimeProviderSelectionFieldReleaseDate:
+		return true
+	case AnimeProviderSelectionFieldTitle:
+		return true
+	case AnimeProviderSelectionFieldYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupJobStatus.
+const (
+	BackupFailed  BackupJobStatus = "failed"
+	BackupReady   BackupJobStatus = "ready"
+	BackupRunning BackupJobStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the BackupJobStatus enum.
+func (e BackupJobStatus) Valid() bool {
+	switch e {
+	case BackupFailed:
+		return true
+	case BackupReady:
+		return true
+	case BackupRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupRestoreRequestConfirm.
+const (
+	ConfirmBackupRestore BackupRestoreRequestConfirm = "RESTORE"
+)
+
+// Valid indicates whether the value is a known member of the BackupRestoreRequestConfirm enum.
+func (e BackupRestoreRequestConfirm) Valid() bool {
+	switch e {
+	case ConfirmBackupRestore:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CustomFormatSpecType.
 const (
 	CustomFormatSpecTypeAudioCodec   CustomFormatSpecType = "audioCodec"
@@ -220,6 +292,27 @@ func (e DownloadClientType) Valid() bool {
 	case Sabnzbd:
 		return true
 	case Transmission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EffectiveEpisodeNumberSource.
+const (
+	EffectiveEpisodeNumberSourceLibrary  EffectiveEpisodeNumberSource = "library"
+	EffectiveEpisodeNumberSourceLocal    EffectiveEpisodeNumberSource = "local"
+	EffectiveEpisodeNumberSourceProvider EffectiveEpisodeNumberSource = "provider"
+)
+
+// Valid indicates whether the value is a known member of the EffectiveEpisodeNumberSource enum.
+func (e EffectiveEpisodeNumberSource) Valid() bool {
+	switch e {
+	case EffectiveEpisodeNumberSourceLibrary:
+		return true
+	case EffectiveEpisodeNumberSourceLocal:
+		return true
+	case EffectiveEpisodeNumberSourceProvider:
 		return true
 	default:
 		return false
@@ -1218,22 +1311,22 @@ func (e MediaMonitorMode) Valid() bool {
 
 // Defines values for MediaNumberingStrategy.
 const (
-	MediaNumberingStrategyAnidbAbsolute     MediaNumberingStrategy = "anidb_absolute"
-	MediaNumberingStrategyManual            MediaNumberingStrategy = "manual"
-	MediaNumberingStrategyTmdbSeasonEpisode MediaNumberingStrategy = "tmdb_season_episode"
-	MediaNumberingStrategyTvdbSeasonEpisode MediaNumberingStrategy = "tvdb_season_episode"
+	AnidbAbsolute     MediaNumberingStrategy = "anidb_absolute"
+	Manual            MediaNumberingStrategy = "manual"
+	TmdbSeasonEpisode MediaNumberingStrategy = "tmdb_season_episode"
+	TvdbSeasonEpisode MediaNumberingStrategy = "tvdb_season_episode"
 )
 
 // Valid indicates whether the value is a known member of the MediaNumberingStrategy enum.
 func (e MediaNumberingStrategy) Valid() bool {
 	switch e {
-	case MediaNumberingStrategyAnidbAbsolute:
+	case AnidbAbsolute:
 		return true
-	case MediaNumberingStrategyManual:
+	case Manual:
 		return true
-	case MediaNumberingStrategyTmdbSeasonEpisode:
+	case TmdbSeasonEpisode:
 		return true
-	case MediaNumberingStrategyTvdbSeasonEpisode:
+	case TvdbSeasonEpisode:
 		return true
 	default:
 		return false
@@ -2227,6 +2320,27 @@ func (e ToolName) Valid() bool {
 	}
 }
 
+// Defines values for TourStateStatus.
+const (
+	TourActive    TourStateStatus = "active"
+	TourCompleted TourStateStatus = "completed"
+	TourSkipped   TourStateStatus = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the TourStateStatus enum.
+func (e TourStateStatus) Valid() bool {
+	switch e {
+	case TourActive:
+		return true
+	case TourCompleted:
+		return true
+	case TourSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserRole.
 const (
 	UserRoleAdmin UserRole = "admin"
@@ -2306,6 +2420,113 @@ func (e AutocompleteDiscoverSeriesFacetParamsFacet) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// AnimeProviderField defines model for AnimeProviderField.
+type AnimeProviderField struct {
+	// Conflict At least two non-empty provider values disagree after normalization.
+	Conflict       bool                `json:"conflict"`
+	EffectiveValue *string             `json:"effectiveValue,omitempty"`
+	EpisodeId      *openapi_types.UUID `json:"episodeId,omitempty"`
+	Field          string              `json:"field"`
+	Label          string              `json:"label"`
+
+	// SelectedMappingId An explicit library choice, independent of automatic defaults.
+	SelectedMappingId *openapi_types.UUID  `json:"selectedMappingId,omitempty"`
+	Values            []AnimeProviderValue `json:"values"`
+}
+
+// AnimeProviderReview defines model for AnimeProviderReview.
+type AnimeProviderReview struct {
+	Aliases           []MediaItemAlias        `json:"aliases"`
+	Episodes          []AnimeProviderField    `json:"episodes"`
+	Fields            []AnimeProviderField    `json:"fields"`
+	NumberingStrategy *MediaNumberingStrategy `json:"numberingStrategy,omitempty"`
+}
+
+// AnimeProviderSelection Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+type AnimeProviderSelection struct {
+	Field             AnimeProviderSelectionField `json:"field"`
+	MappingId         *openapi_types.UUID         `json:"mappingId,omitempty"`
+	NumberingStrategy *MediaNumberingStrategy     `json:"numberingStrategy,omitempty"`
+}
+
+// AnimeProviderSelectionField defines model for AnimeProviderSelection.Field.
+type AnimeProviderSelectionField string
+
+// AnimeProviderValue defines model for AnimeProviderValue.
+type AnimeProviderValue struct {
+	ExternalId   string               `json:"externalId"`
+	MappingId    *openapi_types.UUID  `json:"mappingId,omitempty"`
+	ProviderName MetadataProviderType `json:"providerName"`
+	Selectable   bool                 `json:"selectable"`
+	Selected     bool                 `json:"selected"`
+	Value        string               `json:"value"`
+}
+
+// BackupJob defines model for BackupJob.
+type BackupJob struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Message   string             `json:"message"`
+	Status    BackupJobStatus    `json:"status"`
+}
+
+// BackupJobStatus defines model for BackupJob.Status.
+type BackupJobStatus string
+
+// BackupJobResponse defines model for BackupJobResponse.
+type BackupJobResponse struct {
+	Job *BackupJob `json:"job,omitempty"`
+}
+
+// BackupPassphrase At least 12 characters and at most 256 UTF-8 bytes.
+type BackupPassphrase = string
+
+// BackupPreview defines model for BackupPreview.
+type BackupPreview struct {
+	CanRestore     bool      `json:"canRestore"`
+	CreatedAt      time.Time `json:"createdAt"`
+	Digest         string    `json:"digest"`
+	LibraryFolders int       `json:"libraryFolders"`
+	MediaItems     int       `json:"mediaItems"`
+	Profiles       int       `json:"profiles"`
+	Providers      int       `json:"providers"`
+	SetupComplete  bool      `json:"setupComplete"`
+	Users          int       `json:"users"`
+	Version        int       `json:"version"`
+}
+
+// BackupRestoreRequest defines model for BackupRestoreRequest.
+type BackupRestoreRequest struct {
+	Confirm BackupRestoreRequestConfirm `json:"confirm"`
+
+	// Digest SHA-256 digest returned by preview
+	Digest string `json:"digest"`
+
+	// File Encrypted .mema backup up to 128 MiB.
+	File openapi_types.File `json:"file"`
+
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
+}
+
+// BackupRestoreRequestConfirm defines model for BackupRestoreRequest.Confirm.
+type BackupRestoreRequestConfirm string
+
+// BackupUpload defines model for BackupUpload.
+type BackupUpload struct {
+	// File Encrypted .mema backup up to 128 MiB.
+	File openapi_types.File `json:"file"`
+
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
+}
+
+// CreateBackupRequest defines model for CreateBackupRequest.
+type CreateBackupRequest struct {
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
 }
 
 // CustomFormat defines model for CustomFormat.
@@ -2808,6 +3029,38 @@ type DownloadClientRequest struct {
 
 // DownloadClientType defines model for DownloadClientType.
 type DownloadClientType string
+
+// EffectiveEpisodeNumber defines model for EffectiveEpisodeNumber.
+type EffectiveEpisodeNumber struct {
+	AbsoluteNumber *int32                       `json:"absoluteNumber,omitempty"`
+	EpisodeId      openapi_types.UUID           `json:"episodeId"`
+	EpisodeNumber  *int32                       `json:"episodeNumber,omitempty"`
+	ProviderName   *MetadataProviderType        `json:"providerName,omitempty"`
+	SeasonId       openapi_types.UUID           `json:"seasonId"`
+	SeasonNumber   *int32                       `json:"seasonNumber,omitempty"`
+	Source         EffectiveEpisodeNumberSource `json:"source"`
+}
+
+// EffectiveEpisodeNumberSource defines model for EffectiveEpisodeNumber.Source.
+type EffectiveEpisodeNumberSource string
+
+// EpisodeNumberOverride defines model for EpisodeNumberOverride.
+type EpisodeNumberOverride struct {
+	AbsoluteNumber *int32             `json:"absoluteNumber,omitempty"`
+	EpisodeId      openapi_types.UUID `json:"episodeId"`
+	EpisodeNumber  *int32             `json:"episodeNumber,omitempty"`
+	Note           *string            `json:"note,omitempty"`
+	SeasonId       openapi_types.UUID `json:"seasonId"`
+	SeasonNumber   *int32             `json:"seasonNumber,omitempty"`
+}
+
+// EpisodeNumberOverrideInput Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+type EpisodeNumberOverrideInput struct {
+	AbsoluteNumber *int32  `json:"absoluteNumber,omitempty"`
+	EpisodeNumber  *int32  `json:"episodeNumber,omitempty"`
+	Note           *string `json:"note,omitempty"`
+	SeasonNumber   *int32  `json:"seasonNumber,omitempty"`
+}
 
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse struct {
@@ -3915,60 +4168,62 @@ type MediaGroupedSearchResponse struct {
 
 // MediaItem defines model for MediaItem.
 type MediaItem struct {
-	Aliases             *[]MediaItemAlias            `json:"aliases,omitempty"`
-	AssemblyRuns        *[]MediaComponentAssemblyRun `json:"assemblyRuns,omitempty"`
-	BackdropPath        *string                      `json:"backdropPath,omitempty"`
-	Cast                *[]MediaMetadataPerson       `json:"cast,omitempty"`
-	CollectionId        *string                      `json:"collectionId,omitempty"`
-	CollectionName      *string                      `json:"collectionName,omitempty"`
-	ComponentSources    *[]MediaComponentSource      `json:"componentSources,omitempty"`
-	ContentKind         *MediaContentKind            `json:"contentKind,omitempty"`
-	CreatedAt           time.Time                    `json:"createdAt"`
-	Crew                *[]MediaMetadataPerson       `json:"crew,omitempty"`
-	EpisodeCount        *int32                       `json:"episodeCount,omitempty"`
-	EpisodeNumbering    *[]MediaEpisodeNumbering     `json:"episodeNumbering,omitempty"`
-	ExternalId          *string                      `json:"externalId,omitempty"`
-	ExternalProvider    *string                      `json:"externalProvider,omitempty"`
-	ExternalSubtitles   *[]MediaItemSubtitle         `json:"externalSubtitles,omitempty"`
-	ExternalUrl         *string                      `json:"externalUrl,omitempty"`
-	Facts               *[]MediaMetadataFact         `json:"facts,omitempty"`
-	FilePaths           []string                     `json:"filePaths"`
-	Files               *[]MediaFileInfo             `json:"files,omitempty"`
-	FirstAirDate        *string                      `json:"firstAirDate,omitempty"`
-	Genres              *[]string                    `json:"genres,omitempty"`
-	Id                  openapi_types.UUID           `json:"id"`
-	Keywords            *[]string                    `json:"keywords,omitempty"`
-	LibraryFolderId     *openapi_types.UUID          `json:"libraryFolderId,omitempty"`
-	LibraryFolderPath   *string                      `json:"libraryFolderPath,omitempty"`
-	MediaFolderPath     *string                      `json:"mediaFolderPath,omitempty"`
-	MetadataFilePaths   []string                     `json:"metadataFilePaths"`
-	MetadataStatus      *string                      `json:"metadataStatus,omitempty"`
-	MinimumAvailability MinimumAvailability          `json:"minimumAvailability"`
-	MonitorMode         MediaMonitorMode             `json:"monitorMode"`
-	Monitored           bool                         `json:"monitored"`
-	NumberingStrategy   *MediaNumberingStrategy      `json:"numberingStrategy,omitempty"`
-	OriginalLanguage    *string                      `json:"originalLanguage,omitempty"`
-	Overview            *string                      `json:"overview,omitempty"`
-	PosterPath          *string                      `json:"posterPath,omitempty"`
-	ProviderMappings    *[]MediaProviderMapping      `json:"providerMappings,omitempty"`
-	QualityProfileId    *string                      `json:"qualityProfileId,omitempty"`
-	QualityProfileName  *string                      `json:"qualityProfileName,omitempty"`
-	Recommendations     *[]MediaSearchResult         `json:"recommendations,omitempty"`
-	ReleaseDate         *string                      `json:"releaseDate,omitempty"`
-	Rollup              *MediaRollupSummary          `json:"rollup,omitempty"`
-	RuntimeMinutes      *int32                       `json:"runtimeMinutes,omitempty"`
-	SeasonCount         *int32                       `json:"seasonCount,omitempty"`
-	Seasons             *[]MediaMetadataSeason       `json:"seasons,omitempty"`
-	SeriesType          *SeriesType                  `json:"seriesType,omitempty"`
-	Similar             *[]MediaSearchResult         `json:"similar,omitempty"`
-	Status              MediaItemStatus              `json:"status"`
-	Tags                *[]string                    `json:"tags,omitempty"`
-	TargetSatisfaction  *TargetSatisfactionSummary   `json:"targetSatisfaction,omitempty"`
-	Title               string                       `json:"title"`
-	Type                MediaType                    `json:"type"`
-	UpdatedAt           time.Time                    `json:"updatedAt"`
-	VoteAverage         *float64                     `json:"voteAverage,omitempty"`
-	Year                *int32                       `json:"year,omitempty"`
+	Aliases                 *[]MediaItemAlias            `json:"aliases,omitempty"`
+	AssemblyRuns            *[]MediaComponentAssemblyRun `json:"assemblyRuns,omitempty"`
+	BackdropPath            *string                      `json:"backdropPath,omitempty"`
+	Cast                    *[]MediaMetadataPerson       `json:"cast,omitempty"`
+	CollectionId            *string                      `json:"collectionId,omitempty"`
+	CollectionName          *string                      `json:"collectionName,omitempty"`
+	ComponentSources        *[]MediaComponentSource      `json:"componentSources,omitempty"`
+	ContentKind             *MediaContentKind            `json:"contentKind,omitempty"`
+	CreatedAt               time.Time                    `json:"createdAt"`
+	Crew                    *[]MediaMetadataPerson       `json:"crew,omitempty"`
+	EffectiveEpisodeNumbers *[]EffectiveEpisodeNumber    `json:"effectiveEpisodeNumbers,omitempty"`
+	EpisodeCount            *int32                       `json:"episodeCount,omitempty"`
+	EpisodeNumberOverrides  *[]EpisodeNumberOverride     `json:"episodeNumberOverrides,omitempty"`
+	EpisodeNumbering        *[]MediaEpisodeNumbering     `json:"episodeNumbering,omitempty"`
+	ExternalId              *string                      `json:"externalId,omitempty"`
+	ExternalProvider        *string                      `json:"externalProvider,omitempty"`
+	ExternalSubtitles       *[]MediaItemSubtitle         `json:"externalSubtitles,omitempty"`
+	ExternalUrl             *string                      `json:"externalUrl,omitempty"`
+	Facts                   *[]MediaMetadataFact         `json:"facts,omitempty"`
+	FilePaths               []string                     `json:"filePaths"`
+	Files                   *[]MediaFileInfo             `json:"files,omitempty"`
+	FirstAirDate            *string                      `json:"firstAirDate,omitempty"`
+	Genres                  *[]string                    `json:"genres,omitempty"`
+	Id                      openapi_types.UUID           `json:"id"`
+	Keywords                *[]string                    `json:"keywords,omitempty"`
+	LibraryFolderId         *openapi_types.UUID          `json:"libraryFolderId,omitempty"`
+	LibraryFolderPath       *string                      `json:"libraryFolderPath,omitempty"`
+	MediaFolderPath         *string                      `json:"mediaFolderPath,omitempty"`
+	MetadataFilePaths       []string                     `json:"metadataFilePaths"`
+	MetadataStatus          *string                      `json:"metadataStatus,omitempty"`
+	MinimumAvailability     MinimumAvailability          `json:"minimumAvailability"`
+	MonitorMode             MediaMonitorMode             `json:"monitorMode"`
+	Monitored               bool                         `json:"monitored"`
+	NumberingStrategy       *MediaNumberingStrategy      `json:"numberingStrategy,omitempty"`
+	OriginalLanguage        *string                      `json:"originalLanguage,omitempty"`
+	Overview                *string                      `json:"overview,omitempty"`
+	PosterPath              *string                      `json:"posterPath,omitempty"`
+	ProviderMappings        *[]MediaProviderMapping      `json:"providerMappings,omitempty"`
+	QualityProfileId        *string                      `json:"qualityProfileId,omitempty"`
+	QualityProfileName      *string                      `json:"qualityProfileName,omitempty"`
+	Recommendations         *[]MediaSearchResult         `json:"recommendations,omitempty"`
+	ReleaseDate             *string                      `json:"releaseDate,omitempty"`
+	Rollup                  *MediaRollupSummary          `json:"rollup,omitempty"`
+	RuntimeMinutes          *int32                       `json:"runtimeMinutes,omitempty"`
+	SeasonCount             *int32                       `json:"seasonCount,omitempty"`
+	Seasons                 *[]MediaMetadataSeason       `json:"seasons,omitempty"`
+	SeriesType              *SeriesType                  `json:"seriesType,omitempty"`
+	Similar                 *[]MediaSearchResult         `json:"similar,omitempty"`
+	Status                  MediaItemStatus              `json:"status"`
+	Tags                    *[]string                    `json:"tags,omitempty"`
+	TargetSatisfaction      *TargetSatisfactionSummary   `json:"targetSatisfaction,omitempty"`
+	Title                   string                       `json:"title"`
+	Type                    MediaType                    `json:"type"`
+	UpdatedAt               time.Time                    `json:"updatedAt"`
+	VoteAverage             *float64                     `json:"voteAverage,omitempty"`
+	Year                    *int32                       `json:"year,omitempty"`
 }
 
 // MediaItemAlias defines model for MediaItemAlias.
@@ -4128,12 +4383,13 @@ type MediaMetadataDetails struct {
 
 // MediaMetadataEpisode defines model for MediaMetadataEpisode.
 type MediaMetadataEpisode struct {
-	AirDate       *string `json:"airDate,omitempty"`
-	EpisodeNumber int32   `json:"episodeNumber"`
-	Monitored     *bool   `json:"monitored,omitempty"`
-	Name          string  `json:"name"`
-	Overview      *string `json:"overview,omitempty"`
-	StillPath     *string `json:"stillPath,omitempty"`
+	AirDate       *string             `json:"airDate,omitempty"`
+	EpisodeNumber int32               `json:"episodeNumber"`
+	Id            *openapi_types.UUID `json:"id,omitempty"`
+	Monitored     *bool               `json:"monitored,omitempty"`
+	Name          string              `json:"name"`
+	Overview      *string             `json:"overview,omitempty"`
+	StillPath     *string             `json:"stillPath,omitempty"`
 }
 
 // MediaMetadataFact defines model for MediaMetadataFact.
@@ -4156,6 +4412,7 @@ type MediaMetadataSeason struct {
 	AirDate      *string                 `json:"airDate,omitempty"`
 	EpisodeCount *int32                  `json:"episodeCount,omitempty"`
 	Episodes     *[]MediaMetadataEpisode `json:"episodes,omitempty"`
+	Id           *openapi_types.UUID     `json:"id,omitempty"`
 	Monitored    *bool                   `json:"monitored,omitempty"`
 	Name         string                  `json:"name"`
 	PosterPath   *string                 `json:"posterPath,omitempty"`
@@ -5386,6 +5643,17 @@ type ToolStatusResponse struct {
 	Tools []ToolStatus `json:"tools"`
 }
 
+// TourState defines model for TourState.
+type TourState struct {
+	Status TourStateStatus `json:"status"`
+
+	// Step One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+	Step int32 `json:"step"`
+}
+
+// TourStateStatus defines model for TourState.Status.
+type TourStateStatus string
+
 // UserCreateRequest defines model for UserCreateRequest.
 type UserCreateRequest struct {
 	Password string   `json:"password"`
@@ -5477,6 +5745,12 @@ type RendererId = string
 
 // ResourceId defines model for ResourceId.
 type ResourceId = openapi_types.UUID
+
+// AnimeProviderComparison defines model for AnimeProviderComparison.
+type AnimeProviderComparison = AnimeProviderReview
+
+// BackupTooLarge defines model for BackupTooLarge.
+type BackupTooLarge = ErrorResponse
 
 // BadGateway defines model for BadGateway.
 type BadGateway = ErrorResponse
@@ -5748,11 +6022,17 @@ type EnqueueMediaFulfillmentActionJSONRequestBody = MediaFulfillmentActionReques
 // GrabMediaReleaseJSONRequestBody defines body for GrabMediaRelease for application/json ContentType.
 type GrabMediaReleaseJSONRequestBody = GrabReleaseRequest
 
+// SelectAnimeProviderJSONRequestBody defines body for SelectAnimeProvider for application/json ContentType.
+type SelectAnimeProviderJSONRequestBody = AnimeProviderSelection
+
 // EnqueueMediaReleaseSearchJSONRequestBody defines body for EnqueueMediaReleaseSearch for application/json ContentType.
 type EnqueueMediaReleaseSearchJSONRequestBody = ReleaseSearchRequest
 
 // ApplyMediaRenameJSONRequestBody defines body for ApplyMediaRename for application/json ContentType.
 type ApplyMediaRenameJSONRequestBody = MediaRenameApplyRequest
+
+// SetEpisodeNumberOverrideJSONRequestBody defines body for SetEpisodeNumberOverride for application/json ContentType.
+type SetEpisodeNumberOverrideJSONRequestBody = EpisodeNumberOverrideInput
 
 // GrabMediaSubtitleJSONRequestBody defines body for GrabMediaSubtitle for application/json ContentType.
 type GrabMediaSubtitleJSONRequestBody = GrabSubtitleRequest
@@ -5777,6 +6057,9 @@ type SearchMediaJSONRequestBody = MediaSearchRequest
 
 // UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
 type UpdateProfileJSONRequestBody = UserProfileUpdateRequest
+
+// UpdateProfileTourJSONRequestBody defines body for UpdateProfileTour for application/json ContentType.
+type UpdateProfileTourJSONRequestBody = TourState
 
 // SetRendererMuteJSONRequestBody defines body for SetRendererMute for application/json ContentType.
 type SetRendererMuteJSONRequestBody = RendererMuteRequest
@@ -5933,6 +6216,15 @@ type BootstrapSetupJSONRequestBody = LoginRequest
 
 // AdvanceSetupStepJSONRequestBody defines body for AdvanceSetupStep for application/json ContentType.
 type AdvanceSetupStepJSONRequestBody = SetupStepRequest
+
+// CreateBackupJSONRequestBody defines body for CreateBackup for application/json ContentType.
+type CreateBackupJSONRequestBody = CreateBackupRequest
+
+// PreviewBackupMultipartRequestBody defines body for PreviewBackup for multipart/form-data ContentType.
+type PreviewBackupMultipartRequestBody = BackupUpload
+
+// RestoreBackupMultipartRequestBody defines body for RestoreBackup for multipart/form-data ContentType.
+type RestoreBackupMultipartRequestBody = BackupRestoreRequest
 
 // UpdateSystemEventSettingsJSONRequestBody defines body for UpdateSystemEventSettings for application/json ContentType.
 type UpdateSystemEventSettingsJSONRequestBody = SystemEventSettingsRequest
@@ -6119,6 +6411,12 @@ type ServerInterface interface {
 	// Refresh a monitored media item from its metadata provider
 	// (POST /media/items/{id}/metadata/refresh)
 	RefreshMediaItemMetadata(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Compare stored anime provider values and current library choices
+	// (GET /media/items/{id}/provider-review)
+	GetAnimeProviderReview(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Choose one stored provider source or a series numbering strategy
+	// (PUT /media/items/{id}/provider-review)
+	SelectAnimeProvider(w http.ResponseWriter, r *http.Request, id ResourceId)
 	// Enqueue a background release search for a monitored item
 	// (POST /media/items/{id}/release-searches)
 	EnqueueMediaReleaseSearch(w http.ResponseWriter, r *http.Request, id ResourceId)
@@ -6134,6 +6432,12 @@ type ServerInterface interface {
 	// Preview safe rename/reorganize paths for media files
 	// (GET /media/items/{id}/rename-preview)
 	PreviewMediaRename(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Remove the local override and restore provider fallback
+	// (DELETE /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+	ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID)
+	// Save local numbering for one anime episode without changing the series strategy
+	// (PUT /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+	SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID)
 	// Download a selected subtitle candidate
 	// (POST /media/items/{id}/subtitle-grabs)
 	GrabMediaSubtitle(w http.ResponseWriter, r *http.Request, id ResourceId)
@@ -6182,6 +6486,12 @@ type ServerInterface interface {
 	// Update current user profile
 	// (PUT /profile)
 	UpdateProfile(w http.ResponseWriter, r *http.Request)
+	// Get the signed-in user's guided tour progress
+	// (GET /profile/tour)
+	GetProfileTour(w http.ResponseWriter, r *http.Request)
+	// Save the signed-in user's guided tour progress
+	// (PUT /profile/tour)
+	UpdateProfileTour(w http.ResponseWriter, r *http.Request)
 	// List discovered DLNA renderers
 	// (GET /renderers)
 	ListRenderers(w http.ResponseWriter, r *http.Request)
@@ -6533,6 +6843,24 @@ type ServerInterface interface {
 	// Check the selected step or skip Indexer or Downloads (admin only)
 	// (POST /setup/step)
 	AdvanceSetupStep(w http.ResponseWriter, r *http.Request)
+	// Get the current administrator’s most recent backup job
+	// (GET /system/backups)
+	LatestBackup(w http.ResponseWriter, r *http.Request)
+	// Start an encrypted application backup
+	// (POST /system/backups)
+	CreateBackup(w http.ResponseWriter, r *http.Request)
+	// Authenticate and inspect an encrypted backup without restoring it
+	// (POST /system/backups/preview)
+	PreviewBackup(w http.ResponseWriter, r *http.Request)
+	// Restore the same verified file into an empty installation
+	// (POST /system/backups/restore)
+	RestoreBackup(w http.ResponseWriter, r *http.Request)
+	// Check the status of an administrator backup
+	// (GET /system/backups/{id})
+	GetBackupJob(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Download an encrypted backup within 15 minutes of completion
+	// (GET /system/backups/{id}/download)
+	DownloadBackup(w http.ResponseWriter, r *http.Request, id ResourceId)
 	// Get system event retention settings
 	// (GET /system/event-settings)
 	GetSystemEventSettings(w http.ResponseWriter, r *http.Request)
@@ -6947,6 +7275,18 @@ func (_ Unimplemented) RefreshMediaItemMetadata(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Compare stored anime provider values and current library choices
+// (GET /media/items/{id}/provider-review)
+func (_ Unimplemented) GetAnimeProviderReview(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Choose one stored provider source or a series numbering strategy
+// (PUT /media/items/{id}/provider-review)
+func (_ Unimplemented) SelectAnimeProvider(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Enqueue a background release search for a monitored item
 // (POST /media/items/{id}/release-searches)
 func (_ Unimplemented) EnqueueMediaReleaseSearch(w http.ResponseWriter, r *http.Request, id ResourceId) {
@@ -6974,6 +7314,18 @@ func (_ Unimplemented) ApplyMediaRename(w http.ResponseWriter, r *http.Request, 
 // Preview safe rename/reorganize paths for media files
 // (GET /media/items/{id}/rename-preview)
 func (_ Unimplemented) PreviewMediaRename(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Remove the local override and restore provider fallback
+// (DELETE /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+func (_ Unimplemented) ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save local numbering for one anime episode without changing the series strategy
+// (PUT /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering)
+func (_ Unimplemented) SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request, id ResourceId, seasonId openapi_types.UUID, episodeId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7070,6 +7422,18 @@ func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request) {
 // Update current user profile
 // (PUT /profile)
 func (_ Unimplemented) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get the signed-in user's guided tour progress
+// (GET /profile/tour)
+func (_ Unimplemented) GetProfileTour(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Save the signed-in user's guided tour progress
+// (PUT /profile/tour)
+func (_ Unimplemented) UpdateProfileTour(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7772,6 +8136,42 @@ func (_ Unimplemented) ResetSetup(w http.ResponseWriter, r *http.Request) {
 // Check the selected step or skip Indexer or Downloads (admin only)
 // (POST /setup/step)
 func (_ Unimplemented) AdvanceSetupStep(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get the current administrator’s most recent backup job
+// (GET /system/backups)
+func (_ Unimplemented) LatestBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start an encrypted application backup
+// (POST /system/backups)
+func (_ Unimplemented) CreateBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Authenticate and inspect an encrypted backup without restoring it
+// (POST /system/backups/preview)
+func (_ Unimplemented) PreviewBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore the same verified file into an empty installation
+// (POST /system/backups/restore)
+func (_ Unimplemented) RestoreBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the status of an administrator backup
+// (GET /system/backups/{id})
+func (_ Unimplemented) GetBackupJob(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Download an encrypted backup within 15 minutes of completion
+// (GET /system/backups/{id}/download)
+func (_ Unimplemented) DownloadBackup(w http.ResponseWriter, r *http.Request, id ResourceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10403,6 +10803,70 @@ func (siw *ServerInterfaceWrapper) RefreshMediaItemMetadata(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// GetAnimeProviderReview operation middleware
+func (siw *ServerInterfaceWrapper) GetAnimeProviderReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAnimeProviderReview(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SelectAnimeProvider operation middleware
+func (siw *ServerInterfaceWrapper) SelectAnimeProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SelectAnimeProvider(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // EnqueueMediaReleaseSearch operation middleware
 func (siw *ServerInterfaceWrapper) EnqueueMediaReleaseSearch(w http.ResponseWriter, r *http.Request) {
 
@@ -10570,6 +11034,106 @@ func (siw *ServerInterfaceWrapper) PreviewMediaRename(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewMediaRename(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearEpisodeNumberOverride operation middleware
+func (siw *ServerInterfaceWrapper) ClearEpisodeNumberOverride(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "seasonId" -------------
+	var seasonId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seasonId", chi.URLParam(r, "seasonId"), &seasonId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seasonId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "episodeId" -------------
+	var episodeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "episodeId", chi.URLParam(r, "episodeId"), &episodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "episodeId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearEpisodeNumberOverride(w, r, id, seasonId, episodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetEpisodeNumberOverride operation middleware
+func (siw *ServerInterfaceWrapper) SetEpisodeNumberOverride(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "seasonId" -------------
+	var seasonId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "seasonId", chi.URLParam(r, "seasonId"), &seasonId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seasonId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "episodeId" -------------
+	var episodeId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "episodeId", chi.URLParam(r, "episodeId"), &episodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "episodeId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetEpisodeNumberOverride(w, r, id, seasonId, episodeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11055,6 +11619,46 @@ func (siw *ServerInterfaceWrapper) UpdateProfile(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProfileTour operation middleware
+func (siw *ServerInterfaceWrapper) GetProfileTour(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProfileTour(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProfileTour operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProfileTour(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProfileTour(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14154,6 +14758,150 @@ func (siw *ServerInterfaceWrapper) AdvanceSetupStep(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// LatestBackup operation middleware
+func (siw *ServerInterfaceWrapper) LatestBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LatestBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateBackup operation middleware
+func (siw *ServerInterfaceWrapper) CreateBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewBackup operation middleware
+func (siw *ServerInterfaceWrapper) PreviewBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreBackup operation middleware
+func (siw *ServerInterfaceWrapper) RestoreBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBackupJob operation middleware
+func (siw *ServerInterfaceWrapper) GetBackupJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBackupJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadBackup operation middleware
+func (siw *ServerInterfaceWrapper) DownloadBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadBackup(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemEventSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemEventSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -15225,6 +15973,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/media/items/{id}/metadata/refresh", wrapper.RefreshMediaItemMetadata)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/media/items/{id}/provider-review", wrapper.GetAnimeProviderReview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/provider-review", wrapper.SelectAnimeProvider)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/release-searches", wrapper.EnqueueMediaReleaseSearch)
 	})
 	r.Group(func(r chi.Router) {
@@ -15238,6 +15992,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/media/items/{id}/rename-preview", wrapper.PreviewMediaRename)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering", wrapper.ClearEpisodeNumberOverride)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering", wrapper.SetEpisodeNumberOverride)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/subtitle-grabs", wrapper.GrabMediaSubtitle)
@@ -15286,6 +16046,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/profile", wrapper.UpdateProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/profile/tour", wrapper.GetProfileTour)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/profile/tour", wrapper.UpdateProfileTour)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/renderers", wrapper.ListRenderers)
@@ -15637,6 +16403,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/setup/step", wrapper.AdvanceSetupStep)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups", wrapper.LatestBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups", wrapper.CreateBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups/preview", wrapper.PreviewBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups/restore", wrapper.RestoreBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups/{id}", wrapper.GetBackupJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups/{id}/download", wrapper.DownloadBackup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/system/event-settings", wrapper.GetSystemEventSettings)

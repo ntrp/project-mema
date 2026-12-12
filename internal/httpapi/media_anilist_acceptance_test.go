@@ -240,3 +240,31 @@ func TestMetadataRefreshKeepsAnimeAliasesWithGeneralProvider(t *testing.T) {
 		t.Fatalf("refresh should keep anime state and only replay provider evidence, got %+v", input)
 	}
 }
+
+func TestAnimeNumberingComparison(t *testing.T) {
+	var episode ResourceId
+	episode[0] = 1
+	item := storage.MediaItem{
+		NumberingStrategy: stringPointer("anidb_absolute"),
+		MediaMetadataSnapshot: storage.MediaMetadataSnapshot{Seasons: []storage.MediaSeason{{
+			SeasonNumber: 2, Episodes: []storage.MediaEpisode{{ID: &episode, EpisodeNumber: 1, Name: "Journey"}},
+		}}},
+		ProviderMappings: []storage.MediaProviderMapping{{EntityType: "episode", EpisodeID: &episode, ProviderName: "tmdb", ExternalID: "120"}},
+		EpisodeNumbering: []storage.MediaEpisodeNumbering{
+			{EpisodeID: episode, ProviderName: "tmdb", NumberingScheme: "season_episode", SeasonNumber: int32Ptr(2), EpisodeNumber: int32Ptr(1)},
+			{EpisodeID: episode, ProviderName: "tvdb", NumberingScheme: "season_episode", SeasonNumber: int32Ptr(2), EpisodeNumber: int32Ptr(1)},
+			{EpisodeID: episode, ProviderName: "anidb", NumberingScheme: "absolute", AbsoluteNumber: int32Ptr(13), Source: map[string]any{"externalId": "50"}},
+		},
+	}
+	rows := animeProviderReview(item).Episodes
+	if len(rows) != 1 || !rows[0].Conflict || len(rows[0].Values) != 3 || valueOrEmpty(rows[0].EffectiveValue) != "Absolute 13" ||
+		rows[0].Values[0].ExternalId != "120" || rows[0].Values[2].ExternalId != "50" || !rows[0].Values[2].Selected {
+		t.Fatalf("numbering comparison %+v", rows)
+	}
+	item.EpisodeNumbering = item.EpisodeNumbering[:2]
+	item.NumberingStrategy = stringPointer("tmdb_season_episode")
+	rows = animeProviderReview(item).Episodes
+	if rows[0].Conflict || !rows[0].Values[0].Selected || rows[0].Values[1].Selected || valueOrEmpty(rows[0].EffectiveValue) != "S02E01" {
+		t.Fatalf("same seasonal numbers should agree %+v", rows)
+	}
+}

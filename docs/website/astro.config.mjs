@@ -55,6 +55,7 @@ export default defineConfig({
 										link: '/user-guide/using/subtitles-audio-tracks/'
 									},
 									{ label: 'Daily Workflows', link: '/user-guide/using/daily-workflows/' },
+									{ label: 'Backup and Recovery', link: '/user-guide/using/backups/' },
 									{ label: 'Troubleshooting', link: '/user-guide/using/troubleshooting/' }
 								]
 							},

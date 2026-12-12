@@ -101,8 +101,9 @@ func currentFileMatchesCriteria(item storage.MediaItem, path string, criteria Re
 			return *fact.EpisodeID == *criteria.EpisodeID
 		}
 	}
-	parsed := ParseReleaseFileName(path)
-	return sameInt32(criteria.SeasonNumber, parsed.SeasonNumber) &&
+	parsed := ParseEpisodeRelease(item, path)
+	absolute := criteria.manualEpisode && criteria.SeasonNumber == nil && parsed.SeasonNumber == nil
+	return (absolute || sameInt32(criteria.SeasonNumber, parsed.SeasonNumber)) &&
 		sameInt32(criteria.EpisodeNumber, parsed.EpisodeNumber)
 }
 

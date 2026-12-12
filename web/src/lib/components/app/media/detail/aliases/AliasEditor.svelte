@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
@@ -53,13 +53,7 @@
 			</div>
 			<div class="grid gap-2">
 				<Label for="anime-alias-kind">Kind</Label>
-				<SettingsSelect
-					id="anime-alias-kind"
-					value={kind}
-					options={kindOptions}
-					disabled={busy}
-					onValueChange={(value) => (kind = value as Alias['kind'])}
-				/>
+				<Choice id="anime-alias-kind" bind:value={kind} options={kindOptions} disabled={busy} />
 			</div>
 			<div class="grid gap-2">
 				<Label for="anime-alias-language">Language</Label>

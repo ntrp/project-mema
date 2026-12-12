@@ -30,7 +30,7 @@
 		icon={ChevronUpIcon}
 		label="Scroll to top"
 		size="icon"
-		class="fixed right-6 bottom-6 z-[70] size-11 border-border bg-card/95 text-muted-foreground shadow-xl hover:bg-muted hover:text-foreground"
+		class="fixed right-6 bottom-[calc(1.5rem+var(--tour-clearance,0rem))] z-[70] size-11 border-border bg-card/95 text-muted-foreground shadow-xl hover:bg-muted hover:text-foreground"
 		onclick={scrollToTop}
 	/>
 {/if}

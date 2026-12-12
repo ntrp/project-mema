@@ -1,18 +1,14 @@
 # Missing and Future Features
 
 The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1)
-sets the release scope. [Current features](current-features.md) includes the
-preview work in this checkout, pending publication. The remaining product
+sets the release scope. [Current features](current-features.md) lists the
+implemented preview workflows. The remaining product
 work below excludes the automated dependency dashboard.
 
 ## Product backlog
 
 ### Operations
 
-- [ ] **Backup UI and jobs** — the preview ships a [command-line recovery
-      workflow](../recovery.md). Admin API, creation, download, upload, preview
-      and restore screens remain follow-up work under
-      [#45](https://github.com/ntrp/project-mema/issues/45).
 - [ ] **Decide the advanced operations surface** — scope V0/V1 versus deferred
       capabilities and produce ADRs/follow-up issues
       ([#49](https://github.com/ntrp/project-mema/issues/49)).
@@ -31,7 +27,9 @@ work below excludes the automated dependency dashboard.
         [#47](https://github.com/ntrp/project-mema/issues/47).
   - [x] External media-tool hardening is complete via
         [#48](https://github.com/ntrp/project-mema/issues/48).
-  - [ ] The full backup workflow, advanced integrations decision and guided tour remain open.
+  - [x] [Admin backup and restore](https://github.com/ntrp/project-mema/issues/45) is available during first-run recovery.
+  - [x] [Guided tour](https://github.com/ntrp/project-mema/issues/74) supports skipping and restarting.
+  - [ ] The [advanced integrations decision](https://github.com/ntrp/project-mema/issues/49) remains open.
 
 ### Anime metadata and correction workflows
 
@@ -43,9 +41,9 @@ providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
 - [x] **User-editable anime aliases** — administrators can manage local titles
       and choose which aliases to use for release search and matching. Provider
       evidence survives refreshes ([#68](https://github.com/ntrp/project-mema/issues/68)).
-- [ ] **Anime provider-conflict review UI** — show TMDB/TVDB/AniList/AniDB
-      disagreements and let users select canonical values while preserving
-      source data ([#69](https://github.com/ntrp/project-mema/issues/69)).
+- [x] **Anime provider review** — compare TMDB, TVDB, AniList and AniDB
+      values and save library choices while preserving provider evidence
+      ([#69](https://github.com/ntrp/project-mema/issues/69)).
 - [x] **AniList metadata provider** — search/details, aliases, artwork, dates,
       mappings, rate-limit/auth policy, and fixtures
       ([#70](https://github.com/ntrp/project-mema/issues/70)).
@@ -53,15 +51,9 @@ providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
       absolute-number hints, mappings, specials/OVA policy,
       caching/credentials, and fixtures
       ([#71](https://github.com/ntrp/project-mema/issues/71)).
-- [ ] **Manual anime numbering overrides** — correction workflow for provider
-      mappings, split seasons, specials, OVAs, and complex series numbering
+- [x] **Manual anime numbering overrides** — local season and episode pairs
+      or absolute numbers for individual episodes, specials and OVAs
       ([#72](https://github.com/ntrp/project-mema/issues/72)).
-
-### First-start experience
-
-- [ ] **Skippable guided tour** — per-user bottom-left stepper covering core
-      routes, with skip/finish/restart state and responsive/error behavior
-      ([#74](https://github.com/ntrp/project-mema/issues/74)).
 
 ### DLNA follow-up
 

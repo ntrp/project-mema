@@ -1,6 +1,6 @@
 # Product Management Status
 
-Preview scope reviewed on **2026-12-12**
+Preview scope reviewed on **2026-12-13**
 
 This folder is the product-level inventory for Mema. It reconciles the local documentation, the implemented backend and frontend surfaces, and the GitHub issue tracker.
 
@@ -29,9 +29,10 @@ This folder is the product-level inventory for Mema. It reconciles the local doc
 - The product has an end-to-end movie, series, anime-aware, subtitle, acquisition, profile-fulfillment, and DLNA foundation.
 - The target-satisfaction epic ([#122](https://github.com/ntrp/project-mema/issues/122)) and DLNA epic ([#88](https://github.com/ntrp/project-mema/issues/88)) are closed with implementation evidence.
 - The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1) covers setup, readiness, CI checks, a restore drill and explicit subtitle limits. See the [release rehearsal](../../README.md#rehearse-a-release).
-- The [board](https://github.com/users/ntrp/projects/2) had 11 backlog items and none in progress at review. Three open issues were in the milestone. The remaining items include the operations epic, integration decisions, three anime workflows, the guided tour, renderer exploration and the dependency dashboard.
-- The preview includes command-line recovery. The backup UI and advanced integrations remain outside the preview.
-- The remaining anime gaps are provider-conflict review and manual numbering overrides.
+- The [board](https://github.com/users/ntrp/projects/2) tracks the remaining operations work, integration decisions, renderer exploration and dependency updates.
+- Each user can skip the [guided tour](../website/src/content/docs/user-guide/getting-started/first-run.md#take-the-guided-tour) or restart it from Profile.
+- Administrators can use [encrypted backups and offline recovery](../recovery.md). Advanced integrations remain outside the preview.
+- Anime series support local aliases, provider conflict review and episode numbering overrides for split seasons, specials and OVAs.
 
 ## Primary evidence
 

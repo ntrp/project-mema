@@ -2,10 +2,41 @@ package storage
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+func TestPlaybackIDSurvivesFirstFileProbe(t *testing.T) {
+	ctx, store := testDBStore(t)
+	item := rescanMediaItem(t, ctx, store)
+	path := filepath.Join(*item.MediaFolderPath, "Preview.mp4")
+	writeTestFile(t, path)
+	recordScannedMovie(t, ctx, store, item, path)
+	before, err := store.GetMediaItem(ctx, item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	issued := MediaItemFileID(before, path)
+	if got, err := store.MediaItemFilePathByID(ctx, item.ID, issued); err != nil || got != path {
+		t.Fatalf("before probing: %q, %v", got, err)
+	}
+	fact, err := store.UpsertMediaFileFact(ctx, MediaFileFactInput{MediaItemID: item.ID, FilePath: path, SourceKind: "import"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.MediaItemFilePathByID(ctx, item.ID, fact.ID); err != nil || got != path {
+		t.Fatalf("stored record: %q, %v", got, err)
+	}
+	if got, err := store.MediaItemFilePathByID(ctx, item.ID, issued); err != nil || got != path {
+		t.Fatalf("previously issued playback ID stopped working after probing: %q, %v", got, err)
+	}
+	unlisted := MediaItemFileID(before, filepath.Join(*item.MediaFolderPath, "unlisted.mp4"))
+	if _, err := store.MediaItemFilePathByID(ctx, item.ID, unlisted); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unlisted file lookup returned %v", err)
+	}
+}
 
 func TestRecordImportedMediaFilePersistsDBBackedFileFact(t *testing.T) {
 	ctx, store := testDBStore(t)

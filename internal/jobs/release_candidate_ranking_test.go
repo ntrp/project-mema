@@ -190,3 +190,17 @@ func TestSCNMedia002ReleaseCandidateRankingFallbackHelpers(t *testing.T) {
 		t.Fatal("severity ranks should prefer info over warning over errors")
 	}
 }
+
+func TestManualNumberingRankCacheKeepsEpisodeIdentitiesSeparate(t *testing.T) {
+	item := manualNumberingSeries()
+	cache := newReleaseMatchCache(item, nil, nil, nil)
+	row := storage.ReleaseCandidateInput{Title: "The.Show.S00E07.1080p.WEBDL", SearchKind: "episode", RequestedSeason: int32Ptr(0), RequestedEpisode: int32Ptr(7)}
+	row.EpisodeID = item.Seasons[0].Episodes[1].ID
+	if match := cache.match(row); match.Severity == "error" {
+		t.Fatalf("expected effective episode %+v", match)
+	}
+	row.EpisodeID = item.Seasons[0].Episodes[0].ID
+	if match := cache.match(row); match.Severity != "error" {
+		t.Fatalf("reused a sibling episode's result %+v", match)
+	}
+}

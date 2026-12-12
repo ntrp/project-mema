@@ -62,6 +62,8 @@ export async function mockSetup(
 				case '/api/auth/logout':
 					state.authenticated = false;
 					return route.fulfill({ status: 204 });
+				case '/api/profile/tour':
+					return route.fulfill({ json: { step: 1, status: 'skipped' } });
 				case '/api/setup/bootstrap':
 					expect(route.request().postDataJSON()).toEqual(credentials);
 					state.bootstrapRequired = false;

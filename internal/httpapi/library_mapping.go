@@ -171,7 +171,7 @@ func libraryMatchInput(w http.ResponseWriter, request LibraryScanItemMatchReques
 		writeError(w, http.StatusBadRequest, "invalid_media_kind", "A movie, series, or anime type is required")
 		return storage.LibraryMatchInput{}, false
 	}
-	if !validLibraryEpisodeNumbers(w, request.SeasonNumber, request.EpisodeNumber) {
+	if !validLibraryMatchNumbers(w, request) {
 		return storage.LibraryMatchInput{}, false
 	}
 	qualityProfileID := strings.TrimSpace(request.QualityProfileId)

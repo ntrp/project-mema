@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackupSettings from '$lib/components/settings/system/backups/BackupSettings.svelte';
 	import SystemEventsSettings from '$lib/components/settings/system/events/SystemEventsSettings.svelte';
 	import IndexerSearchCacheSettings from '$lib/components/settings/system/cache/IndexerSearchCacheSettings.svelte';
 	import MetadataCacheSettings from '$lib/components/settings/system/cache/MetadataCacheSettings.svelte';
@@ -67,6 +68,7 @@
 
 	const titles: Record<SystemSection, string> = {
 		status: 'Status',
+		backups: 'Backups',
 		dlna: 'DLNA',
 		indexing: 'Indexing',
 		metadata: 'Metadata',
@@ -90,6 +92,8 @@
 	<div class="space-y-4">
 		{#if activeSection === 'status'}
 			<SystemStatusSettings />
+		{:else if activeSection === 'backups'}
+			<BackupSettings />
 		{:else if activeSection === 'dlna'}
 			<DLNASystemPanel />
 		{:else if activeSection === 'indexing'}

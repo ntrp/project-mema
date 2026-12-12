@@ -151,6 +151,7 @@ it('edits a disabled local alias without enabling it and confirms deletion', asy
 	await languageInput.fill('');
 	await button('Kind').click();
 	await page.getByRole('option', { name: 'Native' }).click();
+	await expect.element(button('Kind')).toHaveTextContent('Native');
 	client.PUT.mockImplementationOnce(
 		respond(provider, { ...disabled, alias: '星', kind: 'native', language: undefined })
 	);

@@ -8,8 +8,12 @@ import (
 )
 
 func mediaProviderMappings(details metadata.Details) []storage.MediaProviderMappingInput {
-	mappings := make([]storage.MediaProviderMappingInput, 0, max(1, len(details.ProviderMappings)))
-	for _, mapping := range details.ProviderMappings {
+	sources := details.SourceMappings()
+	mappings := make([]storage.MediaProviderMappingInput, 0, len(sources))
+	for _, mapping := range sources {
+		if mapping.ProviderName == "anidb" && mapping.Source["source"] == "primary_metadata" {
+			mapping.Source = anidbArtifactSource(mapping)
+		}
 		mappings = append(mappings, storage.MediaProviderMappingInput{
 			EntityType:         "media_item",
 			ProviderName:       mapping.ProviderName,
@@ -17,17 +21,10 @@ func mediaProviderMappings(details metadata.Details) []storage.MediaProviderMapp
 			ExternalID:         mapping.ExternalID,
 			Canonical:          mapping.Canonical,
 			Source:             mapping.Source,
+			Facts:              mapping.Facts,
 		})
 	}
-	if len(mappings) > 0 || strings.TrimSpace(details.ExternalProvider) == "" || strings.TrimSpace(details.ExternalID) == "" {
-		return mappings
-	}
-	source := map[string]any{"source": "primary_metadata"}
-	if details.ExternalURL != nil && strings.TrimSpace(*details.ExternalURL) != "" {
-		source["externalUrl"] = strings.TrimSpace(*details.ExternalURL)
-	}
-	return []storage.MediaProviderMappingInput{{EntityType: "media_item", ProviderName: details.ExternalProvider,
-		ProviderEntityType: details.Type, ExternalID: details.ExternalID, Canonical: true, Source: source}}
+	return mappings
 }
 
 func mediaAliases(details metadata.Details) []storage.MediaItemAliasInput {
@@ -39,7 +36,10 @@ func mediaAliases(details metadata.Details) []storage.MediaItemAliasInput {
 		}
 		source := alias.Source
 		if source == nil {
-			source = map[string]any{"source": details.ExternalProvider + "_metadata", "externalId": details.ExternalID}
+			source = map[string]any{"source": provider + "_metadata"}
+			if details.ExternalProvider == provider {
+				source["externalId"] = details.ExternalID
+			}
 		}
 		aliases = append(aliases, storage.MediaItemAliasInput{
 			Alias: alias.Value, Language: alias.Language, Kind: alias.Kind, ProviderName: optionalString(provider), Source: source,
@@ -50,29 +50,36 @@ func mediaAliases(details metadata.Details) []storage.MediaItemAliasInput {
 
 func mergeMediaProviderMappings(existing, next []storage.MediaProviderMappingInput, primaryProvider, primaryID, primaryType string) []storage.MediaProviderMappingInput {
 	mappings := append([]storage.MediaProviderMappingInput(nil), existing...)
-	if primaryProvider != "" && primaryID != "" && !hasMediaProviderMapping(existing, primaryProvider, primaryID) {
+	if primaryProvider != "" && primaryID != "" && itemMapping(existing, primaryProvider, primaryID, primaryType) == nil &&
+		itemMapping(next, primaryProvider, primaryID, primaryType) == nil {
 		mappings = append(mappings, storage.MediaProviderMappingInput{EntityType: "media_item", ProviderName: primaryProvider,
 			ProviderEntityType: primaryType, ExternalID: primaryID, Canonical: true, Source: map[string]any{"source": "primary_metadata"}})
 	}
 	for _, mapping := range next {
-		if hasMediaProviderMapping(mappings, mapping.ProviderName, mapping.ExternalID) {
+		if previous := itemMapping(mappings, mapping.ProviderName, mapping.ExternalID, mapping.ProviderEntityType); previous != nil {
+			// A refresh can hydrate an existing external link. Keep its original
+			// source, identity and canonical flag while updating its field snapshot.
+			if mapping.Facts != nil {
+				previous.Facts = mapping.Facts
+			}
 			continue
 		}
-		if primaryProvider != "" && mapping.ProviderName != primaryProvider {
-			mapping.Canonical = false
+		if primaryProvider != "" && primaryID != "" {
+			mapping.Canonical = mapping.ProviderName == primaryProvider && mapping.ExternalID == primaryID && mapping.ProviderEntityType == primaryType
 		}
 		mappings = append(mappings, mapping)
 	}
 	return mappings
 }
 
-func hasMediaProviderMapping(mappings []storage.MediaProviderMappingInput, provider, externalID string) bool {
-	for _, mapping := range mappings {
-		if (mapping.EntityType == "" || mapping.EntityType == "media_item") && mapping.ProviderName == provider && mapping.ExternalID == externalID {
-			return true
+func itemMapping(mappings []storage.MediaProviderMappingInput, provider, externalID, entityType string) *storage.MediaProviderMappingInput {
+	for i, m := range mappings {
+		if (m.EntityType == "" || m.EntityType == "media_item") && m.ProviderName == provider && m.ExternalID == externalID &&
+			(m.ProviderEntityType == entityType || m.ProviderEntityType == "") {
+			return &mappings[i]
 		}
 	}
-	return false
+	return nil
 }
 
 func mergeMediaAliases(existing, next []storage.MediaItemAliasInput) []storage.MediaItemAliasInput {

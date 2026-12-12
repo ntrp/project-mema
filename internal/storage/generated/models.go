@@ -471,6 +471,14 @@ type AppMediaEpisode struct {
 	UpdatedAt        time.Time
 }
 
+type AppMediaEpisodeNumberOverride struct {
+	EpisodeID      uuid.UUID
+	SeasonNumber   pgtype.Int4
+	EpisodeNumber  pgtype.Int4
+	AbsoluteNumber pgtype.Int4
+	Note           pgtype.Text
+}
+
 type AppMediaEpisodeNumbering struct {
 	ID              uuid.UUID
 	MediaItemID     uuid.UUID
@@ -718,8 +726,15 @@ type AppMediaProviderMapping struct {
 	Canonical          bool
 	Confidence         pgtype.Float8
 	Source             []byte
+	ProviderFacts      []byte
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+}
+
+type AppMediaProviderSelection struct {
+	MediaItemID uuid.UUID
+	Field       string
+	MappingID   uuid.UUID
 }
 
 type AppMediaReleaseCandidate struct {
@@ -1012,6 +1027,12 @@ type AppUser struct {
 	Role         string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type AppUserTour struct {
+	UserID uuid.UUID
+	Step   int32
+	Status string
 }
 
 type RiverJob struct {

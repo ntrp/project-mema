@@ -24,6 +24,13 @@ end $$;
 create unique index if not exists idx_users_username_lower
     on app.users (lower(username));
 
+create table if not exists app.user_tours (
+    user_id uuid primary key references app.users(id) on delete cascade,
+    step integer not null check (step between 1 and 5),
+    status text not null check (status in ('active', 'skipped', 'completed')),
+    check (status <> 'completed' or step = 5)
+);
+
 create table if not exists app.setup_state (
     singleton boolean primary key default true check (singleton),
     completed boolean not null default false,
@@ -606,13 +613,28 @@ create table if not exists app.media_provider_mappings (
     canonical boolean not null default false,
     confidence double precision,
     source jsonb not null default '{}'::jsonb check (jsonb_typeof(source) = 'object'),
+    provider_facts jsonb not null default '{}'::jsonb check (jsonb_typeof(provider_facts) = 'object'),
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
+    unique (media_item_id, id),
     constraint media_provider_mapping_entity_check check (
         (entity_type = 'media_item' and season_id is null and episode_id is null)
         or (entity_type = 'season' and season_id is not null and episode_id is null)
         or (entity_type = 'episode' and episode_id is not null)
     )
+);
+
+create unique index if not exists idx_media_provider_mappings_canonical
+    on app.media_provider_mappings (media_item_id, entity_type, coalesce(episode_id, season_id, media_item_id))
+    where canonical;
+
+-- A choice references the source mapping, so refreshes can update its value.
+create table if not exists app.media_provider_selections (
+    media_item_id uuid not null,
+    field text not null check (field in ('canonical', 'title', 'year', 'releaseDate', 'firstAirDate', 'posterPath', 'backdropPath')),
+    mapping_id uuid not null,
+    primary key (media_item_id, field),
+    foreign key (media_item_id, mapping_id) references app.media_provider_mappings(media_item_id, id) on delete cascade
 );
 
 create index if not exists idx_media_provider_mappings_media_item
@@ -685,6 +707,20 @@ create table if not exists app.media_episode_numbering (
 
 create unique index if not exists idx_media_episode_numbering_unique_scheme
     on app.media_episode_numbering (episode_id, provider_name, numbering_scheme);
+
+-- A local selection belongs to the stable episode, independent of provider facts.
+-- Its season and media item are always derived from that episode.
+create table if not exists app.media_episode_number_overrides (
+    episode_id uuid primary key references app.media_episodes(id) on delete cascade,
+    season_number integer check (season_number between 0 and 9999),
+    episode_number integer check (episode_number between 1 and 99999),
+    absolute_number integer check (absolute_number between 1 and 99999),
+    note text check (char_length(note) <= 500),
+    constraint media_episode_number_overrides_representation check (
+        (season_number is not null and episode_number is not null and absolute_number is null)
+        or (season_number is null and episode_number is null and absolute_number is not null)
+    )
+);
 
 create table if not exists app.tags (
     id uuid primary key,

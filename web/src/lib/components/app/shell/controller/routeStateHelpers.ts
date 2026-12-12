@@ -17,6 +17,7 @@ const settingsSections = new Set<SettingsSection>([
 	'users'
 ]);
 const systemSections = new Set<SystemSection>([
+	'backups',
 	'status',
 	'dlna',
 	'indexing',

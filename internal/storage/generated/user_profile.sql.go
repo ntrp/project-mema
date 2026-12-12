@@ -41,6 +41,25 @@ func (q *Queries) GetUserProfile(ctx context.Context, id uuid.UUID) (GetUserProf
 	return i, err
 }
 
+const getUserTour = `-- name: GetUserTour :one
+select coalesce(t.step, 1)::integer as step, coalesce(t.status, 'active')::text as status
+from app.users u
+left join app.user_tours t on t.user_id = u.id
+where u.id = $1
+`
+
+type GetUserTourRow struct {
+	Step   int32
+	Status string
+}
+
+func (q *Queries) GetUserTour(ctx context.Context, id uuid.UUID) (GetUserTourRow, error) {
+	row := q.db.QueryRow(ctx, getUserTour, id)
+	var i GetUserTourRow
+	err := row.Scan(&i.Step, &i.Status)
+	return i, err
+}
+
 const updateUserProfile = `-- name: UpdateUserProfile :one
 update app.users
 set display_name = $2,
@@ -76,5 +95,32 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.Role,
 		&i.UpdatedAt,
 	)
+	return i, err
+}
+
+const upsertUserTour = `-- name: UpsertUserTour :one
+insert into app.user_tours (user_id, step, status)
+select id, $1::integer, $2::text
+from app.users where id = $3
+on conflict (user_id) do update
+set step = excluded.step, status = excluded.status
+returning step, status
+`
+
+type UpsertUserTourParams struct {
+	Step   int32
+	Status string
+	UserID uuid.UUID
+}
+
+type UpsertUserTourRow struct {
+	Step   int32
+	Status string
+}
+
+func (q *Queries) UpsertUserTour(ctx context.Context, arg UpsertUserTourParams) (UpsertUserTourRow, error) {
+	row := q.db.QueryRow(ctx, upsertUserTour, arg.Step, arg.Status, arg.UserID)
+	var i UpsertUserTourRow
+	err := row.Scan(&i.Step, &i.Status)
 	return i, err
 }

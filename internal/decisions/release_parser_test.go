@@ -40,6 +40,12 @@ func TestSCNMedia002ParseReleaseFileNameExtractsReleaseMetadata(t *testing.T) {
 			},
 		},
 		{
+			name:       "special at end of filename",
+			title:      "The Show - S00E07.mkv",
+			wantSeason: int32Pointer(0),
+			wantEp:     int32Pointer(7),
+		},
+		{
 			name:       "episode",
 			title:      "Scenario.Show.S02E03.720p.HDTV.AAC.2.0.H264.v2.PROPER.MULTi-GRP",
 			wantSeason: int32Pointer(2),

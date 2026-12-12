@@ -80,6 +80,7 @@ export type HomeSection =
 	| 'activity';
 export type ActivitySection = 'queue' | 'history' | 'blocklist';
 export type SystemSection =
+	| 'backups'
 	| 'status'
 	| 'dlna'
 	| 'indexing'

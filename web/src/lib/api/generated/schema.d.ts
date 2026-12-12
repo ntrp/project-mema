@@ -175,6 +175,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/profile/tour': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get the signed-in user's guided tour progress
+		 * @description After setup, users with no saved progress start at step 1 with active status.
+		 */
+		get: operations['getProfileTour'];
+		/**
+		 * Save the signed-in user's guided tour progress
+		 * @description Save active status at step 1 to restart. Only the final step can be completed.
+		 */
+		put: operations['updateProfileTour'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/media/search': {
 		parameters: {
 			query?: never;
@@ -568,6 +592,48 @@ export interface paths {
 		post?: never;
 		/** Remove a monitored media item */
 		delete: operations['deleteMediaItem'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Save local numbering for one anime episode without changing the series strategy */
+		put: operations['setEpisodeNumberOverride'];
+		post?: never;
+		/** Remove the local override and restore provider fallback */
+		delete: operations['clearEpisodeNumberOverride'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/media/items/{id}/provider-review': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Compare stored anime provider values and current library choices */
+		get: operations['getAnimeProviderReview'];
+		/** Choose one stored provider source or a series numbering strategy */
+		put: operations['selectAnimeProvider'];
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -2812,6 +2878,96 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/system/backups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Get the current administrator’s most recent backup job */
+		get: operations['latestBackup'];
+		put?: never;
+		/** Start an encrypted application backup */
+		post: operations['createBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Check the status of an administrator backup */
+		get: operations['getBackupJob'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/{id}/download': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Download an encrypted backup within 15 minutes of completion */
+		get: operations['downloadBackup'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/preview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Authenticate and inspect an encrypted backup without restoring it */
+		post: operations['previewBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Restore the same verified file into an empty installation */
+		post: operations['restoreBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/system/jobs': {
 		parameters: {
 			query?: never;
@@ -3147,6 +3303,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		/**
+		 * Format: password
+		 * @description At least 12 characters and at most 256 UTF-8 bytes.
+		 */
+		BackupPassphrase: string;
+		CreateBackupRequest: {
+			passphrase: components['schemas']['BackupPassphrase'];
+		};
+		BackupJob: {
+			/** Format: uuid */
+			id: string;
+			/** @enum {string} */
+			status: 'running' | 'ready' | 'failed';
+			message: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		BackupJobResponse: {
+			job?: components['schemas']['BackupJob'];
+		};
+		BackupUpload: {
+			/**
+			 * Format: binary
+			 * @description Encrypted .mema backup up to 128 MiB.
+			 */
+			file: string;
+			passphrase: components['schemas']['BackupPassphrase'];
+		};
+		BackupRestoreRequest: components['schemas']['BackupUpload'] & {
+			/** @description SHA-256 digest returned by preview */
+			digest: string;
+			/** @enum {string} */
+			confirm: 'RESTORE';
+		};
+		BackupPreview: {
+			digest: string;
+			version: number;
+			/** Format: date-time */
+			createdAt: string;
+			users: number;
+			mediaItems: number;
+			libraryFolders: number;
+			providers: number;
+			profiles: number;
+			setupComplete: boolean;
+			canRestore: boolean;
+		};
 		SetupStatus: {
 			bootstrapRequired: boolean;
 			completed: boolean;
@@ -3201,6 +3404,15 @@ export interface components {
 			role: components['schemas']['UserRole'];
 			/** Format: date-time */
 			updatedAt: string;
+		};
+		TourState: {
+			/**
+			 * Format: int32
+			 * @description One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+			 */
+			step: number;
+			/** @enum {string} */
+			status: 'active' | 'skipped' | 'completed';
 		};
 		UserProfileUpdateRequest: {
 			displayName: string;
@@ -3408,6 +3620,8 @@ export interface components {
 			value: string;
 		};
 		MediaMetadataSeason: {
+			/** Format: uuid */
+			id?: string;
 			name: string;
 			/** Format: int32 */
 			seasonNumber: number;
@@ -3419,6 +3633,8 @@ export interface components {
 			monitored?: boolean;
 		};
 		MediaMetadataEpisode: {
+			/** Format: uuid */
+			id?: string;
 			name: string;
 			/** Format: int32 */
 			episodeNumber: number;
@@ -3474,6 +3690,8 @@ export interface components {
 			providerMappings?: components['schemas']['MediaProviderMapping'][];
 			aliases?: components['schemas']['MediaItemAlias'][];
 			episodeNumbering?: components['schemas']['MediaEpisodeNumbering'][];
+			episodeNumberOverrides?: components['schemas']['EpisodeNumberOverride'][];
+			effectiveEpisodeNumbers?: components['schemas']['EffectiveEpisodeNumber'][];
 			originalLanguage?: string;
 			releaseDate?: string;
 			firstAirDate?: string;
@@ -3553,6 +3771,52 @@ export interface components {
 			/** Format: double */
 			confidence?: number;
 		};
+		AnimeProviderReview: {
+			fields: components['schemas']['AnimeProviderField'][];
+			episodes: components['schemas']['AnimeProviderField'][];
+			aliases: components['schemas']['MediaItemAlias'][];
+			numberingStrategy?: components['schemas']['MediaNumberingStrategy'];
+		};
+		AnimeProviderField: {
+			field: string;
+			label: string;
+			/** @description At least two non-empty provider values disagree after normalization. */
+			conflict: boolean;
+			effectiveValue?: string;
+			/**
+			 * Format: uuid
+			 * @description An explicit library choice, independent of automatic defaults.
+			 */
+			selectedMappingId?: string;
+			/** Format: uuid */
+			episodeId?: string;
+			values: components['schemas']['AnimeProviderValue'][];
+		};
+		AnimeProviderValue: {
+			providerName: components['schemas']['MetadataProviderType'];
+			externalId: string;
+			/** Format: uuid */
+			mappingId?: string;
+			value: string;
+			selected: boolean;
+			selectable: boolean;
+		};
+		/** @description Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering. */
+		AnimeProviderSelection: {
+			/** @enum {string} */
+			field:
+				| 'canonical'
+				| 'title'
+				| 'year'
+				| 'releaseDate'
+				| 'firstAirDate'
+				| 'posterPath'
+				| 'backdropPath'
+				| 'numberingStrategy';
+			/** Format: uuid */
+			mappingId?: string;
+			numberingStrategy?: components['schemas']['MediaNumberingStrategy'];
+		};
 		/** @enum {string} */
 		MediaItemAliasKind: 'canonical' | 'romaji' | 'english' | 'native' | 'synonym' | 'release_title';
 		MediaAliasInput: {
@@ -3583,6 +3847,44 @@ export interface components {
 			source?: string;
 			/** Format: uuid */
 			providerMappingId?: string;
+		};
+		/** @description Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials. */
+		EpisodeNumberOverrideInput: {
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			note?: string;
+		};
+		EpisodeNumberOverride: {
+			/** Format: uuid */
+			seasonId: string;
+			/** Format: uuid */
+			episodeId: string;
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			note?: string;
+		};
+		EffectiveEpisodeNumber: {
+			/** Format: uuid */
+			seasonId: string;
+			/** Format: uuid */
+			episodeId: string;
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			/** @enum {string} */
+			source: 'local' | 'provider' | 'library';
+			providerName?: components['schemas']['MetadataProviderType'];
 		};
 		MediaEpisodeNumbering: {
 			/** Format: uuid */
@@ -6057,6 +6359,15 @@ export interface components {
 				'application/json': components['schemas']['ErrorResponse'];
 			};
 		};
+		/** @description Stored provider values and effective choices without the original provider payloads */
+		AnimeProviderComparison: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['AnimeProviderReview'];
+			};
+		};
 		/** @description All aliases for this item, including disabled titles */
 		MediaAliasesUpdated: {
 			headers: {
@@ -6095,6 +6406,15 @@ export interface components {
 		};
 		/** @description Unexpected server error */
 		InternalServerError: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['ErrorResponse'];
+			};
+		};
+		/** @description Backup exceeds the upload or expansion limit */
+		BackupTooLarge: {
 			headers: {
 				[name: string]: unknown;
 			};
@@ -6345,6 +6665,57 @@ export interface operations {
 			};
 			400: components['responses']['BadRequest'];
 			401: components['responses']['Unauthorized'];
+		};
+	};
+	getProfileTour: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current tour progress */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TourState'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	updateProfileTour: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TourState'];
+			};
+		};
+		responses: {
+			/** @description Saved tour progress */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TourState'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	searchMedia: {
@@ -7024,6 +7395,110 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			404: components['responses']['NotFound'];
+		};
+	};
+	setEpisodeNumberOverride: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EpisodeNumberOverrideInput'];
+			};
+		};
+		responses: {
+			/** @description The updated anime series with provider facts and effective numbers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MediaItem'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	clearEpisodeNumberOverride: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The updated anime series with provider facts and effective numbers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MediaItem'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	getAnimeProviderReview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['AnimeProviderComparison'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	selectAnimeProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AnimeProviderSelection'];
+			};
+		};
+		responses: {
+			200: components['responses']['AnimeProviderComparison'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	createMediaAlias: {
@@ -11032,6 +11507,165 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
+		};
+	};
+	latestBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current job if still available */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJobResponse'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+		};
+	};
+	createBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateBackupRequest'];
+			};
+		};
+		responses: {
+			/** @description Backup queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJob'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	getBackupJob: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Backup job */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJob'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+		};
+	};
+	downloadBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Encrypted application backup */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	previewBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': components['schemas']['BackupUpload'];
+			};
+		};
+		responses: {
+			/** @description Verified backup summary */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPreview'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+			413: components['responses']['BackupTooLarge'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	restoreBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': components['schemas']['BackupRestoreRequest'];
+			};
+		};
+		responses: {
+			/** @description Restored successfully. Log in again using a restored account. */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+			413: components['responses']['BackupTooLarge'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	listSystemJobs: {

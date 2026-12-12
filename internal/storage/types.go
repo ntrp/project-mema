@@ -45,8 +45,10 @@ type MediaItem struct {
 	AssemblyRuns                 []MediaComponentAssemblyRun
 	ComponentProvenance          []MediaComponentProvenance
 	ProviderMappings             []MediaProviderMapping
+	ProviderSelections           map[string]uuid.UUID
 	Aliases                      []MediaItemAlias
 	EpisodeNumbering             []MediaEpisodeNumbering
+	EpisodeNumberOverrides       []EpisodeNumberOverride
 	Tags                         []string
 	CreatedAt                    time.Time
 	UpdatedAt                    time.Time

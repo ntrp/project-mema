@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"media-manager/internal/decisions"
 	"media-manager/internal/storage"
 )
@@ -11,6 +13,40 @@ import (
 type automaticReleaseTarget struct {
 	label      string
 	candidates []storage.ReleaseCandidateInput
+}
+
+func numberedEpisodeTargets(
+	engine decisions.Engine, item storage.MediaItem, profile *storage.MediaProfile,
+	formats []storage.CustomFormat, languages []storage.Language, episodes []monitoredEpisode,
+	releases []storage.ReleaseCandidateInput,
+) ([]automaticReleaseTarget, []monitoredEpisode) {
+	index := item.Numbering()
+	byEpisode := make(map[uuid.UUID][]storage.ReleaseCandidateInput)
+	for _, release := range releases {
+		parsed := decisions.ParseEpisodeRelease(item, release.Title)
+		seasonID, episodeID := index.EffectiveIDs(parsed.SeasonNumber, parsed.EpisodeNumber)
+		if episodeID == nil {
+			continue
+		}
+		release.SearchKind, release.SeasonID, release.EpisodeID = "episode", seasonID, episodeID
+		release.RequestedSeason, release.RequestedEpisode = parsed.SeasonNumber, parsed.EpisodeNumber
+		byEpisode[*episodeID] = append(byEpisode[*episodeID], release)
+	}
+	var targets []automaticReleaseTarget
+	var missing []monitoredEpisode
+	for _, episode := range episodes {
+		if episode.episodeID != nil {
+			candidates := byEpisode[*episode.episodeID]
+			if _, ok := engine.ChooseReleaseWithProfileAndLanguages(item, profile, formats, languages, candidates); ok {
+				targets = append(targets, automaticReleaseTarget{
+					label: fmt.Sprintf("S%02dE%02d", episode.season, episode.episode), candidates: candidates,
+				})
+				continue
+			}
+		}
+		missing = append(missing, episode)
+	}
+	return targets, missing
 }
 
 func automaticReleaseTargets(
@@ -31,6 +67,9 @@ func automaticReleaseTargets(
 	episodes := missingMonitoredEpisodes(item)
 	if len(episodes) == 0 {
 		return nil, nil
+	}
+	if hasManualNumbers(item) {
+		return numberedEpisodeTargets(engine, item, profile, formats, languages, episodes, releases)
 	}
 	seriesPacks := []storage.ReleaseCandidateInput{}
 	if len(episodes) == len(allEpisodes) {
@@ -246,7 +285,7 @@ func automaticMissingEpisodeBranches(
 	releases []storage.ReleaseCandidateInput,
 ) []releaseSearchBranch {
 	_, missing := automaticReleaseTargets(decisions.NewEngine(), item, profile, formats, languages, releases)
-	return episodeSearchBranches(decisions.SearchCriteriaForQuery(item, ""), missing)
+	return episodeSearchBranches(item, decisions.SearchCriteriaForQuery(item, ""), missing)
 }
 
 func stringValue(value *string) string {

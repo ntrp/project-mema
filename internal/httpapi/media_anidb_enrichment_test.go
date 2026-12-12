@@ -69,6 +69,30 @@ func TestDirectAniDBDetailsMarkMediaAsAnime(t *testing.T) {
 	}
 }
 
+func TestAniDBEnrichmentKeepsLinkedTMDBEvidenceSeparate(t *testing.T) {
+	details := metadata.Details{
+		Type: "serie", ExternalProvider: "anidb", ExternalID: "42", Title: "AniDB title",
+		PosterPath: stringPointer("anidb.jpg"),
+		ProviderMappings: []metadata.ProviderMapping{{
+			ProviderName: "tmdb", ProviderEntityType: "serie", ExternalID: "17",
+			Source: map[string]any{"source": "anidb_resource"},
+		}},
+	}
+	item := storage.MediaItemInput{ProviderMappings: []storage.MediaProviderMappingInput{{
+		EntityType: "media_item", ProviderName: "tmdb", ExternalID: "17", ProviderEntityType: "serie", Canonical: true,
+		Source: map[string]any{"source": "tmdb_import"}, Facts: map[string]string{"title": "TMDB title"},
+	}}}
+	got := appendAniDBArtifacts(storage.MediaItem{}, item, details, false)
+	if len(got.ProviderMappings) != 2 {
+		t.Fatalf("expected one independent source per provider: %+v", got.ProviderMappings)
+	}
+	tmdb, anidb := got.ProviderMappings[0], got.ProviderMappings[1]
+	if !tmdb.Canonical || tmdb.Source["source"] != "tmdb_import" || tmdb.Facts["title"] != "TMDB title" ||
+		anidb.Canonical || anidb.ProviderName != "anidb" || anidb.Source["artwork"] != "anidb.jpg" || anidb.Facts["title"] != "AniDB title" {
+		t.Fatalf("AniDB incorrectly associated with external mapping: %+v", got.ProviderMappings)
+	}
+}
+
 func TestAniDBRelatedMediaLoadsCachedCardDetails(t *testing.T) {
 	poster, overview := "/api/media/artwork/anidb/2.jpg", "Related overview"
 	year := int32(2024)

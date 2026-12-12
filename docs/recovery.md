@@ -1,10 +1,17 @@
 # Recover a self-hosted preview
 
-Use this runbook with [the preview Compose stack](../compose.preview.yml), a
+Admins can use **System → Backups** for an encrypted application snapshot.
+Follow the [in-app backup guide](website/src/content/docs/user-guide/using/backups.md)
+to download, preview and restore a `.mema` file during setup on a fresh installation.
+Both methods require a separate copy of the media files and deployment configuration.
+
+## Offline PostgreSQL recovery
+
+Use the following steps for a full database dump, large installations or an
+offline recovery drill. Only the command-line tools read this archive format.
+Use [the preview Compose stack](../compose.preview.yml), a
 local Docker daemon with Compose v2 or newer, Python 3.9+, `tar` and `shasum`.
 Run the commands from the same Mema checkout that built the running app.
-The preview uses a command-line backup and restore workflow. An admin UI is
-outside this release.
 
 ## What to protect
 
