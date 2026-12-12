@@ -153,12 +153,8 @@ func TestRecordContainerRemuxedMediaFileKeepsRescanOnMovedPath(t *testing.T) {
 	requireHistoryOperation(t, ctx, store, item.ID, "container_remux")
 }
 
-func TestRescanMediaItemFilesDoesNotDuplicateNormalizedPath(t *testing.T) {
-	ctx, store := testDBStore(t)
-	item := rescanMediaItem(t, ctx, store)
-	cleanPath := filepath.Join(*item.MediaFolderPath, "Scenario.Movie.2026.mkv")
-	rawPath := filepath.Join(*item.MediaFolderPath, "Nested", "..", "Scenario.Movie.2026.mkv")
-	writeRescanFile(t, cleanPath)
+func recordScannedMovie(t *testing.T, ctx context.Context, store *SettingsStore, item MediaItem, rawPath string) {
+	t.Helper()
 	scanID := uuid.New()
 	if err := storagegen.New(store.pool).CreateImportedFileLibraryScan(ctx, storagegen.CreateImportedFileLibraryScanParams{
 		ID:              scanID,
@@ -180,6 +176,15 @@ func TestRescanMediaItemFilesDoesNotDuplicateNormalizedPath(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestRescanMediaItemFilesDoesNotDuplicateNormalizedPath(t *testing.T) {
+	ctx, store := testDBStore(t)
+	item := rescanMediaItem(t, ctx, store)
+	cleanPath := filepath.Join(*item.MediaFolderPath, "Scenario.Movie.2026.mkv")
+	rawPath := filepath.Join(*item.MediaFolderPath, "Nested", "..", "Scenario.Movie.2026.mkv")
+	writeRescanFile(t, cleanPath)
+	recordScannedMovie(t, ctx, store, item, rawPath)
 
 	updated, err := store.RescanMediaItemFiles(ctx, item.ID)
 	if err != nil {

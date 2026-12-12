@@ -20,7 +20,9 @@ func (s *SettingsStore) MediaItemFilePathByID(ctx context.Context, mediaID, file
 		return "", err
 	}
 	for _, path := range item.FilePaths {
-		if MediaItemFileID(item, path) == fileID {
+		// A scan can publish a playback URL before the first probe stores
+		// its own ID. Keep that URL valid while the item still lists the path.
+		if MediaItemFileID(item, path) == fileID || fallbackFileID(item.ID, path) == fileID {
 			return mediaItemFileTarget(item, path)
 		}
 	}
@@ -33,5 +35,9 @@ func MediaItemFileID(item MediaItem, path string) uuid.UUID {
 			return fact.ID
 		}
 	}
-	return uuid.NewSHA1(item.ID, []byte(path))
+	return fallbackFileID(item.ID, path)
+}
+
+func fallbackFileID(mediaID uuid.UUID, path string) uuid.UUID {
+	return uuid.NewSHA1(mediaID, []byte(path))
 }
