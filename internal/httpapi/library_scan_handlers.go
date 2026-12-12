@@ -258,10 +258,16 @@ func assignLibraryScanDuplicateGroups(inputs []storage.LibraryScanItemInput) {
 func libraryScanDuplicateKey(input storage.LibraryScanItemInput) string {
 	episodeKey := ""
 	if input.DetectedMediaKind == "series" || input.DetectedMediaKind == "anime_series" {
-		if input.SeasonNumber == nil || input.EpisodeNumber == nil {
+		if input.EpisodeNumber == nil {
 			return ""
 		}
-		episodeKey = ":s" + int32String(*input.SeasonNumber) + "e" + int32String(*input.EpisodeNumber)
+		if input.SeasonNumber != nil {
+			episodeKey = ":s" + int32String(*input.SeasonNumber) + "e" + int32String(*input.EpisodeNumber)
+		} else if input.DetectedMediaKind == "anime_series" {
+			episodeKey = ":absolute:" + int32String(*input.EpisodeNumber)
+		} else {
+			return ""
+		}
 	}
 	if input.MediaItemID != nil {
 		return "media:" + input.MediaItemID.String() + episodeKey

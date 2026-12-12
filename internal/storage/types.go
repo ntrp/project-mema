@@ -48,6 +48,7 @@ type MediaItem struct {
 	ProviderSelections           map[string]uuid.UUID
 	Aliases                      []MediaItemAlias
 	EpisodeNumbering             []MediaEpisodeNumbering
+	EpisodeNumberOverrides       []EpisodeNumberOverride
 	Tags                         []string
 	CreatedAt                    time.Time
 	UpdatedAt                    time.Time

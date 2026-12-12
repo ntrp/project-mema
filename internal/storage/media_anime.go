@@ -48,6 +48,19 @@ func hydrateMediaItemAnime(ctx context.Context, q storagegen.DBTX, item MediaIte
 	for _, row := range numbering {
 		item.EpisodeNumbering = append(item.EpisodeNumbering, mediaEpisodeNumberingFromRow(row))
 	}
+	if item.Type == "serie" && item.ContentKind == "anime" {
+		overrides, err := queries.ListEpisodeNumberOverrides(ctx, item.ID)
+		if err != nil {
+			return item, err
+		}
+		for _, row := range overrides {
+			item.EpisodeNumberOverrides = append(item.EpisodeNumberOverrides, EpisodeNumberOverride{
+				SeasonID: row.SeasonID, EpisodeID: row.EpisodeID, Note: textPtr(row.Note),
+				SeasonNumber: int4Ptr(row.SeasonNumber), EpisodeNumber: int4Ptr(row.EpisodeNumber),
+				AbsoluteNumber: int4Ptr(row.AbsoluteNumber),
+			})
+		}
+	}
 	return item, nil
 }
 
@@ -240,8 +253,8 @@ func localAliasParams(itemID, aliasID uuid.UUID, input MediaItemAliasInput) (sto
 	language := normalizedOptionalString(input.Language)
 	var empty storagegen.InsertLocalMediaAliasParams
 	if input.ProviderName != nil || input.ProviderMappingID != nil || input.Source != nil ||
-		!ValidMediaAliasKind(input.Kind) || !validAliasField(alias, 512) ||
-		(language != nil && !validAliasField(*language, 64)) {
+		!ValidMediaAliasKind(input.Kind) || !validAnimeText(alias, 512) ||
+		(language != nil && !validAnimeText(*language, 64)) {
 		return empty, ErrInvalidInput
 	}
 	normalized := NormalizedAlias(alias)
@@ -256,6 +269,6 @@ func localAliasParams(itemID, aliasID uuid.UUID, input MediaItemAliasInput) (sto
 	}, nil
 }
 
-func validAliasField(value string, limit int) bool {
+func validAnimeText(value string, limit int) bool {
 	return utf8.ValidString(value) && !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit
 }

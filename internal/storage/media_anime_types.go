@@ -83,6 +83,16 @@ type MediaEpisodeNumbering struct {
 	UpdatedAt       time.Time
 }
 
+// EpisodeNumberOverride belongs to the library. It is never provider metadata.
+type EpisodeNumberOverride struct {
+	SeasonID       uuid.UUID
+	EpisodeID      uuid.UUID
+	SeasonNumber   *int32
+	EpisodeNumber  *int32
+	AbsoluteNumber *int32
+	Note           *string
+}
+
 type MediaEpisodeNumberingInput struct {
 	SeasonID        *uuid.UUID
 	EpisodeID       uuid.UUID

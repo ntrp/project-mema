@@ -24,8 +24,11 @@ export function releaseSearchQuery(
 
 export function releaseSearchQueryVariants(
 	item: MediaItem,
-	context: ReleaseSearchContext = { type: 'title' }
+	requested: ReleaseSearchContext = { type: 'title' }
 ) {
+	// Send the library coordinates to identify the episode. Preview the actual
+	// indexer queries with the server's resolved representation.
+	const context = previewContext(item, requested);
 	const aliases = (item.aliases ?? []).filter((row) => row.enabled).map((row) => row.alias.trim());
 	const variants: string[] = [];
 	const addVariant = (value: string) => {
@@ -34,7 +37,9 @@ export function releaseSearchQueryVariants(
 		variants.push(value);
 	};
 
-	addVariant(releaseSearchQuery(item, context));
+	if (context === requested || context.type !== 'episode' || context.seasonNumber !== undefined) {
+		addVariant(releaseSearchQuery(item, context));
+	}
 	if (item.type === 'movie' || context.type === 'title') {
 		aliases.forEach(addVariant);
 		return variants;
@@ -56,6 +61,27 @@ export function releaseSearchQueryVariants(
 		}
 	}
 	return variants;
+}
+
+function previewContext(item: MediaItem, context: ReleaseSearchContext): ReleaseSearchContext {
+	if (
+		context.type !== 'episode' ||
+		item.numberingStrategy !== 'manual' ||
+		item.contentKind !== 'anime' ||
+		item.type !== 'serie'
+	)
+		return context;
+	const season = item.seasons?.find((row) => row.seasonNumber === context.seasonNumber);
+	const episode = season?.episodes?.find((row) => row.episodeNumber === context.episodeNumber);
+	const value = item.effectiveEpisodeNumbers?.find(
+		(row) => row.episodeId === episode?.id && row.seasonId === season?.id
+	);
+	if (!value) return context;
+	return {
+		type: 'episode',
+		seasonNumber: value.seasonNumber,
+		episodeNumber: value.absoluteNumber ?? value.episodeNumber
+	};
 }
 
 function padded(value: number, width: number) {

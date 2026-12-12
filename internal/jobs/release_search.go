@@ -50,7 +50,13 @@ func searchReleasesWithProgress(
 	searchErrors := []string{}
 	profile, formats, languages := releaseDecisionContext(ctx, settings, item)
 	criteria := decisions.SearchCriteriaForQuery(item, query)
-	branches := releaseSearchBranches(item, criteria, query)
+	var branches []releaseSearchBranch
+	numberedSearch := !manual && criteria.Kind == "serie" && hasManualNumbers(item)
+	if numberedSearch {
+		branches = episodeSearchBranches(item, criteria, missingMonitoredEpisodes(item))
+	} else {
+		branches = releaseSearchBranches(item, criteria, query)
+	}
 	branchCount := 0
 	for _, branch := range branches {
 		branchCount += len(branch.queries)
@@ -107,7 +113,7 @@ func searchReleasesWithProgress(
 		releases = append(releases, seasonReleases...)
 		searchErrors = append(searchErrors, seasonErrors...)
 	}
-	if !manual && criteria.Kind == "serie" {
+	if !manual && criteria.Kind == "serie" && !numberedSearch {
 		releases = dedupeReleaseCandidates(item, profile, formats, languages, releases)
 		missingBranches := automaticMissingEpisodeBranches(item, profile, formats, languages, releases)
 		if len(missingBranches) > 0 {

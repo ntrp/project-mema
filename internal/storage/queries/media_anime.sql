@@ -165,6 +165,34 @@ values ($1) on conflict do nothing;
 -- name: EnableMediaAlias :exec
 delete from app.disabled_media_item_aliases where alias_id = $1;
 
+-- name: ListEpisodeNumberOverrides :many
+select e.season_id, o.*
+from app.media_episode_number_overrides o
+join app.media_episodes e on e.id = o.episode_id
+where e.media_item_id = $1
+order by e.season_number, e.episode_number;
+
+-- name: LockEpisodeForNumberOverride :one
+select e.id from app.media_episodes e
+join app.media_seasons s on s.id = e.season_id and s.media_item_id = e.media_item_id
+where e.media_item_id = sqlc.arg(media_item_id)
+    and e.season_id = sqlc.arg(season_id)
+    and e.id = sqlc.arg(episode_id)
+for update of s, e;
+
+-- name: SetEpisodeNumberOverride :exec
+insert into app.media_episode_number_overrides
+    (episode_id, season_number, episode_number, absolute_number, note)
+values ($1, $2, $3, $4, $5)
+on conflict (episode_id) do update set
+    season_number = excluded.season_number,
+    episode_number = excluded.episode_number,
+    absolute_number = excluded.absolute_number,
+    note = excluded.note;
+
+-- name: ClearEpisodeNumberOverride :exec
+delete from app.media_episode_number_overrides where episode_id = $1;
+
 -- name: ListMediaEpisodeNumbering :many
 select *
 from app.media_episode_numbering
