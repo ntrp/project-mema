@@ -9,6 +9,42 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestConcurrentCanonicalSelectionsKeepOneProvider(t *testing.T) {
+	ctx, store := testDBStore(t)
+	item, err := store.CreateMediaItem(ctx, MediaItemInput{
+		Type: "serie", ContentKind: "anime", Title: "Series", ProviderMappings: []MediaProviderMappingInput{
+			{ProviderName: "tmdb", ExternalID: "10", Canonical: true},
+			{ProviderName: "anidb", ExternalID: "23"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SelectAnimeProvider(ctx, item.ID, "numberingStrategy", nil, "invented"); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("accepted unknown numbering strategy: %v", err)
+	}
+	errs := make(chan error, len(item.ProviderMappings))
+	for _, mapping := range item.ProviderMappings {
+		go func() {
+			_, err := store.SelectAnimeProvider(ctx, item.ID, "canonical", &mapping.ID, "")
+			errs <- err
+		}()
+	}
+	for range item.ProviderMappings {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := store.GetMediaItem(ctx, item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	choice := got.ProviderMappings[0]
+	if !choice.Canonical || got.ProviderMappings[1].Canonical || got.ProviderSelections["canonical"] != choice.ID || *got.ExternalID != choice.ExternalID {
+		t.Fatalf("inconsistent canonical selection: %+v", got.ProviderMappings)
+	}
+}
+
 func TestAniDBAuxiliaryMetadataPersistsSuccessfullyWithTMDBPrimary(t *testing.T) {
 	ctx, store := testDBStore(t)
 	item, err := store.CreateMediaItem(ctx, MediaItemInput{

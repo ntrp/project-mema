@@ -72,25 +72,7 @@ func (s *SettingsStore) CreateMediaItem(ctx context.Context, input MediaItemInpu
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
-	id := uuid.New()
-	mediaFolderPath, err := ensureMediaMainFolder(ctx, tx, input)
-	if err != nil {
-		return MediaItem{}, err
-	}
-	itemID, err := storagegen.New(tx).CreateMediaItemRecord(ctx, mediaItemRecordParams(id, input, metadataPayloads, mediaFolderPath))
-	if err != nil {
-		return MediaItem{}, err
-	}
-	if err := assignMediaItemTags(ctx, tx, itemID, input.Tags); err != nil {
-		return MediaItem{}, err
-	}
-	if err := materializeMediaSeriesSnapshot(ctx, tx, itemID, input); err != nil {
-		return MediaItem{}, err
-	}
-	if err := upsertAnimeMetadata(ctx, tx, itemID, input); err != nil {
-		return MediaItem{}, err
-	}
-	item, err := getMediaItem(ctx, tx, itemID)
+	item, err := insertMediaItem(ctx, tx, input, metadataPayloads)
 	if err != nil {
 		return MediaItem{}, err
 	}

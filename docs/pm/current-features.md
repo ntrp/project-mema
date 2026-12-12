@@ -37,6 +37,7 @@ This checklist includes the first self-hosted preview changes. See the [backlog]
 - [x] First-class seasons and episodes, monitoring controls, and series-specific actions.
 - [x] Anime classification, provider-mapping storage, provider-derived aliases, numbering strategies, and absolute-number matching foundation ([#30](https://github.com/ntrp/project-mema/issues/30)).
 - [x] Local anime aliases and independent controls for including local and provider titles in release search and matching ([#68](https://github.com/ntrp/project-mema/issues/68)).
+- [x] Anime provider review compares stored identities, dates, artwork, aliases and episode numbers. Administrators can choose a primary mapping, a source for each identity field, and a series numbering strategy ([#69](https://github.com/ntrp/project-mema/issues/69)).
 - [x] User media requests, request detail, and administrator approval.
 - [x] Movie and series root folders, server-visible folder selection, folder creation, scans, and path mappings.
 - [x] Library import, matching, manual import, reset, and rescan workflows.

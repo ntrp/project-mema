@@ -606,13 +606,28 @@ create table if not exists app.media_provider_mappings (
     canonical boolean not null default false,
     confidence double precision,
     source jsonb not null default '{}'::jsonb check (jsonb_typeof(source) = 'object'),
+    provider_facts jsonb not null default '{}'::jsonb check (jsonb_typeof(provider_facts) = 'object'),
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
+    unique (media_item_id, id),
     constraint media_provider_mapping_entity_check check (
         (entity_type = 'media_item' and season_id is null and episode_id is null)
         or (entity_type = 'season' and season_id is not null and episode_id is null)
         or (entity_type = 'episode' and episode_id is not null)
     )
+);
+
+create unique index if not exists idx_media_provider_mappings_canonical
+    on app.media_provider_mappings (media_item_id, entity_type, coalesce(episode_id, season_id, media_item_id))
+    where canonical;
+
+-- A choice references the source mapping, so refreshes can update its value.
+create table if not exists app.media_provider_selections (
+    media_item_id uuid not null,
+    field text not null check (field in ('canonical', 'title', 'year', 'releaseDate', 'firstAirDate', 'posterPath', 'backdropPath')),
+    mapping_id uuid not null,
+    primary key (media_item_id, field),
+    foreign key (media_item_id, mapping_id) references app.media_provider_mappings(media_item_id, id) on delete cascade
 );
 
 create index if not exists idx_media_provider_mappings_media_item

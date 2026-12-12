@@ -135,6 +135,7 @@ type ProviderMapping struct {
 	ExternalID         string
 	Canonical          bool
 	Source             map[string]any
+	Facts              map[string]string
 }
 
 type EpisodeFact struct {

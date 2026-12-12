@@ -43,9 +43,9 @@ providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
 - [x] **User-editable anime aliases** — administrators can manage local titles
       and choose which aliases to use for release search and matching. Provider
       evidence survives refreshes ([#68](https://github.com/ntrp/project-mema/issues/68)).
-- [ ] **Anime provider-conflict review UI** — show TMDB/TVDB/AniList/AniDB
-      disagreements and let users select canonical values while preserving
-      source data ([#69](https://github.com/ntrp/project-mema/issues/69)).
+- [x] **Anime provider review** — compare TMDB, TVDB, AniList and AniDB
+      values and save library choices while preserving provider evidence
+      ([#69](https://github.com/ntrp/project-mema/issues/69)).
 - [x] **AniList metadata provider** — search/details, aliases, artwork, dates,
       mappings, rate-limit/auth policy, and fixtures
       ([#70](https://github.com/ntrp/project-mema/issues/70)).
