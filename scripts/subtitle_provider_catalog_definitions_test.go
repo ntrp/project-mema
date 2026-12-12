@@ -3,11 +3,27 @@
 package main
 
 import (
+	"bytes"
+	"os"
 	"strings"
 	"testing"
 
 	"media-manager/internal/subtitles/catalog"
 )
+
+func TestEmbeddedSubtitleCatalogMatchesDefinitions(t *testing.T) {
+	got, err := os.ReadFile("../" + subtitleCatalogOutPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := generateSubtitleCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("embedded provider catalogue is stale, run make subtitle-catalog")
+	}
+}
 
 func TestSubtitleProviderDefinitionsAreUniqueAndComplete(t *testing.T) {
 	if err := validateSubtitleCatalog(subtitleProviderCatalogDefinitions); err != nil {

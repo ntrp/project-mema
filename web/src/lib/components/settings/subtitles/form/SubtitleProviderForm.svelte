@@ -36,7 +36,7 @@
 		onTest
 	}: Props = $props();
 	const supported = $derived(
-		(entry?.runtimeStatus ?? form.runtimeStatus ?? 'supported') === 'supported'
+		entry?.runtimeStatus === 'supported' && form.runtimeStatus === 'supported'
 	);
 
 	function update(patch: Partial<FormValue>) {
@@ -49,53 +49,54 @@
 		<IntegrationTestStatus enabled={form.enabled} result={testResult} {testing} />
 		<SubtitleProviderRuntimeNotice {entry} />
 	</div>
-	<div class="grid gap-4 md:grid-cols-2">
-		<div class="flex min-h-9 items-center gap-2 self-end">
-			<Checkbox
-				id="subtitle-provider-enabled"
-				checked={form.enabled}
-				disabled={!supported}
-				onCheckedChange={(checked) => update({ enabled: supported && checked === true })}
-			/>
-			<Label for="subtitle-provider-enabled">Enabled</Label>
-		</div>
-		<label class="grid gap-1.5">
-			<span class="text-sm font-bold text-muted-foreground">Priority</span>
-			<Input
-				value={form.priority}
-				min="0"
-				max="1000"
-				type="number"
-				oninput={(event) => update({ priority: event.currentTarget.valueAsNumber || 0 })}
-			/>
-		</label>
-		<label class="grid gap-1.5 md:col-span-2">
-			<span class="text-sm font-bold text-muted-foreground">Name</span>
-			<Input
-				value={form.name}
-				required
-				maxlength={120}
-				oninput={(event) => update({ name: event.currentTarget.value })}
-			/>
-		</label>
-		{#each entry?.fields ?? [] as field (field.key)}
-			<SubtitleProviderDynamicField {field} {form} onChange={(next) => (form = next)} />
-		{/each}
-		{#if form.type === 'mock'}
-			<div class="md:col-span-2">
-				<MockSubtitleRows
-					rows={form.mockSubtitles ?? []}
-					onChange={(rows) => update({ mockSubtitles: rows })}
+	{#if supported}
+		<div class="grid gap-4 md:grid-cols-2">
+			<div class="flex min-h-9 items-center gap-2 self-end">
+				<Checkbox
+					id="subtitle-provider-enabled"
+					checked={form.enabled}
+					onCheckedChange={(checked) => update({ enabled: checked === true })}
 				/>
+				<Label for="subtitle-provider-enabled">Enabled</Label>
 			</div>
-		{/if}
-	</div>
+			<label class="grid gap-1.5">
+				<span class="text-sm font-bold text-muted-foreground">Priority</span>
+				<Input
+					value={form.priority}
+					min="0"
+					max="1000"
+					type="number"
+					oninput={(event) => update({ priority: event.currentTarget.valueAsNumber || 0 })}
+				/>
+			</label>
+			<label class="grid gap-1.5 md:col-span-2">
+				<span class="text-sm font-bold text-muted-foreground">Name</span>
+				<Input
+					value={form.name}
+					required
+					maxlength={120}
+					oninput={(event) => update({ name: event.currentTarget.value })}
+				/>
+			</label>
+			{#each entry?.fields ?? [] as field (field.key)}
+				<SubtitleProviderDynamicField {field} {form} onChange={(next) => (form = next)} />
+			{/each}
+			{#if form.type === 'mock'}
+				<div class="md:col-span-2">
+					<MockSubtitleRows
+						rows={form.mockSubtitles ?? []}
+						onChange={(rows) => update({ mockSubtitles: rows })}
+					/>
+				</div>
+			{/if}
+		</div>
+	{/if}
 	<div class="flex flex-wrap justify-end gap-2.5">
 		<Button type="button" variant="outline" onclick={onCancel}>Cancel</Button>
 		<Button type="button" variant="outline" disabled={!supported || testing} onclick={onTest}>
 			{testing ? 'Testing' : 'Test configuration'}
 		</Button>
-		<Button type="submit" disabled={saving || (!supported && form.enabled)}>
+		<Button type="submit" disabled={saving || !supported}>
 			{saving ? 'Saving' : 'Save'}
 		</Button>
 	</div>

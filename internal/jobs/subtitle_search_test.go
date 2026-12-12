@@ -1,9 +1,7 @@
 package jobs
 
 import (
-	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +11,7 @@ import (
 
 	"media-manager/internal/storage"
 	"media-manager/internal/subtitles"
+	"media-manager/internal/testmocks"
 )
 
 func TestSubtitleSearchRequestBuildsEpisodeContext(t *testing.T) {
@@ -84,84 +83,49 @@ func TestSubtitleSearchRequestIncludesProviderCoreContext(t *testing.T) {
 	}
 }
 
-func TestSubtitleRecordMuxesProviderSubtitleForEmbeddedProfile(t *testing.T) {
-	item := storage.MediaItem{
-		ID:           uuid.New(),
-		SubtitleMode: "embedded",
-	}
-	record := subtitleRecord(
-		item,
-		storage.SubtitleProvider{ID: uuid.New(), Name: "Scenario Subtitles"},
-		subtitles.Candidate{Format: "srt"},
-		subtitles.SearchRequest{LanguageID: "english"},
-		subtitleArtifact{Path: "/library/Scenario.Movie.english.srt", Format: "srt"},
-		"",
-	)
-
-	if record.RetentionMode != storage.SubtitleRetentionMux {
-		t.Fatalf("expected mux retention, got %#v", record.RetentionMode)
+func TestSubtitleRecordMuxesProviderSubtitle(t *testing.T) {
+	for _, mode := range []string{"embedded", "mixed"} {
+		record := subtitleRecord(
+			storage.MediaItem{ID: uuid.New(), SubtitleMode: mode},
+			storage.SubtitleProvider{ID: uuid.New(), Name: "Scenario Subtitles"},
+			subtitles.Candidate{Format: "srt"},
+			subtitles.SearchRequest{LanguageID: "english"},
+			subtitleArtifact{Path: "/library/Scenario.Movie.english.srt", Format: "srt"},
+			"",
+		)
+		if record.RetentionMode != storage.SubtitleRetentionMux {
+			t.Fatalf("expected mux retention for %s profile, got %#v", mode, record.RetentionMode)
+		}
 	}
 }
 
-func TestSubtitleRecordMuxesProviderSubtitleForMixedProfile(t *testing.T) {
-	item := storage.MediaItem{
-		ID:           uuid.New(),
-		SubtitleMode: "mixed",
+func TestSubtitleJobsSkipStoredDevelopmentFixtureInProduction(t *testing.T) {
+	ctx, store := jobsTestStore(t)
+	item, provider := testmocks.SubtitleMedia(t, store, "vtt")
+	svc := subtitles.NewService(nil)
+	results, logs, err := SearchManualSubtitles(ctx, store, svc, item, item.Title, "english", item.FilePaths[0])
+	if err != nil || len(results) != 0 || !strings.Contains(strings.Join(logs, " "), "Skipping Mock Subtitles") {
+		t.Fatalf("manual search results=%v logs=%v err=%v", results, logs, err)
 	}
-	record := subtitleRecord(
-		item,
-		storage.SubtitleProvider{ID: uuid.New(), Name: "Scenario Subtitles"},
-		subtitles.Candidate{Format: "srt"},
-		subtitles.SearchRequest{LanguageID: "english"},
-		subtitleArtifact{Path: "/library/Scenario.Movie.english.srt", Format: "srt"},
-		"",
-	)
-
-	if record.RetentionMode != storage.SubtitleRetentionMux {
-		t.Fatalf("expected mux retention for mixed profile download, got %#v", record.RetentionMode)
+	input := ManualSubtitleGrabInput{ProviderID: provider.ID, FilePath: item.FilePaths[0], LanguageID: "english"}
+	if err := GrabManualSubtitle(ctx, store, svc, item, input); err == nil || !strings.Contains(err.Error(), "cannot run") {
+		t.Fatalf("manual download error=%v", err)
+	}
+	if _, _, err := bestSubtitleCandidate(ctx, store, svc, subtitles.SearchRequest{LanguageID: "english"}); err == nil || !strings.Contains(err.Error(), "skipped") {
+		t.Fatalf("automatic search error=%v", err)
 	}
 }
 
 func TestSubtitleSearchDownloadsAndRecordsSubtitle(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	server := subtitleProviderServer(t, http.StatusOK)
-	apiKey := "subtitle-key"
-	provider, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name:    "Scenario Subtitles",
-		Type:    "opensubtitles",
-		BaseURL: "https://api.opensubtitles.com",
-		APIKey:  &apiKey,
-		Enabled: true,
-	})
-	if err != nil || provider.ID == uuid.Nil {
-		t.Fatalf("provider = %#v err=%v", provider, err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type:      "movie",
-		Title:     "Scenario Movie",
-		Year:      int32Ptr(2026),
-		Monitored: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	item.SubtitleMode = "mixed"
-	item.SubtitleTargets = []storage.MediaProfileSubtitleTarget{
-		{LanguageID: "english"},
-	}
-
-	err = subtitleSearchDownload(ctx, store, subtitles.NewService(subtitleProviderClient(server)), nil, item, SubtitleSearchArgs{LanguageID: "english"})
+	item, _ := testmocks.SubtitleMedia(t, store, "")
+	svc := subtitles.NewService(testmocks.SubtitleProviderClient(t, http.StatusOK))
+	err := subtitleSearchDownload(ctx, store, svc, nil, item, SubtitleSearchArgs{LanguageID: "english"})
 
 	if err != nil {
 		t.Fatalf("subtitleSearchDownload returned error: %v", err)
 	}
-	subtitlePath := filepath.Join(tmp, "Scenario.Movie.2026.english.srt")
+	subtitlePath := filepath.Join(filepath.Dir(item.FilePaths[0]), "Scenario.Movie.2026.english.srt")
 	content, err := os.ReadFile(subtitlePath)
 	if err != nil {
 		t.Fatalf("read subtitle: %v", err)
@@ -187,36 +151,15 @@ func TestSubtitleSearchDownloadsAndRecordsSubtitle(t *testing.T) {
 
 func TestSubtitleSearchConvertsDownloadedSubtitleToTargetFormat(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	server := subtitleProviderServer(t, http.StatusOK)
-	apiKey := "subtitle-key"
-	if _, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name: "Scenario Subtitles", Type: "opensubtitles", BaseURL: "https://api.opensubtitles.com", APIKey: &apiKey, Enabled: true,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type: "movie", Title: "Scenario Movie", Year: int32Ptr(2026), Monitored: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	item.SubtitleMode = "mixed"
-	item.SubtitleTargets = []storage.MediaProfileSubtitleTarget{
-		{LanguageID: "english", Formats: []string{"vtt"}},
-	}
-
-	err = subtitleSearchDownload(ctx, store, subtitles.NewService(subtitleProviderClient(server)), nil, item, SubtitleSearchArgs{LanguageID: "english"})
+	item, _ := testmocks.SubtitleMedia(t, store, "")
+	item.SubtitleTargets[0].Formats = []string{"vtt"}
+	svc := subtitles.NewService(testmocks.SubtitleProviderClient(t, http.StatusOK))
+	err := subtitleSearchDownload(ctx, store, svc, nil, item, SubtitleSearchArgs{LanguageID: "english"})
 
 	if err != nil {
 		t.Fatalf("subtitleSearchDownload returned error: %v", err)
 	}
-	subtitlePath := filepath.Join(tmp, "Scenario.Movie.2026.english.vtt")
+	subtitlePath := filepath.Join(filepath.Dir(item.FilePaths[0]), "Scenario.Movie.2026.english.vtt")
 	content, err := os.ReadFile(subtitlePath)
 	if err != nil {
 		t.Fatalf("read subtitle: %v", err)
@@ -235,40 +178,14 @@ func TestSubtitleSearchConvertsDownloadedSubtitleToTargetFormat(t *testing.T) {
 
 func TestSubtitleSearchDownloadsMockProviderSubtitle(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name:    "Mock Subtitles",
-		Type:    "mock",
-		BaseURL: "mock://subtitles",
-		Enabled: true,
-		MockSubtitles: []storage.MockSubtitleProviderRowInput{{
-			Title:      "Scenario Movie",
-			LanguageID: "english",
-			Format:     "vtt",
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type: "movie", Title: "Scenario Movie", Year: int32Ptr(2026), Monitored: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	item.SubtitleMode = "mixed"
-	item.SubtitleTargets = []storage.MediaProfileSubtitleTarget{{LanguageID: "english"}}
-
-	err = subtitleSearchDownload(ctx, store, subtitles.NewService(nil), nil, item, SubtitleSearchArgs{LanguageID: "english"})
+	item, _ := testmocks.SubtitleMedia(t, store, "vtt")
+	svc := subtitles.NewServiceForEnvironment(nil, true)
+	err := subtitleSearchDownload(ctx, store, svc, nil, item, SubtitleSearchArgs{LanguageID: "english"})
 
 	if err != nil {
 		t.Fatalf("subtitleSearchDownload returned error: %v", err)
 	}
-	subtitlePath := filepath.Join(tmp, "Scenario.Movie.2026.english.vtt")
+	subtitlePath := filepath.Join(filepath.Dir(item.FilePaths[0]), "Scenario.Movie.2026.english.vtt")
 	content, err := os.ReadFile(subtitlePath)
 	if err != nil {
 		t.Fatalf("read subtitle: %v", err)
@@ -280,41 +197,10 @@ func TestSubtitleSearchDownloadsMockProviderSubtitle(t *testing.T) {
 
 func TestManualSubtitleSearchReturnsMockProviderCandidate(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	folder, err := store.CreateLibraryFolder(ctx, tmp, "movie")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	provider, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name:    "Mock Subtitles",
-		Type:    "mock",
-		BaseURL: "mock://subtitles",
-		Enabled: true,
-		MockSubtitles: []storage.MockSubtitleProviderRowInput{{
-			Title:      "Scenario Movie",
-			LanguageID: "english",
-			Format:     "srt",
-		}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type: "movie", Title: "Scenario Movie", Year: int32Ptr(2026), Monitored: true, LibraryFolderID: &folder.ID,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	if err := store.RecordImportedMediaFile(ctx, item, mediaPath); err != nil {
-		t.Fatal(err)
-	}
-
-	results, logs, err := SearchManualSubtitles(ctx, store, subtitles.NewService(nil), item, "Scenario Movie", "english", mediaPath)
+	item, provider := testmocks.SubtitleMedia(t, store, "srt")
+	mediaPath := item.FilePaths[0]
+	svc := subtitles.NewServiceForEnvironment(nil, true)
+	results, logs, err := SearchManualSubtitles(ctx, store, svc, item, "Scenario Movie", "english", mediaPath)
 
 	if err != nil {
 		t.Fatalf("SearchManualSubtitles returned error: %v", err)
@@ -333,43 +219,10 @@ func TestManualSubtitleSearchReturnsMockProviderCandidate(t *testing.T) {
 
 func TestManualSubtitleGrabDownloadsSelectedMockCandidate(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	folder, err := store.CreateLibraryFolder(ctx, tmp, "movie")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	provider, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name:    "Mock Subtitles",
-		Type:    "mock",
-		BaseURL: "mock://subtitles",
-		Enabled: true,
-		MockSubtitles: []storage.MockSubtitleProviderRowInput{{
-			Title:      "Scenario Movie",
-			LanguageID: "english",
-			Format:     "vtt",
-		}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type: "movie", Title: "Scenario Movie", Year: int32Ptr(2026), Monitored: true, LibraryFolderID: &folder.ID,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	if err := store.RecordImportedMediaFile(ctx, item, mediaPath); err != nil {
-		t.Fatal(err)
-	}
-	item.SubtitleMode = "mixed"
-	item.SubtitleTargets = []storage.MediaProfileSubtitleTarget{{LanguageID: "english"}}
-
-	err = GrabManualSubtitle(ctx, store, subtitles.NewService(nil), item, ManualSubtitleGrabInput{
+	item, provider := testmocks.SubtitleMedia(t, store, "vtt")
+	mediaPath := item.FilePaths[0]
+	svc := subtitles.NewServiceForEnvironment(nil, true)
+	err := GrabManualSubtitle(ctx, store, svc, item, ManualSubtitleGrabInput{
 		ProviderID: provider.ID,
 		FilePath:   mediaPath,
 		LanguageID: "english",
@@ -380,7 +233,7 @@ func TestManualSubtitleGrabDownloadsSelectedMockCandidate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GrabManualSubtitle returned error: %v", err)
 	}
-	subtitlePath := filepath.Join(tmp, "Scenario.Movie.2026.english.vtt")
+	subtitlePath := filepath.Join(filepath.Dir(item.FilePaths[0]), "Scenario.Movie.2026.english.vtt")
 	content, err := os.ReadFile(subtitlePath)
 	if err != nil {
 		t.Fatalf("read subtitle: %v", err)
@@ -399,31 +252,10 @@ func TestManualSubtitleGrabDownloadsSelectedMockCandidate(t *testing.T) {
 
 func TestSubtitleSearchRejectsUnsupportedBitmapTargetFormat(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	tmp := t.TempDir()
-	mediaPath := filepath.Join(tmp, "Scenario.Movie.2026.mkv")
-	if err := os.WriteFile(mediaPath, []byte("movie"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	server := subtitleProviderServer(t, http.StatusOK)
-	apiKey := "subtitle-key"
-	if _, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name: "Scenario Subtitles", Type: "opensubtitles", BaseURL: "https://api.opensubtitles.com", APIKey: &apiKey, Enabled: true,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type: "movie", Title: "Scenario Movie", Year: int32Ptr(2026), Monitored: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{mediaPath}
-	item.SubtitleMode = "mixed"
-	item.SubtitleTargets = []storage.MediaProfileSubtitleTarget{
-		{LanguageID: "english", Formats: []string{"pgs"}},
-	}
-
-	err = subtitleSearchDownload(ctx, store, subtitles.NewService(subtitleProviderClient(server)), nil, item, SubtitleSearchArgs{LanguageID: "english"})
+	item, _ := testmocks.SubtitleMedia(t, store, "")
+	item.SubtitleTargets[0].Formats = []string{"pgs"}
+	svc := subtitles.NewService(testmocks.SubtitleProviderClient(t, http.StatusOK))
+	err := subtitleSearchDownload(ctx, store, svc, nil, item, SubtitleSearchArgs{LanguageID: "english"})
 
 	if err == nil || !strings.Contains(err.Error(), "pgs") {
 		t.Fatalf("expected pgs conversion error, got %v", err)
@@ -432,28 +264,9 @@ func TestSubtitleSearchRejectsUnsupportedBitmapTargetFormat(t *testing.T) {
 
 func TestSubtitleSearchProviderFailureSurfacesEvent(t *testing.T) {
 	ctx, store := jobsTestStore(t)
-	server := subtitleProviderServer(t, http.StatusBadGateway)
-	apiKey := "subtitle-key"
-	if _, err := store.CreateSubtitleProvider(ctx, storage.SubtitleProviderInput{
-		Name:    "Broken Subtitles",
-		Type:    "opensubtitles",
-		BaseURL: "https://api.opensubtitles.com",
-		APIKey:  &apiKey,
-		Enabled: true,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	item, err := store.CreateMediaItem(ctx, storage.MediaItemInput{
-		Type:      "movie",
-		Title:     "Scenario Movie",
-		Monitored: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item.FilePaths = []string{filepath.Join(t.TempDir(), "Scenario.Movie.mkv")}
-
-	err = subtitleSearchDownload(ctx, store, subtitles.NewService(subtitleProviderClient(server)), nil, item, SubtitleSearchArgs{LanguageID: "english"})
+	item, _ := testmocks.SubtitleMedia(t, store, "")
+	svc := subtitles.NewService(testmocks.SubtitleProviderClient(t, http.StatusBadGateway))
+	err := subtitleSearchDownload(ctx, store, svc, nil, item, SubtitleSearchArgs{LanguageID: "english"})
 
 	if err == nil {
 		t.Fatal("expected provider failure")
@@ -465,57 +278,6 @@ func TestSubtitleSearchProviderFailureSurfacesEvent(t *testing.T) {
 	if !hasSystemEvent(events, "Subtitle search failed") {
 		t.Fatalf("events = %#v", events)
 	}
-}
-
-func subtitleProviderServer(t *testing.T, searchStatus int) *httptest.Server {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Api-Key") != "subtitle-key" {
-			t.Errorf("missing api key header")
-		}
-		switch r.URL.Path {
-		case "/api/v1/subtitles":
-			w.WriteHeader(searchStatus)
-			if searchStatus == http.StatusOK {
-				_ = json.NewEncoder(w).Encode(map[string]any{
-					"data": []map[string]any{{
-						"attributes": map[string]any{
-							"language":       "en",
-							"download_count": 10,
-							"url":            "https://provider.test/subtitle/44",
-							"files": []map[string]any{{
-								"file_id":   44,
-								"file_name": "Scenario.Movie.2026.srt",
-							}},
-						},
-					}},
-				})
-			}
-		case "/api/v1/download":
-			_ = json.NewEncoder(w).Encode(map[string]any{"link": "https://dl.opensubtitles.com/file.srt"})
-		case "/file.srt":
-			_, _ = w.Write([]byte("1\n00:00:00,000 --> 00:00:01,000\nScenario\n"))
-		default:
-			http.NotFound(w, r)
-		}
-	}))
-	t.Cleanup(server.Close)
-	return server
-}
-
-type subtitleRoundTripFunc func(*http.Request) (*http.Response, error)
-
-func (fn subtitleRoundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
-	return fn(request)
-}
-
-func subtitleProviderClient(server *httptest.Server) *http.Client {
-	return &http.Client{Transport: subtitleRoundTripFunc(func(request *http.Request) (*http.Response, error) {
-		clone := request.Clone(request.Context())
-		clone.URL.Scheme = "http"
-		clone.URL.Host = server.Listener.Addr().String()
-		return server.Client().Transport.RoundTrip(clone)
-	})}
 }
 
 func hasSystemEvent(events []storage.SystemEvent, message string) bool {

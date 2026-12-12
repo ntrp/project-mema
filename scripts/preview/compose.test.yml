@@ -1,0 +1,37 @@
+# Merge with compose.preview.yml only in the disposable smoke test.
+services:
+  app:
+    image: ${PREVIEW_TEST_IMAGE:?}
+    pull_policy: never
+    environment:
+      NO_PROXY: metadata,127.0.0.1,localhost
+    ports: !reset []
+    volumes:
+      - fixture:/data
+
+  metadata:
+    image: node:24-bookworm
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/search/movie?query=test').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    command:
+      - node
+      - -e
+      - |
+        require('node:http').createServer((req, res) => {
+          if (!req.url.startsWith('/search/movie?')) res.statusCode = 404;
+          res.setHeader('content-type', 'application/json');
+          res.end('{"results":[]}');
+        }).listen(8080);
+
+volumes:
+  fixture:
+    external: true
+    name: ${PREVIEW_FIXTURE_VOLUME:?}
+
+networks:
+  default:
+    internal: true

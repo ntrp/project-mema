@@ -3,7 +3,7 @@ package subtitles
 import "testing"
 
 func TestClusterAProvidersAreRuntimeSupported(t *testing.T) {
-	for _, key := range []string{"assrt", "betaseries", "gestdown", "jimaku", "regielive", "subdl", "subsarr", "subsource", "subsro", "subtis", "subx", "whisperai"} {
+	for _, key := range []string{"assrt", "betaseries", "gestdown", "jimaku", "regielive", "subdl", "subsarr", "subsource", "subsro", "subtis", "subx"} {
 		if !RuntimeSupported(key) {
 			t.Fatalf("expected %s to be runtime supported", key)
 		}

@@ -1,4 +1,5 @@
 import { displayLanguage, languageMatchKey } from '$lib/settings/languageDisplay';
+import { normalizeSubtitleFormat } from '$lib/settings/mediaProfileSubtitleFormats';
 import type { components } from '$lib/api/generated/schema';
 import type { MediaFileRow } from '$lib/components/app/media/files/mediaFiles';
 import { mediaFileChapterTrack } from '$lib/components/app/media/files/preview/mediaFileChapters';
@@ -93,7 +94,12 @@ function mediaFileSubtitleTracks(
 	tracks: MediaFileTrack[]
 ): MediaFileTextTrack[] {
 	return tracks
-		.filter((track) => track.type === 'subtitle' && track.index !== undefined)
+		.filter(
+			(track) =>
+				track.type === 'subtitle' &&
+				track.index !== undefined &&
+				normalizeSubtitleFormat(track.codec ?? '') !== 'pgs'
+		)
 		.map((track, index) => ({
 			key: `subtitle-${track.index}`,
 			kind: 'subtitles',

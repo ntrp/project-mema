@@ -69,9 +69,9 @@
 	}
 
 	function selectEntry(entry: SubtitleProviderCatalogEntry) {
+		if (entry.runtimeStatus !== 'supported') return;
 		selectedEntry = entry;
 		form = emptySubtitleProviderForm(entry.key as FormValue['type'], entry);
-		if (entry.runtimeStatus !== 'supported') form = { ...form, enabled: false };
 		picking = false;
 	}
 
@@ -79,8 +79,9 @@
 		selectedEntry = catalog.find(
 			(entry) => entry.key === provider.catalogKey || entry.key === provider.type
 		);
+		if (selectedEntry?.runtimeStatus !== 'supported' || provider.runtimeStatus !== 'supported')
+			return;
 		form = subtitleProviderFormFromProvider(provider);
-		if (form.runtimeStatus !== 'supported') form = { ...form, enabled: false };
 		picking = false;
 		modalOpen = true;
 		testResult = undefined;
@@ -96,17 +97,14 @@
 
 	async function saveForm(event: SubmitEvent) {
 		event.preventDefault();
-		if (!canSave()) return;
-		if (canTest()) {
-			const passed = await testConfig();
-			if (!passed) return;
-		}
+		if (!(await testConfig())) return;
 		await onSave(form);
 		closeModal();
 	}
 
 	async function testConfig() {
-		if (!canTest()) return false;
+		if (selectedEntry?.runtimeStatus !== 'supported' || form.runtimeStatus !== 'supported')
+			return false;
 		testingConfig = true;
 		testResult = undefined;
 		try {
@@ -119,14 +117,6 @@
 
 	function runTestConfig() {
 		void testConfig();
-	}
-
-	function canTest() {
-		return (selectedEntry?.runtimeStatus ?? form.runtimeStatus ?? 'supported') === 'supported';
-	}
-
-	function canSave() {
-		return canTest() || !form.enabled;
 	}
 </script>
 
@@ -162,7 +152,7 @@
 		>
 			{#if picking}
 				<SubtitleProviderCatalogPicker {catalog} onSelect={selectEntry} />
-			{:else}
+			{:else if selectedEntry}
 				<SubtitleProviderForm
 					bind:form
 					entry={selectedEntry}

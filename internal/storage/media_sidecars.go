@@ -28,9 +28,11 @@ type MediaSidecar struct {
 var mediaSidecarSubtitleExtensions = map[string]struct{}{
 	".ass": {},
 	".idx": {},
+	".pgs": {},
 	".srt": {},
 	".ssa": {},
 	".sub": {},
+	".sup": {},
 	".vtt": {},
 }
 

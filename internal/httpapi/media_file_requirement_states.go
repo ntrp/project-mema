@@ -1,10 +1,10 @@
 package httpapi
 
 import (
-	"path/filepath"
 	"strings"
 
 	"media-manager/internal/storage"
+	"media-manager/internal/subtitleformats"
 )
 
 func applyMediaFileRequirementStates(
@@ -26,7 +26,7 @@ func applyMediaFileRequirementStates(
 		tracks[index].State = trackDetailState(item, file.Path, tracks[index])
 	}
 	for index := range otherFiles {
-		otherFiles[index].State = otherFileDetailState(item, file.Path, otherFiles[index])
+		otherFiles[index].State = otherFileDetailState(item, otherFiles[index])
 	}
 	missing := missingRequirementRows(item, file.SubtitleSatisfaction, tracks, otherFiles)
 	if len(missing) > 0 {
@@ -51,7 +51,7 @@ func trackDetailState(item storage.MediaItem, path string, track MediaFileTrack)
 	case MediaFileTrackTypeAudio:
 		return audioTrackDetailState(item, track)
 	case MediaFileTrackTypeSubtitle:
-		return embeddedSubtitleDetailState(item, track)
+		return subtitleDetailState(item, optionalStringValue(track.Language), optionalStringValue(track.Codec), true)
 	default:
 		return nil
 	}
@@ -75,30 +75,7 @@ func audioTrackDetailState(item storage.MediaItem, track MediaFileTrack) *MediaF
 	return detailState(MediaFileDetailVisualStatePartial, "Partial", failures...)
 }
 
-func embeddedSubtitleDetailState(item storage.MediaItem, track MediaFileTrack) *MediaFileDetailState {
-	language := optionalStringValue(track.Language)
-	if mediaFileSubtitleMode(item.SubtitleMode) == MediaProfileSubtitleModeExternal {
-		if subtitleTargetMatches(item.SubtitleTargets, language) {
-			return operationDetailState("Extract subtitle", "Embedded subtitle can satisfy the target after extraction.")
-		}
-		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Embedded subtitles conflict with external subtitle mode.")
-	}
-	if unwantedLanguage(item.RemoveUnwantedSubtitles, subtitleTargetLanguages(item.SubtitleTargets), language) {
-		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Subtitle language is outside enabled profile targets.")
-	}
-	if outsideTargetLanguage(subtitleTargetLanguages(item.SubtitleTargets), language) {
-		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Subtitle language is outside enabled profile targets.")
-	}
-	if len(item.SubtitleTargets) == 0 || subtitleTargetMatches(item.SubtitleTargets, language) {
-		if !subtitleTargetFormatMatches(item.SubtitleTargets, language, optionalStringValue(track.Codec)) {
-			return subtitleFormatMismatchDetailState(item.SubtitleTargets, language, optionalStringValue(track.Codec))
-		}
-		return detailState(MediaFileDetailVisualStateMatching, "Matching", "Embedded subtitle satisfies the subtitle target.")
-	}
-	return nil
-}
-
-func otherFileDetailState(item storage.MediaItem, mediaPath string, file MediaFileOtherFile) *MediaFileDetailState {
+func otherFileDetailState(item storage.MediaItem, file MediaFileOtherFile) *MediaFileDetailState {
 	if file.Type != MediaFileOtherFileTypeSubtitle {
 		return nil
 	}
@@ -106,38 +83,39 @@ func otherFileDetailState(item storage.MediaItem, mediaPath string, file MediaFi
 	if file.Status == MediaFileOtherFileStatusMissing {
 		return detailState(MediaFileDetailVisualStateMissingPlaceholder, "Missing", "Missing expected external subtitle: "+language)
 	}
-	if unwantedLanguage(item.RemoveUnwantedSubtitles, subtitleTargetLanguages(item.SubtitleTargets), language) {
-		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Subtitle language is outside enabled profile targets.")
+	return subtitleDetailState(item, language, subtitleformats.FileFormat(optionalStringValue(file.Subtype), file.Path), false)
+}
+
+func subtitleDetailState(item storage.MediaItem, language, format string, embedded bool) *MediaFileDetailState {
+	mode := mediaFileSubtitleMode(item.SubtitleMode)
+	for _, target := range item.SubtitleTargets {
+		if languageMatchKey(target.LanguageID) != languageMatchKey(language) {
+			continue
+		}
+		plan := subtitleformats.Resolve(format, target.Formats)
+		switch {
+		case plan.BlockedReason != "":
+			return detailState(MediaFileDetailVisualStatePartial, "Manual review", plan.BlockedReason)
+		case embedded && mode == MediaProfileSubtitleModeExternal:
+			return operationDetailState("Extract subtitle", "Embedded subtitle can satisfy the target after extraction.")
+		case !embedded && mode == MediaProfileSubtitleModeEmbedded:
+			return operationDetailState("Embed subtitle", "External subtitle must be embedded for this profile.")
+		case plan.Convert:
+			return operationDetailState("Convert subtitle", "Subtitle format does not meet the profile target.")
+		default:
+			return detailState(MediaFileDetailVisualStateMatching, "Matching", "Subtitle satisfies the profile target.")
+		}
+	}
+	if embedded && mode == MediaProfileSubtitleModeExternal {
+		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Embedded subtitles conflict with external subtitle mode.")
 	}
 	if outsideTargetLanguage(subtitleTargetLanguages(item.SubtitleTargets), language) {
 		return detailState(MediaFileDetailVisualStateUnwanted, "Unwanted", "Subtitle language is outside enabled profile targets.")
 	}
-	if !subtitleTargetMatches(item.SubtitleTargets, language) {
-		return nil
+	if embedded && len(item.SubtitleTargets) == 0 {
+		return detailState(MediaFileDetailVisualStateMatching, "Matching", "Embedded subtitle is available.")
 	}
-	if mediaFileSubtitleMode(item.SubtitleMode) == MediaProfileSubtitleModeEmbedded {
-		return operationDetailState("Embed subtitle", "External subtitle can satisfy the target after embedding.")
-	}
-	format := strings.TrimPrefix(filepath.Ext(file.Path), ".")
-	if !subtitleTargetFormatMatches(item.SubtitleTargets, language, format) {
-		return subtitleFormatMismatchDetailState(item.SubtitleTargets, language, format)
-	}
-	return detailState(MediaFileDetailVisualStateMatching, "Matching", "External subtitle satisfies the subtitle target.")
-}
-
-func subtitleFormatMismatchDetailState(
-	targets []storage.MediaProfileSubtitleTarget,
-	language string,
-	format string,
-) *MediaFileDetailState {
-	if subtitleTargetTextConversionSupported(targets, language, format) {
-		return operationDetailState("Convert subtitle", "Subtitle format does not meet the profile target.")
-	}
-	return detailState(
-		MediaFileDetailVisualStatePartial,
-		"Partial",
-		"Subtitle format requires non-text conversion support.",
-	)
+	return nil
 }
 
 func videoRequirementStatus(item storage.MediaItem, path string, tracks []MediaFileTrack) MediaFileRequirementStatus {

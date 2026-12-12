@@ -18,7 +18,10 @@ func (s *Server) ListSubtitleProviderCatalog(w http.ResponseWriter, r *http.Requ
 	}
 	response := SubtitleProviderCatalogResponse{Providers: make([]SubtitleProviderCatalogEntry, 0, len(entries))}
 	for _, entry := range entries {
-		response.Providers = append(response.Providers, subtitleProviderCatalogEntry(entry))
+		entry.RuntimeStatus, entry.RuntimeMessage = s.subtitles.ProviderStatus(entry.Key)
+		if entry.RuntimeStatus == catalog.RuntimeSupported || s.cfg.IsDevelopment() {
+			response.Providers = append(response.Providers, subtitleProviderCatalogEntry(entry))
+		}
 	}
 	writeJSON(w, http.StatusOK, response)
 }
@@ -31,15 +34,15 @@ func (s *Server) TestDraftSubtitleProvider(w http.ResponseWriter, r *http.Reques
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	input, ok := subtitleProviderInput(w, body)
+	input, ok := s.subtitleProviderInput(w, body)
 	if !ok {
 		return
 	}
-	service := s.subtitles
-	if service == nil {
-		service = subtitles.NewService(nil)
-	}
-	result := service.Test(r.Context(), subtitleProviderConfigFromInput(input))
+	s.writeSubtitleProviderTest(w, r, subtitleProviderConfigFromInput(input))
+}
+
+func (s *Server) writeSubtitleProviderTest(w http.ResponseWriter, r *http.Request, config subtitles.Config) {
+	result := s.subtitles.Test(r.Context(), config)
 	writeJSON(w, http.StatusOK, IntegrationTestResponse{
 		Success:   result.Success,
 		Message:   result.Message,

@@ -61,7 +61,7 @@ func SearchManualSubtitles(
 		if !provider.Enabled {
 			continue
 		}
-		if err := subtitles.UnsupportedRuntimeError(provider.Type); err != nil {
+		if err := service.UnsupportedRuntimeError(provider.Type); err != nil {
 			logs = append(logs, fmt.Sprintf("Skipping %s: %s", provider.Name, err.Error()))
 			continue
 		}
@@ -97,7 +97,7 @@ func GrabManualSubtitle(
 	if !provider.Enabled {
 		return fmt.Errorf("subtitle provider %s is disabled", provider.Name)
 	}
-	if err := subtitles.UnsupportedRuntimeError(provider.Type); err != nil {
+	if err := service.UnsupportedRuntimeError(provider.Type); err != nil {
 		return fmt.Errorf("subtitle provider %s cannot run: %w", provider.Name, err)
 	}
 	request := providercore.BuildSearchRequest(item, strings.TrimSpace(input.LanguageID), path)
@@ -109,8 +109,7 @@ func GrabManualSubtitle(
 	if err != nil {
 		return err
 	}
-	targetFormat := firstNonEmpty(subtitleTargetFormat(item, request.LanguageID), candidate.Format, "subrip")
-	artifact, err := writeSubtitleFile(request, download.Content, targetFormat)
+	artifact, err := writeSubtitleFile(item, request, download.Content, candidate.Format)
 	if err != nil {
 		return err
 	}

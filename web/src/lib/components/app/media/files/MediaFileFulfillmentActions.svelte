@@ -66,7 +66,7 @@
 				action('Extract subtitle', 'subtitle_extraction', 'subtitle', track.languageId, 'output')
 			];
 		}
-		if (track.visualState === 'partial' || matchesOperation(track, 'convert')) {
+		if (matchesOperation(track, 'convert')) {
 			return [
 				action('Convert subtitle', 'subtitle_conversion', 'subtitle', track.languageId, 'wand')
 			];
