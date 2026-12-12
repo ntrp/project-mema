@@ -2752,6 +2752,96 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/system/backups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Get the current administrator’s most recent backup job */
+		get: operations['latestBackup'];
+		put?: never;
+		/** Start an encrypted application backup */
+		post: operations['createBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Check the status of an administrator backup */
+		get: operations['getBackupJob'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/{id}/download': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Download an encrypted backup within 15 minutes of completion */
+		get: operations['downloadBackup'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/preview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Authenticate and inspect an encrypted backup without restoring it */
+		post: operations['previewBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/system/backups/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Restore the same verified file into an empty installation */
+		post: operations['restoreBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/system/jobs': {
 		parameters: {
 			query?: never;
@@ -3087,6 +3177,53 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		/**
+		 * Format: password
+		 * @description At least 12 characters and at most 256 UTF-8 bytes.
+		 */
+		BackupPassphrase: string;
+		CreateBackupRequest: {
+			passphrase: components['schemas']['BackupPassphrase'];
+		};
+		BackupJob: {
+			/** Format: uuid */
+			id: string;
+			/** @enum {string} */
+			status: 'running' | 'ready' | 'failed';
+			message: string;
+			/** Format: date-time */
+			createdAt: string;
+		};
+		BackupJobResponse: {
+			job?: components['schemas']['BackupJob'];
+		};
+		BackupUpload: {
+			/**
+			 * Format: binary
+			 * @description Encrypted .mema backup up to 128 MiB.
+			 */
+			file: string;
+			passphrase: components['schemas']['BackupPassphrase'];
+		};
+		BackupRestoreRequest: components['schemas']['BackupUpload'] & {
+			/** @description SHA-256 digest returned by preview */
+			digest: string;
+			/** @enum {string} */
+			confirm: 'RESTORE';
+		};
+		BackupPreview: {
+			digest: string;
+			version: number;
+			/** Format: date-time */
+			createdAt: string;
+			users: number;
+			mediaItems: number;
+			libraryFolders: number;
+			providers: number;
+			profiles: number;
+			setupComplete: boolean;
+			canRestore: boolean;
+		};
 		SetupStatus: {
 			bootstrapRequired: boolean;
 			completed: boolean;
@@ -6005,6 +6142,15 @@ export interface components {
 		};
 		/** @description Unexpected server error */
 		InternalServerError: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['ErrorResponse'];
+			};
+		};
+		/** @description Backup exceeds the upload or expansion limit */
+		BackupTooLarge: {
 			headers: {
 				[name: string]: unknown;
 			};
@@ -10848,6 +10994,165 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			403: components['responses']['Forbidden'];
+		};
+	};
+	latestBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current job if still available */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJobResponse'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+		};
+	};
+	createBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CreateBackupRequest'];
+			};
+		};
+		responses: {
+			/** @description Backup queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJob'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	getBackupJob: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Backup job */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupJob'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+		};
+	};
+	downloadBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Encrypted application backup */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			409: components['responses']['Conflict'];
+		};
+	};
+	previewBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': components['schemas']['BackupUpload'];
+			};
+		};
+		responses: {
+			/** @description Verified backup summary */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BackupPreview'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+			413: components['responses']['BackupTooLarge'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	restoreBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': components['schemas']['BackupRestoreRequest'];
+			};
+		};
+		responses: {
+			/** @description Restored successfully. Log in again using a restored account. */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			409: components['responses']['Conflict'];
+			413: components['responses']['BackupTooLarge'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	listSystemJobs: {

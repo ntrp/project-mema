@@ -56,8 +56,10 @@ absolute path of a dedicated writable directory before starting. The default
 media path is `./.data/preview/media`. Use a fresh directory for evaluation.
 
 Stop with `docker compose -f compose.preview.yml down`. The named database
-volume and host files persist. Follow the [recovery runbook](docs/recovery.md)
-to protect both before an upgrade. **Database backups include credentials.**
+volume and host files persist. Admins can [download an encrypted backup](docs/website/src/content/docs/user-guide/using/backups.md)
+from **System → Backups** and restore it during first-run setup on a fresh instance.
+Copy media separately. The [recovery runbook](docs/recovery.md) also covers
+offline PostgreSQL backups and restore drills. **Database backups include credentials.**
 See the [subtitle conversion limits](docs/subtitle-conversion.md) and
 [provider support](docs/subtitle-providers.md) for preview limitations.
 
@@ -65,11 +67,12 @@ See the [subtitle conversion limits](docs/subtitle-conversion.md) and
 
 Run `make test-preview` with Python 3.9+ and Docker Compose supporting
 `!reset` and `up --wait`. The manual Quality workflow runs this check too.
-It builds the app, creates two disposable installations on private Docker
+It builds the app, creates disposable installations on private Docker
 networks, and uses a mock TMDB endpoint and a generated H.264 movie.
 It checks setup, the production provider list, import, range requests,
 FFmpeg decoding, restart persistence and recovery to fresh database and
-media volumes. No live provider account or existing library is used.
+media volumes. It also checks encrypted backup and restore, rejected uploads,
+account access and playback after recovery. No live provider account or existing library is used.
 The test cleans up its own containers, networks, volumes and image tag.
 
 Run `make test-recovery` for fast backup checks. With a local `postgres:17`

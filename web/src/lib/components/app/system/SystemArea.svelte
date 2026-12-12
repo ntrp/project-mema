@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackupSettings from '$lib/components/settings/system/backups/BackupSettings.svelte';
 	import SystemEventsSettings from '$lib/components/settings/system/events/SystemEventsSettings.svelte';
 	import IndexerSearchCacheSettings from '$lib/components/settings/system/cache/IndexerSearchCacheSettings.svelte';
 	import MetadataCacheSettings from '$lib/components/settings/system/cache/MetadataCacheSettings.svelte';
@@ -77,6 +78,9 @@
 		<div class="space-y-4">
 			<SystemStatusSettings />
 		</div>
+	{:else if activeSection === 'backups'}
+		<PageHeading eyebrow="System" title="Backups" titleId="system-title" />
+		<BackupSettings />
 	{:else if activeSection === 'dlna'}
 		<PageHeading eyebrow="System" title="DLNA" titleId="system-title" />
 		<div class="space-y-4">

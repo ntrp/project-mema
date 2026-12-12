@@ -19,6 +19,42 @@ const (
 	SessionCookieScopes sessionCookieContextKey = "sessionCookie.Scopes"
 )
 
+// Defines values for BackupJobStatus.
+const (
+	BackupFailed  BackupJobStatus = "failed"
+	BackupReady   BackupJobStatus = "ready"
+	BackupRunning BackupJobStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the BackupJobStatus enum.
+func (e BackupJobStatus) Valid() bool {
+	switch e {
+	case BackupFailed:
+		return true
+	case BackupReady:
+		return true
+	case BackupRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BackupRestoreRequestConfirm.
+const (
+	ConfirmBackupRestore BackupRestoreRequestConfirm = "RESTORE"
+)
+
+// Valid indicates whether the value is a known member of the BackupRestoreRequestConfirm enum.
+func (e BackupRestoreRequestConfirm) Valid() bool {
+	switch e {
+	case ConfirmBackupRestore:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CustomFormatSpecType.
 const (
 	CustomFormatSpecTypeAudioCodec   CustomFormatSpecType = "audioCodec"
@@ -2306,6 +2342,71 @@ func (e AutocompleteDiscoverSeriesFacetParamsFacet) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// BackupJob defines model for BackupJob.
+type BackupJob struct {
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        openapi_types.UUID `json:"id"`
+	Message   string             `json:"message"`
+	Status    BackupJobStatus    `json:"status"`
+}
+
+// BackupJobStatus defines model for BackupJob.Status.
+type BackupJobStatus string
+
+// BackupJobResponse defines model for BackupJobResponse.
+type BackupJobResponse struct {
+	Job *BackupJob `json:"job,omitempty"`
+}
+
+// BackupPassphrase At least 12 characters and at most 256 UTF-8 bytes.
+type BackupPassphrase = string
+
+// BackupPreview defines model for BackupPreview.
+type BackupPreview struct {
+	CanRestore     bool      `json:"canRestore"`
+	CreatedAt      time.Time `json:"createdAt"`
+	Digest         string    `json:"digest"`
+	LibraryFolders int       `json:"libraryFolders"`
+	MediaItems     int       `json:"mediaItems"`
+	Profiles       int       `json:"profiles"`
+	Providers      int       `json:"providers"`
+	SetupComplete  bool      `json:"setupComplete"`
+	Users          int       `json:"users"`
+	Version        int       `json:"version"`
+}
+
+// BackupRestoreRequest defines model for BackupRestoreRequest.
+type BackupRestoreRequest struct {
+	Confirm BackupRestoreRequestConfirm `json:"confirm"`
+
+	// Digest SHA-256 digest returned by preview
+	Digest string `json:"digest"`
+
+	// File Encrypted .mema backup up to 128 MiB.
+	File openapi_types.File `json:"file"`
+
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
+}
+
+// BackupRestoreRequestConfirm defines model for BackupRestoreRequest.Confirm.
+type BackupRestoreRequestConfirm string
+
+// BackupUpload defines model for BackupUpload.
+type BackupUpload struct {
+	// File Encrypted .mema backup up to 128 MiB.
+	File openapi_types.File `json:"file"`
+
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
+}
+
+// CreateBackupRequest defines model for CreateBackupRequest.
+type CreateBackupRequest struct {
+	// Passphrase At least 12 characters and at most 256 UTF-8 bytes.
+	Passphrase *BackupPassphrase `json:"passphrase,omitempty"`
 }
 
 // CustomFormat defines model for CustomFormat.
@@ -5447,6 +5548,9 @@ type RendererId = string
 // ResourceId defines model for ResourceId.
 type ResourceId = openapi_types.UUID
 
+// BackupTooLarge defines model for BackupTooLarge.
+type BackupTooLarge = ErrorResponse
+
 // BadGateway defines model for BadGateway.
 type BadGateway = ErrorResponse
 
@@ -5458,6 +5562,9 @@ type Conflict = ErrorResponse
 
 // Forbidden defines model for Forbidden.
 type Forbidden = ErrorResponse
+
+// InternalServerError defines model for InternalServerError.
+type InternalServerError = ErrorResponse
 
 // NotFound defines model for NotFound.
 type NotFound = ErrorResponse
@@ -5887,6 +5994,15 @@ type BootstrapSetupJSONRequestBody = LoginRequest
 
 // AdvanceSetupStepJSONRequestBody defines body for AdvanceSetupStep for application/json ContentType.
 type AdvanceSetupStepJSONRequestBody = SetupStepRequest
+
+// CreateBackupJSONRequestBody defines body for CreateBackup for application/json ContentType.
+type CreateBackupJSONRequestBody = CreateBackupRequest
+
+// PreviewBackupMultipartRequestBody defines body for PreviewBackup for multipart/form-data ContentType.
+type PreviewBackupMultipartRequestBody = BackupUpload
+
+// RestoreBackupMultipartRequestBody defines body for RestoreBackup for multipart/form-data ContentType.
+type RestoreBackupMultipartRequestBody = BackupRestoreRequest
 
 // UpdateSystemEventSettingsJSONRequestBody defines body for UpdateSystemEventSettings for application/json ContentType.
 type UpdateSystemEventSettingsJSONRequestBody = SystemEventSettingsRequest
@@ -6475,6 +6591,24 @@ type ServerInterface interface {
 	// Check the selected step or skip Indexer or Downloads (admin only)
 	// (POST /setup/step)
 	AdvanceSetupStep(w http.ResponseWriter, r *http.Request)
+	// Get the current administrator’s most recent backup job
+	// (GET /system/backups)
+	LatestBackup(w http.ResponseWriter, r *http.Request)
+	// Start an encrypted application backup
+	// (POST /system/backups)
+	CreateBackup(w http.ResponseWriter, r *http.Request)
+	// Authenticate and inspect an encrypted backup without restoring it
+	// (POST /system/backups/preview)
+	PreviewBackup(w http.ResponseWriter, r *http.Request)
+	// Restore the same verified file into an empty installation
+	// (POST /system/backups/restore)
+	RestoreBackup(w http.ResponseWriter, r *http.Request)
+	// Check the status of an administrator backup
+	// (GET /system/backups/{id})
+	GetBackupJob(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Download an encrypted backup within 15 minutes of completion
+	// (GET /system/backups/{id}/download)
+	DownloadBackup(w http.ResponseWriter, r *http.Request, id ResourceId)
 	// Get system event retention settings
 	// (GET /system/event-settings)
 	GetSystemEventSettings(w http.ResponseWriter, r *http.Request)
@@ -7690,6 +7824,42 @@ func (_ Unimplemented) ResetSetup(w http.ResponseWriter, r *http.Request) {
 // Check the selected step or skip Indexer or Downloads (admin only)
 // (POST /setup/step)
 func (_ Unimplemented) AdvanceSetupStep(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get the current administrator’s most recent backup job
+// (GET /system/backups)
+func (_ Unimplemented) LatestBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start an encrypted application backup
+// (POST /system/backups)
+func (_ Unimplemented) CreateBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Authenticate and inspect an encrypted backup without restoring it
+// (POST /system/backups/preview)
+func (_ Unimplemented) PreviewBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore the same verified file into an empty installation
+// (POST /system/backups/restore)
+func (_ Unimplemented) RestoreBackup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the status of an administrator backup
+// (GET /system/backups/{id})
+func (_ Unimplemented) GetBackupJob(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Download an encrypted backup within 15 minutes of completion
+// (GET /system/backups/{id}/download)
+func (_ Unimplemented) DownloadBackup(w http.ResponseWriter, r *http.Request, id ResourceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -13917,6 +14087,150 @@ func (siw *ServerInterfaceWrapper) AdvanceSetupStep(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// LatestBackup operation middleware
+func (siw *ServerInterfaceWrapper) LatestBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LatestBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateBackup operation middleware
+func (siw *ServerInterfaceWrapper) CreateBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewBackup operation middleware
+func (siw *ServerInterfaceWrapper) PreviewBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreBackup operation middleware
+func (siw *ServerInterfaceWrapper) RestoreBackup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreBackup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBackupJob operation middleware
+func (siw *ServerInterfaceWrapper) GetBackupJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBackupJob(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadBackup operation middleware
+func (siw *ServerInterfaceWrapper) DownloadBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadBackup(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSystemEventSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetSystemEventSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -15388,6 +15702,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/setup/step", wrapper.AdvanceSetupStep)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups", wrapper.LatestBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups", wrapper.CreateBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups/preview", wrapper.PreviewBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/system/backups/restore", wrapper.RestoreBackup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups/{id}", wrapper.GetBackupJob)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/system/backups/{id}/download", wrapper.DownloadBackup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/system/event-settings", wrapper.GetSystemEventSettings)

@@ -78,6 +78,8 @@ def installations(image):
 
 
 def main():
+    from backup import exercise_backup
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", help="reuse an existing local app image instead of building")
     args = parser.parse_args()
@@ -109,6 +111,9 @@ def main():
         require(any(p["name"] == "Preview metadata" and p["apiKeySet"] for p in providers),
                 "Lost provider configuration")
         print("Recovery preserved admin login, setup, credentials and playable media.", flush=True)
+
+        with installations(source.image) as backup_pair:
+            exercise_backup(*backup_pair)
 
 
 if __name__ == "__main__":

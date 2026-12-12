@@ -32,10 +32,15 @@ describe('app navigation helpers (SCN-MEDIA-003)', () => {
 	});
 
 	it('maps settings and system sections to routed pages', () => {
-		expect(settingsSectionHref('general')).toBe('/settings/general');
-		expect(settingsSectionHref('download-clients')).toBe('/settings/download-clients');
-		expect(settingsSectionHref('custom-formats')).toBe('/settings/custom-formats');
-		expect(settingsSectionHref('library')).toBe('/settings/library');
+		for (const { value, href } of settingsItems) {
+			expect(settingsSectionHref(value)).toBe(href);
+		}
+		expect(systemSectionHref('backups')).toBe('/system/backups');
+		expect(systemItems).toContainEqual({
+			value: 'backups',
+			label: 'Backups',
+			href: '/system/backups'
+		});
 		expect(systemSectionHref('status')).toBe('/system/status');
 		expect(systemSectionHref('dlna')).toBe('/system/dlna');
 		expect(systemSectionHref('events')).toBe('/system/events');

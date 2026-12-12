@@ -31,6 +31,7 @@ func allowedDuringSetup(method, pattern string) bool {
 	switch method + " " + pattern {
 	case "GET /health", "GET /setup", "POST /setup/bootstrap", "POST /setup/complete", "POST /setup/step", "POST /setup/reset",
 		"POST /auth/login", "POST /auth/logout", "GET /auth/session",
+		"POST /system/backups/preview", "POST /system/backups/restore",
 		"GET /system/status", "GET /settings/profiles", "GET /settings/tags",
 		"GET /settings/metadata-providers", "POST /settings/metadata-providers",
 		"PUT /settings/metadata-providers/{id}", "DELETE /settings/metadata-providers/{id}", "POST /settings/metadata-providers/{id}/test",

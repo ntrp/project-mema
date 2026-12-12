@@ -9,45 +9,10 @@
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 
-	type MenuIcon =
-		| 'discover'
-		| 'movies'
-		| 'series'
-		| 'activity'
-		| 'settings'
-		| 'computer'
-		| 'visibility_off';
-	type MenuHref =
-		| '/discover'
-		| `/discover/${string}`
-		| '/blacklist'
-		| '/requests'
-		| '/movies'
-		| '/series'
-		| '/wanted'
-		| '/activity'
-		| '/activity/history'
-		| '/activity/blocklist'
-		| '/settings/general'
-		| '/settings/library'
-		| '/settings/download-clients'
-		| '/settings/indexers'
-		| '/settings/quality'
-		| '/settings/profiles'
-		| '/settings/custom-formats'
-		| '/settings/metadata'
-		| '/settings/subtitles'
-		| '/settings/dlna'
-		| '/settings/languages'
-		| '/settings/tags'
-		| '/settings/users'
-		| '/system/status'
-		| '/system/dlna'
-		| '/system/indexing'
-		| '/system/metadata'
-		| '/system/jobs'
-		| '/system/logs'
-		| '/system/events';
+	import type { PrimaryItem } from './appNavigation';
+
+	type MenuIcon = PrimaryItem['icon'];
+	type MenuHref = PrimaryItem['href'];
 
 	interface SubmenuItem<TValue extends string> {
 		value: TValue;

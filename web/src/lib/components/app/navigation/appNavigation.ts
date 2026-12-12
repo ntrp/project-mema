@@ -1,4 +1,4 @@
-import type { HomeSection } from '$lib/settings/types';
+import type { HomeSection, SystemSection } from '$lib/settings/types';
 export { settingsSectionHref, systemSectionHref } from './appRouteHrefs';
 
 export type SettingsHref =
@@ -16,14 +16,7 @@ export type SettingsHref =
 	| '/settings/tags'
 	| '/settings/users';
 
-export type SystemHref =
-	| '/system/status'
-	| '/system/dlna'
-	| '/system/indexing'
-	| '/system/metadata'
-	| '/system/jobs'
-	| '/system/logs'
-	| '/system/events';
+export type SystemHref = `/system/${SystemSection}`;
 
 export type HomeHref =
 	| '/discover'
@@ -65,10 +58,11 @@ export const settingsItems = [
 	{ value: 'languages', label: 'Languages', href: '/settings/languages' },
 	{ value: 'tags', label: 'Tags', href: '/settings/tags' },
 	{ value: 'users', label: 'Users', href: '/settings/users' }
-] satisfies PrimaryItem['children'];
+] as const satisfies PrimaryItem['children'];
 
 export const systemItems = [
 	{ value: 'status', label: 'Status', href: '/system/status' },
+	{ value: 'backups', label: 'Backups', href: '/system/backups' },
 	{ value: 'dlna', label: 'DLNA', href: '/system/dlna' },
 	{ value: 'indexing', label: 'Indexing', href: '/system/indexing' },
 	{ value: 'metadata', label: 'Metadata', href: '/system/metadata' },
