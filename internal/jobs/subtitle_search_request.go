@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"media-manager/internal/storage"
+	"media-manager/internal/subtitleformats"
 	"media-manager/internal/subtitles"
 	"media-manager/internal/subtitles/providercore"
 )
@@ -45,7 +46,7 @@ func subtitleSearchRequest(
 	if language == "" {
 		language = firstMissingSubtitleLanguage(item, filePath)
 	}
-	if language == "" || filePath == "" || subtitleSearchLanguageSatisfied(item, language, filePath) {
+	if language == "" || filePath == "" || subtitleSearchTargetSatisfied(item, subtitleProfileTarget(item, language), filePath) {
 		return subtitles.SearchRequest{}, false
 	}
 	request := providercore.BuildSearchRequest(item, language, filePath)
@@ -75,36 +76,23 @@ func subtitleSearchTargetSatisfied(
 	target storage.MediaProfileSubtitleTarget,
 	filePath string,
 ) bool {
-	return subtitleSearchLanguageSatisfied(item, target.LanguageID, filePath)
-}
-
-func subtitleSearchLanguageSatisfied(item storage.MediaItem, languageID string, filePath string) bool {
-	switch subtitleMode(item.SubtitleMode) {
-	case "embedded", "mixed":
-		return embeddedSubtitleExists(item, storage.MediaProfileSubtitleTarget{LanguageID: languageID}) ||
-			externalSubtitleExists(item, languageID, filePath)
-	default:
-		return externalSubtitleExists(item, languageID, filePath)
+	if subtitleMode(item.SubtitleMode) != "external" && embeddedSubtitleExists(item, target, filePath) {
+		return true
 	}
-}
-
-func externalSubtitleExists(item storage.MediaItem, languageID string, filePath string) bool {
+	usable := func(source, path string) bool {
+		return subtitleformats.Resolve(subtitleformats.FileFormat(source, path), target.Formats).BlockedReason == ""
+	}
 	for _, subtitle := range item.ExternalSubtitles {
-		if languageMatchKey(subtitle.LanguageID) != languageMatchKey(languageID) {
-			continue
-		}
-		if sameMediaBase(subtitle.FilePath, filePath) {
+		if languageMatchKey(subtitle.LanguageID) == languageMatchKey(target.LanguageID) &&
+			sameMediaBase(subtitle.FilePath, filePath) && usable(subtitle.Format, subtitle.FilePath) {
 			return true
 		}
 	}
 	for _, sidecar := range item.Sidecars {
-		if sidecar.MediaFilePath != filePath ||
-			sidecar.SidecarType != storage.MediaSidecarSubtitle ||
-			sidecar.LanguageID == nil ||
-			languageMatchKey(*sidecar.LanguageID) != languageMatchKey(languageID) {
-			continue
+		if sidecar.MediaFilePath == filePath && sidecar.SidecarType == storage.MediaSidecarSubtitle &&
+			languageMatchKey(stringPtrValue(sidecar.LanguageID)) == languageMatchKey(target.LanguageID) && usable(stringPtrValue(sidecar.Format), sidecar.FilePath) {
+			return true
 		}
-		return true
 	}
 	return false
 }
@@ -130,6 +118,8 @@ func subtitleSidecarPath(filePath string, languageID string, format string) stri
 	format = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(format)), ".")
 	if format == "" || format == "subrip" {
 		format = "srt"
+	} else if format == "pgs" {
+		format = "sup"
 	}
 	return base + "." + languageMatchKey(languageID) + "." + format
 }

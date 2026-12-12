@@ -1,9 +1,27 @@
 ---
 title: First Run
-description: Start the local database, reset the development schema, and run the app.
+description: Run the self-hosted preview or set up a local development environment.
 ---
 
-## Prerequisites
+## Self-hosted preview
+
+From the Mema checkout, set `MEMA_DB_PASSWORD` in your environment to a
+private, randomly generated password. Save it for future starts. Run
+
+```sh
+docker compose -f compose.preview.yml up -d --build --wait
+```
+
+Open [the local app](http://127.0.0.1:18080/) and
+[claim the installation](#claim-a-fresh-installation). The preview serves the
+production UI, keeps PostgreSQL private and mounts `./.data/preview/media`
+at `/data`. Use `MEMA_MEDIA_DIR` to select another writable media directory.
+Follow `docs/recovery.md` in your checkout to back up the database and
+your media. Backups contain secrets and need encrypted storage.
+
+Skip the development instructions below when using the preview.
+
+## Development prerequisites
 
 - Go 1.26 or newer.
 - Node.js 24 or newer with pnpm through Corepack.

@@ -204,11 +204,10 @@ func (w *GrabReleaseWorker) markGrabFailed(ctx context.Context, activityID uuid.
 	return err
 }
 
-func NewClient(pool *pgxpool.Pool, settings *storage.SettingsStore, indexerService *indexers.Service, downloadClientService *downloadclients.Service, eventBroker *events.Broker) (*Client, error) {
+func NewClient(pool *pgxpool.Pool, settings *storage.SettingsStore, indexerService *indexers.Service, downloadClientService *downloadclients.Service, subtitleService *subtitles.Service, eventBroker *events.Broker) (*Client, error) {
 	workers := river.NewWorkers()
 	decisionEngine := decisions.NewEngine()
 	importService := imports.NewService(settings)
-	subtitleService := subtitles.NewService(nil)
 	var riverClient *river.Client[pgx.Tx]
 	if eventBroker == nil {
 		eventBroker = events.NewBroker()

@@ -65,10 +65,12 @@
     },
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "animekalesi.com"
+        "animekalesi.com",
+        "www.animekalesi.com"
       ],
       "allowedDownloadHosts": [
-        "animekalesi.com"
+        "animekalesi.com",
+        "www.animekalesi.com"
       ]
     },
     "fields": []
@@ -382,7 +384,8 @@
       ],
       "allowedDownloadHosts": [
         "gr.greek-subtitles.com",
-        "greeksubtitles.info"
+        "greeksubtitles.info",
+        "www.greeksubtitles.info"
       ]
     },
     "fields": []
@@ -938,10 +941,12 @@
     "dependencies": {},
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "prijevodi-online.org"
+        "prijevodi-online.org",
+        "www.prijevodi-online.org"
       ],
       "allowedDownloadHosts": [
-        "prijevodi-online.org"
+        "prijevodi-online.org",
+        "www.prijevodi-online.org"
       ]
     },
     "fields": []
@@ -984,10 +989,12 @@
     },
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "sous-titres.eu"
+        "sous-titres.eu",
+        "www.sous-titres.eu"
       ],
       "allowedDownloadHosts": [
-        "sous-titres.eu"
+        "sous-titres.eu",
+        "www.sous-titres.eu"
       ]
     },
     "fields": []
@@ -1005,10 +1012,12 @@
     "dependencies": {},
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "subclub.eu"
+        "subclub.eu",
+        "www.subclub.eu"
       ],
       "allowedDownloadHosts": [
-        "subclub.eu"
+        "subclub.eu",
+        "www.subclub.eu"
       ]
     },
     "fields": []
@@ -1087,8 +1096,8 @@
     "key": "subs4free",
     "displayName": "Subs4Free",
     "provenanceCommit": "e54edd769b7062280118a14aa0fef3808829714d",
-    "runtimeStatus": "supported",
-    "runtimeMessage": "Greek movie subtitle archive with community-contributed releases.",
+    "runtimeStatus": "catalog_only",
+    "runtimeMessage": "Subs4Free is unavailable because its upstream site is marked broken and its download flow is unreliable.",
     "mediaTypes": [
       "movie"
     ],
@@ -1364,10 +1373,12 @@
     "dependencies": {},
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "subsynchro.com"
+        "subsynchro.com",
+        "www.subsynchro.com"
       ],
       "allowedDownloadHosts": [
-        "subsynchro.com"
+        "subsynchro.com",
+        "www.subsynchro.com"
       ]
     },
     "fields": []
@@ -1407,10 +1418,12 @@
     },
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "subtitrari-noi.ro"
+        "subtitrari-noi.ro",
+        "www.subtitrari-noi.ro"
       ],
       "allowedDownloadHosts": [
-        "subtitrari-noi.ro"
+        "subtitrari-noi.ro",
+        "www.subtitrari-noi.ro"
       ]
     },
     "fields": []
@@ -1449,10 +1462,12 @@
     "dependencies": {},
     "outboundPolicy": {
       "allowedBaseHosts": [
-        "subtitulamos.tv"
+        "subtitulamos.tv",
+        "www.subtitulamos.tv"
       ],
       "allowedDownloadHosts": [
-        "subtitulamos.tv"
+        "subtitulamos.tv",
+        "www.subtitulamos.tv"
       ]
     },
     "fields": []
@@ -1731,8 +1746,8 @@
     "key": "whisperai",
     "displayName": "Whisper",
     "provenanceCommit": "e54edd769b7062280118a14aa0fef3808829714d",
-    "runtimeStatus": "supported",
-    "runtimeMessage": "Local AI speech-to-text transcription for generating subtitles from media.",
+    "runtimeStatus": "catalog_only",
+    "runtimeMessage": "Whisper transcription is unavailable because Mema cannot run the required audio extraction for this provider.",
     "mediaTypes": [
       "movie",
       "serie",

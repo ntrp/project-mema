@@ -8,7 +8,6 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"media-manager/internal/storage"
-	"media-manager/internal/subtitles"
 )
 
 func (s *Server) ListSubtitleProviders(w http.ResponseWriter, r *http.Request) {
@@ -22,7 +21,10 @@ func (s *Server) ListSubtitleProviders(w http.ResponseWriter, r *http.Request) {
 	}
 	response := SubtitleProviderListResponse{Providers: make([]SubtitleProvider, 0, len(providers))}
 	for _, provider := range providers {
-		response.Providers = append(response.Providers, subtitleProviderResponse(provider))
+		mapped := s.subtitleProviderResponse(provider)
+		if mapped.RuntimeStatus == Supported || s.cfg.IsDevelopment() {
+			response.Providers = append(response.Providers, mapped)
+		}
 	}
 	writeJSON(w, http.StatusOK, response)
 }
@@ -35,7 +37,7 @@ func (s *Server) CreateSubtitleProvider(w http.ResponseWriter, r *http.Request) 
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	input, ok := subtitleProviderInput(w, body)
+	input, ok := s.subtitleProviderInput(w, body)
 	if !ok {
 		return
 	}
@@ -44,7 +46,7 @@ func (s *Server) CreateSubtitleProvider(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusInternalServerError, "settings_create_failed", "Could not create subtitle provider")
 		return
 	}
-	writeJSON(w, http.StatusCreated, subtitleProviderResponse(provider))
+	writeJSON(w, http.StatusCreated, s.subtitleProviderResponse(provider))
 }
 
 func (s *Server) UpdateSubtitleProvider(w http.ResponseWriter, r *http.Request, id ResourceId) {
@@ -55,7 +57,7 @@ func (s *Server) UpdateSubtitleProvider(w http.ResponseWriter, r *http.Request, 
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	input, ok := subtitleProviderInput(w, body)
+	input, ok := s.subtitleProviderInput(w, body)
 	if !ok {
 		return
 	}
@@ -64,13 +66,17 @@ func (s *Server) UpdateSubtitleProvider(w http.ResponseWriter, r *http.Request, 
 		writeSettingsError(w, err, "Could not update subtitle provider")
 		return
 	}
+	if subtitleProviderCatalogKey(current.Type) != subtitleProviderCatalogKey(input.Type) {
+		writeError(w, http.StatusBadRequest, "invalid_type", "Create a new configuration to change providers")
+		return
+	}
 	input = preserveSubtitleProviderSecrets(input, body, current)
 	provider, err := s.settings.UpdateSubtitleProvider(r.Context(), uuid.UUID(id), input)
 	if err != nil {
 		writeSettingsError(w, err, "Could not update subtitle provider")
 		return
 	}
-	writeJSON(w, http.StatusOK, subtitleProviderResponse(provider))
+	writeJSON(w, http.StatusOK, s.subtitleProviderResponse(provider))
 }
 
 func preserveSubtitleProviderSecrets(
@@ -125,21 +131,10 @@ func (s *Server) TestSubtitleProvider(w http.ResponseWriter, r *http.Request, id
 		writeSettingsError(w, err, "Could not find subtitle provider")
 		return
 	}
-	service := s.subtitles
-	if service == nil {
-		service = subtitles.NewService(nil)
-	}
-	result := service.Test(r.Context(), subtitleProviderConfig(provider))
-	writeJSON(w, http.StatusOK, IntegrationTestResponse{
-		Success:   result.Success,
-		Message:   result.Message,
-		CheckedAt: s.now(),
-		LatencyMs: int32(result.Latency.Milliseconds()),
-		Details:   result.Details,
-	})
+	s.writeSubtitleProviderTest(w, r, subtitleProviderConfig(provider))
 }
 
-func subtitleProviderInput(w http.ResponseWriter, request SubtitleProviderRequest) (storage.SubtitleProviderInput, bool) {
+func (s *Server) subtitleProviderInput(w http.ResponseWriter, request SubtitleProviderRequest) (storage.SubtitleProviderInput, bool) {
 	name := strings.TrimSpace(request.Name)
 	baseURL := optionalTrimmedString(request.BaseUrl)
 	if name == "" {
@@ -150,11 +145,9 @@ func subtitleProviderInput(w http.ResponseWriter, request SubtitleProviderReques
 		writeError(w, http.StatusBadRequest, "invalid_type", "Subtitle provider type is not supported")
 		return storage.SubtitleProviderInput{}, false
 	}
-	if request.Enabled {
-		if err := subtitles.UnsupportedRuntimeError(string(request.Type)); err != nil {
-			writeError(w, http.StatusBadRequest, "unsupported_subtitle_provider", "Subtitle provider runtime is not supported")
-			return storage.SubtitleProviderInput{}, false
-		}
+	if err := s.subtitles.UnsupportedRuntimeError(string(request.Type)); err != nil {
+		writeError(w, http.StatusBadRequest, "unsupported_subtitle_provider", err.Error())
+		return storage.SubtitleProviderInput{}, false
 	}
 	if request.Priority < 0 || request.Priority > 1000 {
 		writeError(w, http.StatusBadRequest, "invalid_priority", "Priority must be between 0 and 1000")
@@ -192,8 +185,15 @@ func subtitleProviderInput(w http.ResponseWriter, request SubtitleProviderReques
 	return input, true
 }
 
-func subtitleProviderResponse(provider storage.SubtitleProvider) SubtitleProvider {
-	runtimeStatus, runtimeMessage := subtitleProviderRuntime(provider.Type)
+func (s *Server) subtitleProviderResponse(provider storage.SubtitleProvider) SubtitleProvider {
+	status, runtimeMessage := s.subtitles.ProviderStatus(provider.Type)
+	runtimeStatus := SubtitleProviderRuntimeStatus(status)
+	if runtimeStatus != Supported {
+		provider.Enabled = false
+		provider.BaseURL = ""
+		provider.Username = nil
+		provider.Settings = nil
+	}
 	return SubtitleProvider{
 		Id:              openapi_types.UUID(provider.ID),
 		Name:            provider.Name,

@@ -21,10 +21,12 @@ func init() { Register(bsplayerKey, bsplayerAdapter{}) }
 type bsplayerAdapter struct{}
 
 func (bsplayerAdapter) Test(ctx context.Context, service providercore.Service, config providercore.Config) error {
-	_, err := bsplayerSearch(ctx, service, config, providercore.SearchRequest{})
-	if err != nil && strings.Contains(err.Error(), "hash/size") {
-		return nil
-	}
+	_, err := bsplayerSearch(ctx, service, config, providercore.SearchRequest{
+		LanguageID: "en",
+		MediaContext: providercore.MediaContext{File: providercore.FileContext{
+			SizeBytes: 131072, Hashes: map[string]string{"opensubtitles": "0000000000000000"},
+		}},
+	})
 	return err
 }
 
@@ -67,6 +69,12 @@ func (bsplayerAdapter) Download(ctx context.Context, service providercore.Servic
 
 func bsplayerSearch(ctx context.Context, service providercore.Service, config providercore.Config, sr providercore.SearchRequest) ([]providercore.Candidate, error) {
 	hash := firstHash(sr.MediaContext.File.Hashes, "bsplayer", "moviehash", "opensubtitles")
+	if hash == "" && sr.MediaContext.File.Path != "" {
+		hashes, err := providercore.ComputeFileHashes(sr.MediaContext.File.Path, "opensubtitles")
+		if err == nil {
+			hash = hashes["opensubtitles"]
+		}
+	}
 	if hash == "" || sr.MediaContext.File.SizeBytes <= 0 {
 		return nil, fmt.Errorf("%w: bsplayer search requires file hash/size", providercore.ErrProviderPrerequisiteMissing)
 	}

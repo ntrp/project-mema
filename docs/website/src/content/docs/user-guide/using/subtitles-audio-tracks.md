@@ -36,23 +36,32 @@ When subtitles are missing, use subtitle search from the media page. If a
 subtitle provider is configured, the app can search candidates and attach the
 selected subtitle to the media item.
 
-The subtitle rows render backend states. An embedded subtitle can show as
-pending extraction for External mode, while an external sidecar can show as
-pending embedding for Embedded mode. A subtitle in the right language but the
-wrong format shows as pending conversion instead of as a missing subtitle. Extra
-subtitle rows outside the target languages are marked unwanted.
+In External mode, an embedded subtitle can need extraction. In Embedded mode,
+a separate subtitle file can need embedding. Mema offers **Convert subtitle**
+for supported text formats, including SubRip, WebVTT, ASS, and SSA.
+
+PGS tracks and SUP files contain images. If a profile requires text, the row
+shows **Manual review** because Mema cannot read the images with OCR. Search
+for a text subtitle in the same language or add a matching sidecar file and
+rescan. If your player supports PGS, you can also allow it in the profile.
+Existing PGS tracks count toward compatible targets. Mema cannot generate
+PGS from text, and the browser preview skips bitmap subtitles.
 
 ## Subtitle Providers
 
-Open Settings, then Subtitles. The catalog picker lists the Bazarr-compatible
-provider set, and every entry has native runtime support. Configure the fields
-shown for a provider, then enable, save, and test it. Warnings identify providers
-that need private-site membership, CAPTCHA-authenticated browser cookies,
-archives, media identifiers, or a local service.
+Open **Settings → Subtitles → Add subtitle provider**. The **Supported**
+badge means Mema can test a configuration, search and download subtitles.
+Check requirements such as account membership, session cookies or media
+identifiers. The provider may still be offline or have a rate limit.
 
-OpenSubtitles.com is a straightforward online option: add the required
-credentials, enable it, save, and test. The mock provider is useful only for
-predictable local testing and is not a replacement for a real subtitle source.
+Use **Test configuration** before saving. If a test fails, check the endpoint,
+credentials and account quota. Enter keys and cookies in their dedicated fields.
+Keep credentials out of names and URLs.
+
+In development, **Catalog only** entries explain why they are unavailable.
+Whisper needs an audio extraction integration and Subs4Free has an unreliable
+upstream download flow. Neither can be configured or enabled. The **Mock**
+provider supplies predictable local test results in development only.
 
 ## Track Actions
 

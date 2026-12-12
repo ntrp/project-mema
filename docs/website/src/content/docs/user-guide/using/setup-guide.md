@@ -3,12 +3,12 @@ title: Setup Guide
 description: Configure the app in the order that avoids most first-run problems.
 ---
 
-The easiest setup path is to configure the services that identify media first,
-then the services that find and download releases, and only then the profiles
-that decide what a finished file should contain.
+On a new installation, [create the first administrator](/user-guide/getting-started/first-run/#claim-a-fresh-installation)
+and complete the wizard. You need accessible movie and series folders and
+a successful TMDB test. You can skip Indexer and Downloads.
 
-You can change any of these settings later. The order below simply gives the app
-enough information to make good choices while you add your first media.
+After setup, use Settings to adjust providers, add download services and
+choose profiles for your library.
 
 ## Start With Metadata
 
@@ -149,18 +149,16 @@ Settings > DLNA show current long-running work.
 
 ## Add Subtitle Providers
 
-Open Settings, then Subtitles. The picker shows the full Bazarr-compatible
-provider catalog. Every catalog entry has a native runtime and can be configured,
-enabled, and tested. Provider warnings describe requirements such as API keys,
-private-site membership, browser cookies for CAPTCHA-protected sites, local
-Whisper services, or media identifiers.
+After setup, open **Settings → Subtitles → Add subtitle provider**. Choose a
+**Supported** provider for your languages and media. For OpenSubtitles.com,
+enter the API key, test the configuration and save. Other providers may
+require membership, current session cookies, or specific media identifiers.
 
-Configure OpenSubtitles.com for a straightforward online subtitle source, or
-choose the providers serving your languages and media. The mock provider is
-useful only when you want predictable test data.
+The regular picker shows providers that Mema can use. In development, the
+picker also explains unavailable entries and offers a local mock provider for
+repeatable tests. You can finish first-run setup without a subtitle provider.
 
-Subtitle providers work together with profile subtitle targets. The provider
-finds candidates; the profile decides which languages and formats are wanted.
+Provider searches follow the languages and formats in your profile targets.
 
 ## Try A Small Workflow
 

@@ -1,6 +1,8 @@
 package jobs
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -8,21 +10,35 @@ import (
 	"media-manager/internal/subtitleformats"
 )
 
-func subtitleTargetFormat(item storage.MediaItem, languageID string) string {
+func subtitleProfileTarget(item storage.MediaItem, languageID string) storage.MediaProfileSubtitleTarget {
 	for _, target := range item.SubtitleTargets {
-		if languageMatchKey(target.LanguageID) != languageMatchKey(languageID) {
-			continue
-		}
-		for _, format := range target.Formats {
-			if normalized := subtitleformats.Normalize(format); normalized != "" {
-				return normalized
-			}
+		if languageMatchKey(target.LanguageID) == languageMatchKey(languageID) {
+			return target
 		}
 	}
-	return ""
+	return storage.MediaProfileSubtitleTarget{LanguageID: languageID}
+}
+
+func subtitleOutputFormat(item storage.MediaItem, languageID, source string) (string, error) {
+	plan := subtitleformats.Resolve(source, subtitleProfileTarget(item, languageID).Formats)
+	if plan.BlockedReason != "" {
+		return "", errors.New(plan.BlockedReason)
+	}
+	if subtitleformats.Normalize(plan.Format) == "" {
+		return "", fmt.Errorf("subtitle format %q is unsupported", plan.Format)
+	}
+	return plan.Format, nil
+}
+
+func subtitleFileOutputFormat(item storage.MediaItem, subtitle storage.MediaItemSubtitle) (string, error) {
+	return subtitleOutputFormat(item, subtitle.LanguageID, subtitleformats.FileFormat(subtitle.Format, subtitle.FilePath))
 }
 
 func convertSubtitleContent(content []byte, targetFormat string) ([]byte, string, error) {
+	// SUP packets begin with PG and two binary timestamps. Reject mislabelled downloads too.
+	if len(content) >= 13 && content[0] == 'P' && content[1] == 'G' && bytes.IndexByte(content[2:10], 0) >= 0 {
+		return nil, "", errors.New(subtitleformats.BitmapReview)
+	}
 	format := subtitleformats.Normalize(targetFormat)
 	switch format {
 	case "subrip":

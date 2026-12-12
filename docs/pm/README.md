@@ -1,6 +1,6 @@
 # Product Management Status
 
-Last audited: **2026-07-24**
+Preview scope reviewed on **2026-12-12**
 
 This folder is the product-level inventory for Mema. It reconciles the local documentation, the implemented backend and frontend surfaces, and the GitHub issue tracker.
 
@@ -28,9 +28,9 @@ This folder is the product-level inventory for Mema. It reconciles the local doc
 
 - The product has an end-to-end movie, series, anime-aware, subtitle, acquisition, profile-fulfillment, and DLNA foundation.
 - The target-satisfaction epic ([#122](https://github.com/ntrp/project-mema/issues/122)) and DLNA epic ([#88](https://github.com/ntrp/project-mema/issues/88)) are closed with implementation evidence.
-- **13 GitHub issues remain open** after the five delivered Ready issues close.
-- This post-delivery snapshot includes AniList ([#70](https://github.com/ntrp/project-mema/issues/70)), AniDB ([#71](https://github.com/ntrp/project-mema/issues/71)), DLNA device-deny enforcement ([#138](https://github.com/ntrp/project-mema/issues/138)), the DLNA control point ([#139](https://github.com/ntrp/project-mema/issues/139)), and DLNA architecture reconciliation ([#143](https://github.com/ntrp/project-mema/issues/143)).
-- The most important release-readiness gaps are first-start onboarding, backup/restore, CI enforcement, and decisions about advanced operational integrations.
+- The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1) covers setup, readiness, CI checks, a restore drill and explicit subtitle limits. See the [release rehearsal](../../README.md#rehearse-a-release).
+- The [board](https://github.com/users/ntrp/projects/2) had 11 backlog items and none in progress at review. Three open issues were in the milestone. The remaining items include the operations epic, integration decisions, three anime workflows, the guided tour, renderer exploration and the dependency dashboard.
+- The preview includes command-line recovery. The backup UI and advanced integrations remain outside the preview.
 - The remaining anime gaps are editable aliases, provider-conflict review, and manual numbering overrides.
 
 ## Primary evidence

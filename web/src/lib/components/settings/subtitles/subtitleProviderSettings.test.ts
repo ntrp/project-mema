@@ -65,6 +65,56 @@ describe('subtitle provider settings (SCN-SETTINGS-024)', () => {
 		expect(body).toContain('local http endpoint');
 	});
 
+	it('keeps catalog-only and unsupported providers read-only and explains why', () => {
+		const entry = { ...whisperEntry, runtimeStatus: 'catalog_only' as const };
+		const { body } = render(SubtitleProviderCatalogPicker, {
+			props: {
+				catalog: [openSubtitlesEntry, entry, { ...whisperEntry, key: 'unavailable' }],
+				onSelect: vi.fn()
+			}
+		});
+		expect(body).toContain('Catalog only');
+		expect(body).toContain(entry.runtimeMessage);
+		expect(body.match(/Configure/g)).toHaveLength(1);
+		expect(body.match(/Unavailable/g)).toHaveLength(2);
+	});
+
+	it('shows a disabled legacy row without offering runtime actions', () => {
+		const { body } = renderWithTooltip(SubtitleProviderSettings, {
+			providers: [
+				subtitleProvider({
+					name: 'Old Whisper',
+					type: 'whisperai',
+					catalogKey: 'whisperai',
+					runtimeStatus: 'catalog_only',
+					runtimeMessage: whisperEntry.runtimeMessage,
+					enabled: true
+				})
+			],
+			onSave: vi.fn(),
+			onDelete: vi.fn(),
+			onTest: vi.fn(),
+			onTestConfig: vi.fn(),
+			testResults: {}
+		});
+		expect(body).toContain(whisperEntry.runtimeMessage);
+		expect(body).toContain('Disabled');
+		expect(body).toContain('Unavailable');
+		expect(body).not.toContain('Edit');
+		expect(body).not.toContain('scenario-user');
+	});
+
+	it('does not solicit credentials for unavailable providers', () => {
+		const entry = { ...openSubtitlesEntry, runtimeStatus: 'catalog_only' as const };
+		const form = emptySubtitleProviderForm('opensubtitlescom', entry);
+		const { body } = render(SubtitleProviderForm, {
+			props: { form, entry, onSave: vi.fn(), onCancel: vi.fn(), onTest: vi.fn() }
+		});
+		expect(body).not.toContain('type="password"');
+		expect(body).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+		expect(body).toContain('downloads are unavailable');
+	});
+
 	it('does not render saved subtitle provider secret values in dynamic fields', () => {
 		const form = emptySubtitleProviderForm('opensubtitlescom', openSubtitlesEntry);
 		form.apiKeySet = true;
@@ -87,15 +137,11 @@ describe('subtitle provider settings (SCN-SETTINGS-024)', () => {
 	});
 
 	it('preserves mock subtitle provider rows in the form', () => {
-		const form = emptySubtitleProviderForm('mock', {
-			...openSubtitlesEntry,
-			key: 'mock',
-			displayName: 'Mock',
-			fields: []
-		});
+		const entry = { ...openSubtitlesEntry, key: 'mock', displayName: 'Mock', fields: [] };
+		const form = emptySubtitleProviderForm('mock', entry);
 		form.mockSubtitles = [{ title: 'Scenario Movie', languageId: 'english', format: 'vtt' }];
 		const { body } = render(SubtitleProviderForm, {
-			props: { form, onSave: vi.fn(), onCancel: vi.fn(), onTest: vi.fn() }
+			props: { form, entry, onSave: vi.fn(), onCancel: vi.fn(), onTest: vi.fn() }
 		});
 
 		expect(body).toContain('value="Scenario Movie"');

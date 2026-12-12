@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"media-manager/internal/storage"
-	"media-manager/internal/subtitleformats"
 )
 
 func unwantedLanguage(enabled bool, expected []string, language string) bool {
@@ -44,41 +43,6 @@ func unwantedAudioTracks(item storage.MediaItem, tracks []MediaFileTrack) []stri
 		}
 	}
 	return values
-}
-
-func subtitleTargetMatches(targets []storage.MediaProfileSubtitleTarget, language string) bool {
-	for _, target := range targets {
-		if languageMatchKey(target.LanguageID) == languageMatchKey(language) {
-			return true
-		}
-	}
-	return false
-}
-
-func subtitleTargetFormatMatches(targets []storage.MediaProfileSubtitleTarget, language string, format string) bool {
-	for _, target := range targets {
-		if languageMatchKey(target.LanguageID) != languageMatchKey(language) {
-			continue
-		}
-		return subtitleformats.AnyMatch(target.Formats, format)
-	}
-	return len(targets) == 0
-}
-
-func subtitleTargetTextConversionSupported(
-	targets []storage.MediaProfileSubtitleTarget,
-	language string,
-	format string,
-) bool {
-	if !subtitleformats.Text(format) {
-		return false
-	}
-	for _, target := range targets {
-		if languageMatchKey(target.LanguageID) == languageMatchKey(language) {
-			return subtitleformats.HasTextTarget(target.Formats)
-		}
-	}
-	return false
 }
 
 func hasPendingSubtitleCandidate(tracks []MediaFileTrack, otherFiles []MediaFileOtherFile) bool {

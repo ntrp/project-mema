@@ -73,10 +73,15 @@ func evaluateSubtitleTarget(
 		if len(failures) == 0 {
 			candidates[index].VisualState = targets.VisualMatching
 			result.Target.State = targets.StateSatisfied
+			result.Target.RequiredOperation = nil
+			result.FailedRequirements = nil
 			result.Target.Reasons = []string{"Subtitle target is satisfied by persisted subtitle facts."}
 			return result, candidates
 		}
 		candidates[index].VisualState = targets.VisualPartial
+		if result.Target.RequiredOperation != nil {
+			continue
+		}
 		if operation != nil {
 			candidates[index].VisualState = targets.VisualPendingOperation
 			candidates[index].Operation = operation
@@ -84,7 +89,7 @@ func evaluateSubtitleTarget(
 			result.Target.RequiredOperation = operation
 			result.Target.Reasons = []string{operation.Reason}
 			result.FailedRequirements = failures
-			return result, candidates
+			continue
 		}
 		if len(result.FailedRequirements) == 0 || len(failures) < len(result.FailedRequirements) {
 			result.FailedRequirements = failures
@@ -92,6 +97,9 @@ func evaluateSubtitleTarget(
 		if blocked {
 			result.Target.State = targets.StateBlocked
 		}
+	}
+	if result.Target.RequiredOperation != nil {
+		return result, candidates
 	}
 	if result.Target.State != targets.StateBlocked {
 		result.Target.State = targets.StatePartial
@@ -120,23 +128,33 @@ func subtitleCandidates(
 				TargetIDs:   []string{targetID},
 				LanguageID:  languageID,
 			},
-			Format: stringPtrValue(track.Format),
+			Format: subtitleformats.TrackFormat(track.Format, track.Codec),
 		})
 	}
-	for _, subtitle := range item.ExternalSubtitles {
-		if !subtitle.Selected || !LanguageMatches(subtitle.LanguageID, languageID) {
-			continue
-		}
+	addExternal := func(id, format, path string) {
 		candidates = append(candidates, subtitleCandidateFact{
 			Candidate: targets.Candidate{
-				ID:          subtitle.ID.String(),
+				ID:          id,
 				Type:        targets.CandidateExternalSubtitle,
 				VisualState: targets.VisualPartial,
 				TargetIDs:   []string{targetID},
 				LanguageID:  languageID,
 			},
-			Format: subtitle.Format,
+			Format: subtitleformats.FileFormat(format, path),
 		})
+	}
+	known := map[string]bool{}
+	for _, subtitle := range item.ExternalSubtitles {
+		known[subtitle.FilePath] = true
+		if subtitle.Selected && LanguageMatches(subtitle.LanguageID, languageID) {
+			addExternal(subtitle.ID.String(), subtitle.Format, subtitle.FilePath)
+		}
+	}
+	for _, sidecar := range item.Sidecars {
+		if sidecar.MediaFilePath == fact.FilePath && sidecar.SidecarType == storage.MediaSidecarSubtitle &&
+			!known[sidecar.FilePath] && LanguageMatches(stringPtrValue(sidecar.LanguageID), languageID) {
+			addExternal(sidecar.ID.String(), stringPtrValue(sidecar.Format), sidecar.FilePath)
+		}
 	}
 	return candidates
 }
@@ -146,6 +164,10 @@ func subtitleCandidateFailures(
 	target storage.MediaProfileSubtitleTarget,
 	candidate subtitleCandidateFact,
 ) ([]string, *targets.Operation, bool) {
+	plan := subtitleformats.Resolve(candidate.Format, target.Formats)
+	if plan.BlockedReason != "" {
+		return []string{plan.BlockedReason}, nil, true
+	}
 	mode := profile.SubtitleMode
 	if mode == "" {
 		mode = "mixed"
@@ -166,18 +188,12 @@ func subtitleCandidateFailures(
 			Reason:    "Extract embedded subtitle for external subtitle mode.",
 		}, false
 	}
-	if len(target.Formats) > 0 && !subtitleformats.AnyMatch(target.Formats, candidate.Format) {
-		if !subtitleformats.Text(candidate.Format) {
-			return []string{"subtitle format requires non-text conversion support"}, nil, true
-		}
-		if !subtitleformats.HasTextTarget(target.Formats) {
-			return []string{"subtitle target format requires non-text conversion support"}, nil, true
-		}
+	if plan.Convert {
 		return []string{"subtitle format does not meet the profile target"}, &targets.Operation{
 			Type:      targets.OperationSubtitleConversion,
 			Manual:    true,
 			Automatic: true,
-			Reason:    fmt.Sprintf("Convert subtitle to one of %v.", target.Formats),
+			Reason:    fmt.Sprintf("Convert subtitle to %s.", plan.Format),
 		}, false
 	}
 	return nil, nil, false

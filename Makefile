@@ -8,7 +8,15 @@ APP_SOURCE_URL ?= Not configured
 
 .PHONY: api-generate api-generate-go api-generate-web build check coverage coverage-backend coverage-web db-clean db-wipe db-reset db-seed-local dev dev-api dev-api-watch dev-watch dev-web docker-build docs-build docs-dev docs-install docs-preview format river-migrate sqlc-generate test test-api test-deps test-e2e verify-generated verify-sqlc-generated web-install
 
-.PHONY: check-web check-coverage-tool web-install-frozen
+.PHONY: check-web check-coverage-tool web-install-frozen test-preview test-recovery verify-subtitle-catalog subtitle-catalog
+
+SUBTITLE_CATALOG_FILES := scripts/generate-subtitle-provider-catalog.go $(wildcard scripts/subtitle_provider_catalog_definitions*.go)
+
+subtitle-catalog:
+	GOCACHE=$(GOCACHE) go run $(filter-out %_test.go,$(SUBTITLE_CATALOG_FILES))
+
+verify-subtitle-catalog:
+	GOCACHE=$(GOCACHE) go test $(SUBTITLE_CATALOG_FILES)
 
 api-generate: api-generate-go api-generate-web
 
@@ -39,7 +47,7 @@ docker-build:
 		--build-arg APP_SOURCE_URL="$(APP_SOURCE_URL)" \
 		-t "$(IMAGE)" .
 
-check: verify-generated verify-sqlc-generated
+check: verify-generated verify-sqlc-generated verify-subtitle-catalog test-recovery
 	GOCACHE=$(GOCACHE) go test ./...
 	$(MAKE) check-web
 
@@ -124,6 +132,12 @@ test-deps:
 
 test-e2e:
 	cd web && pnpm run e2e
+
+test-recovery:
+	python3 -B -m unittest discover -s scripts/recovery
+
+test-preview:
+	python3 -B scripts/preview/smoke.py
 
 web-install:
 	cd web && pnpm install

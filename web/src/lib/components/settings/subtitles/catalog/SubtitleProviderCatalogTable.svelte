@@ -57,7 +57,11 @@
 						</div>
 					</td>
 					<td class="px-3 py-2">
-						<Button type="button" size="sm" onclick={() => onSelect(entry)}>Configure</Button>
+						{#if entry.runtimeStatus === 'supported'}
+							<Button type="button" size="sm" onclick={() => onSelect(entry)}>Configure</Button>
+						{:else}
+							<span class="text-xs text-muted-foreground">Unavailable</span>
+						{/if}
 					</td>
 				</tr>
 			{:else}

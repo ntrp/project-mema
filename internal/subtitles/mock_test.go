@@ -7,7 +7,7 @@ import (
 )
 
 func TestMockSubtitleProviderMatchesTitleAndLanguage(t *testing.T) {
-	service := NewService(nil)
+	service := NewServiceForEnvironment(nil, true)
 	candidates, err := service.Search(context.Background(), Config{
 		Name: "Mock Subtitles",
 		Type: "mock",
@@ -26,7 +26,7 @@ func TestMockSubtitleProviderMatchesTitleAndLanguage(t *testing.T) {
 }
 
 func TestMockSubtitleProviderDownloadRepeatsMockCue(t *testing.T) {
-	service := NewService(nil)
+	service := NewServiceForEnvironment(nil, true)
 	download, err := service.Download(context.Background(), Config{Type: "mock"}, Candidate{Format: "srt"})
 	if err != nil {
 		t.Fatal(err)

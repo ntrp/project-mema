@@ -25,7 +25,7 @@ func bestSubtitleCandidate(
 		if !provider.Enabled {
 			continue
 		}
-		if err := subtitles.UnsupportedRuntimeError(provider.Type); err != nil {
+		if err := service.UnsupportedRuntimeError(provider.Type); err != nil {
 			failures = append(failures, provider.Name+": skipped: "+err.Error())
 			continue
 		}

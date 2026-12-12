@@ -14,6 +14,6 @@ export function normalizeSubtitleFormat(value: string) {
 	const clean = value.trim().toLowerCase().replace(/^\./, '');
 	if (clean === 'srt' || clean === 'subrip') return 'subrip';
 	if (clean === 'webvtt') return 'vtt';
-	if (clean === 'sup') return 'pgs';
+	if (clean === 'sup' || clean === 'hdmv_pgs_subtitle') return 'pgs';
 	return clean;
 }

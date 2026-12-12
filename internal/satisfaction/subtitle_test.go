@@ -1,6 +1,7 @@
 package satisfaction
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -90,7 +91,7 @@ func TestSubtitleFormatMismatchBlocksNonTextConversion(t *testing.T) {
 	if result.Target.State != targets.StateBlocked || result.Target.RequiredOperation != nil {
 		t.Fatalf("result = %#v", result)
 	}
-	if result.Target.Reasons[0] != "subtitle format requires non-text conversion support" {
+	if !strings.Contains(result.Target.Reasons[0], "OCR") {
 		t.Fatalf("reasons = %#v", result.Target.Reasons)
 	}
 }
@@ -106,7 +107,7 @@ func TestSubtitleFormatMismatchBlocksBitmapTargetConversion(t *testing.T) {
 	if result.Target.State != targets.StateBlocked || result.Target.RequiredOperation != nil {
 		t.Fatalf("result = %#v", result)
 	}
-	if result.Target.Reasons[0] != "subtitle target format requires non-text conversion support" {
+	if !strings.Contains(result.Target.Reasons[0], "cannot create bitmap") {
 		t.Fatalf("reasons = %#v", result.Target.Reasons)
 	}
 }
@@ -173,4 +174,77 @@ func externalSubtitle(language string, format string) storage.MediaItemSubtitle 
 		Selected:     true,
 		DownloadedAt: time.Now().UTC(),
 	}
+}
+
+func TestBitmapTargetsAcrossModesAndSources(t *testing.T) {
+	track := subtitleTrack(1, "eng")
+	codec := "hdmv_pgs_subtitle"
+	track.Format, track.Codec = nil, &codec
+	for _, mode := range []string{"mixed", "external", "embedded"} {
+		for _, external := range []bool{false, true} {
+			profile := subtitleProfile(mode)
+			item := mediaItem()
+			fact := subtitleFact(track)
+			if external {
+				fact = subtitleFact()
+				item.ExternalSubtitles = []storage.MediaItemSubtitle{externalSubtitle("english", "sup")}
+			}
+			for _, target := range []string{"srt", "webvtt", "ass", "ssa"} {
+				profile.SubtitleTargets[0].Formats = []string{target}
+				evaluation := EvaluateSubtitleTargets(item, profile, fact)
+				result := evaluation.Results[0].Target
+				if result.State != targets.StateBlocked || result.RequiredOperation != nil || evaluation.Candidates[0].Operation != nil || !strings.Contains(result.Reasons[0], "OCR") {
+					t.Fatalf("%s external=%t target=%s: %#v", mode, external, target, evaluation)
+				}
+			}
+			profile.SubtitleTargets[0].Formats = []string{"srt", "pgs"}
+			result := EvaluateSubtitleTargets(item, profile, fact).Results[0].Target
+			if (external && mode == "embedded") || (!external && mode == "external") {
+				if result.State != targets.StatePending || result.RequiredOperation == nil || result.RequiredOperation.Type == targets.OperationSubtitleConversion {
+					t.Fatalf("expected a mode change without conversion: %#v", result)
+				}
+			} else if result.State != targets.StateSatisfied || result.RequiredOperation != nil {
+				t.Fatalf("expected compatible bitmap target: %#v", result)
+			}
+		}
+	}
+}
+
+func TestSubtitlePrefersAnAlreadyCompatibleCandidate(t *testing.T) {
+	profile := subtitleProfile("mixed")
+	profile.SubtitleTargets[0].Formats = []string{"srt", "pgs"}
+	result := EvaluateSubtitleTargets(mediaItem(), profile, subtitleFact(
+		subtitleTrackWithFormat(0, "english", "ass"),
+		subtitleTrackWithFormat(1, "english", "sup"),
+	)).Results[0]
+	if result.Target.State != targets.StateSatisfied || result.Target.RequiredOperation != nil || len(result.FailedRequirements) != 0 {
+		t.Fatalf("expected existing bitmap track to satisfy mixed target: %#v", result)
+	}
+}
+
+func TestScannedBitmapSidecarRespectsLocationAndFormat(t *testing.T) {
+	profile := subtitleProfile("external")
+	fact := subtitleFact()
+	item := mediaItem()
+	language := "eng"
+	sidecar := storage.MediaItemSidecar{
+		ID: uuid.New(), MediaFilePath: fact.FilePath, FilePath: "/media/movie.eng.sup", LanguageID: &language, SidecarType: storage.MediaSidecarSubtitle,
+	}
+	item.Sidecars = []storage.MediaItemSidecar{sidecar}
+	check := func(want targets.State) {
+		t.Helper()
+		result := EvaluateSubtitleTargets(item, profile, fact).Results[0].Target
+		if result.State != want || result.RequiredOperation != nil {
+			t.Fatalf("want %s, got %#v", want, result)
+		}
+	}
+	profile.SubtitleTargets[0].Formats = []string{"srt"}
+	check(targets.StateBlocked)
+	profile.SubtitleTargets[0].Formats = []string{"pgs"}
+	check(targets.StateSatisfied)
+	item.Sidecars[0].MediaFilePath = "/media/other.mkv"
+	check(targets.StateMissing)
+	item.Sidecars[0].MediaFilePath = fact.FilePath
+	item.ExternalSubtitles = []storage.MediaItemSubtitle{{FilePath: sidecar.FilePath, LanguageID: language, Selected: false}}
+	check(targets.StateMissing)
 }

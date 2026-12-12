@@ -1,4 +1,11 @@
 .git/
+.jj/
+.tmp/
+.gocache/
+.artifacts/
+.pi/
+.pi-subagents/
+.codex/
 .cache/
 .data/
 .research/

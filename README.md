@@ -35,7 +35,48 @@ later. See [LICENSE](LICENSE).
 - `features`: PRDs, requirements, architecture decisions, and delivery notes.
 - `tools/tools.go`: pinned code generation and CLI tool dependencies.
 
-## Local Prerequisites
+## First self-hosted preview
+
+Use Docker with Compose and a checkout of this repository. The preview
+runs the production web app and PostgreSQL on a private network. It binds
+the app to localhost and keeps the database off host ports.
+
+Set `MEMA_DB_PASSWORD` in your environment to a new random password from
+your secret manager. Keep that value for subsequent starts. From the repo root run
+
+```sh
+docker compose -f compose.preview.yml up -d --build --wait
+```
+
+Open [Mema](http://127.0.0.1:18080/) locally and create the first administrator.
+Create movie and series folders under `/data` in the wizard and configure
+TMDB with working credentials. Indexers and download clients are optional.
+Choose `MEMA_PORT` to change the host port or set `MEMA_MEDIA_DIR` to the
+absolute path of a dedicated writable directory before starting. The default
+media path is `./.data/preview/media`. Use a fresh directory for evaluation.
+
+Stop with `docker compose -f compose.preview.yml down`. The named database
+volume and host files persist. Follow the [recovery runbook](docs/recovery.md)
+to protect both before an upgrade. **Database backups include credentials.**
+See the [subtitle conversion limits](docs/subtitle-conversion.md) and
+[provider support](docs/subtitle-providers.md) for preview limitations.
+
+### Rehearse a release
+
+Run `make test-preview` with Python 3.9+ and Docker Compose supporting
+`!reset` and `up --wait`. The manual Quality workflow runs this check too.
+It builds the app, creates two disposable installations on private Docker
+networks, and uses a mock TMDB endpoint and a generated H.264 movie.
+It checks setup, the production provider list, import, range requests,
+FFmpeg decoding, restart persistence and recovery to fresh database and
+media volumes. No live provider account or existing library is used.
+The test cleans up its own containers, networks, volumes and image tag.
+
+Run `make test-recovery` for fast backup checks. With a local `postgres:17`
+image, `MEMA_RECOVERY_TEST_DOCKER=1 make test-recovery` also exercises an
+offline PostgreSQL round trip, including refusal to overwrite populated data.
+
+## Local Development Prerequisites
 
 - Go 1.26 or newer.
 - Node.js 24 or newer with pnpm through Corepack.
@@ -43,7 +84,7 @@ later. See [LICENSE](LICENSE).
 - Optional local media tools: `ffmpeg`, `ffprobe`, `mkvmerge`, `mkvextract`,
   `mediainfo`.
 
-## First Run
+## First Development Run
 
 Install frontend dependencies:
 
@@ -202,7 +243,7 @@ Node 24, pnpm 12.11.2, Python 3, Docker with Compose):
 ```sh
 make web-install-frozen
 pnpm --dir web exec playwright install chromium
-make check-coverage-tool verify-generated verify-sqlc-generated
+make check-coverage-tool verify-generated verify-sqlc-generated verify-subtitle-catalog test-recovery
 make coverage-backend
 make check-web coverage-web
 make test-e2e

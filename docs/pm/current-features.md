@@ -1,11 +1,14 @@
 # Current Features
 
-This checklist describes the product capabilities found in the local docs, API/backend, frontend routes, tests, and closed GitHub issues. The 2026-07-24 post-delivery snapshot includes AniList ([#70](https://github.com/ntrp/project-mema/issues/70)), AniDB ([#71](https://github.com/ntrp/project-mema/issues/71)), DLNA device-deny enforcement ([#138](https://github.com/ntrp/project-mema/issues/138)), the DLNA control point ([#139](https://github.com/ntrp/project-mema/issues/139)), and DLNA architecture reconciliation ([#143](https://github.com/ntrp/project-mema/issues/143)).
+This checklist includes the first self-hosted preview changes. See the [backlog](missing-and-future.md) for deferred work.
 
 ## Platform, accounts, and operations
 
 - [x] Self-hosted Go API and SvelteKit/Svelte 5 web application backed by PostgreSQL.
 - [x] Docker and local-development startup flows, static frontend serving, and a contract-first OpenAPI workflow.
+- [x] First-run administrator bootstrap, required library and TMDB checks, optional indexer and download client steps ([#73](https://github.com/ntrp/project-mema/issues/73)).
+- [x] Database-aware health checks for Docker and E2E startup ([#144](https://github.com/ntrp/project-mema/issues/144)).
+- [x] [Command-line backup, restore drill and recovery runbook](../recovery.md) for the preview scope of [#45](https://github.com/ntrp/project-mema/issues/45).
 - [x] Local username/password authentication with login, logout, current-session bootstrap, and profile editing.
 - [x] Database-backed sessions that survive process restarts and can be invalidated ([#43](https://github.com/ntrp/project-mema/issues/43)).
 - [x] Administrator and regular-user roles with administrator-managed users.
@@ -77,6 +80,8 @@ This checklist describes the product capabilities found in the local docs, API/b
 ## Subtitles
 
 - [x] Generated subtitle-provider catalogue with configuration forms, credential handling, enable/disable, and provider tests.
+- [x] Production settings and workers restrict [subtitle providers](../subtitle-providers.md) to available integrations ([#142](https://github.com/ntrp/project-mema/issues/142)).
+- [x] [Manual review for unsupported bitmap conversion](../subtitle-conversion.md) with no OCR ([#141](https://github.com/ntrp/project-mema/issues/141)).
 - [x] Manual and automatic subtitle search, candidate display, grab/download, progress, and fulfillment.
 - [x] Embedded, external, and mixed subtitle placement.
 - [x] Text subtitle conversion among SubRip, WebVTT, ASS, and SSA.
@@ -113,5 +118,6 @@ This checklist describes the product capabilities found in the local docs, API/b
 - [x] Backend unit, integration, acceptance, and behavior-oriented tests.
 - [x] Frontend Svelte checks, Vitest tests, linting, formatting, and coverage commands.
 - [x] OpenAPI-generated Go and TypeScript contracts.
+- [x] [CI quality checks](../../.github/workflows/quality.yml) with per-file coverage reports ([#46](https://github.com/ntrp/project-mema/issues/46)).
 - [x] Local `make check` workflow covering generation and core backend/frontend verification.
 - [x] Public user, developer, and architecture documentation website sources under `docs/website/`.
