@@ -38,12 +38,11 @@ work below excludes the automated dependency dashboard.
 The storage/matching foundation from
 [#30](https://github.com/ntrp/project-mema/issues/30) and the AniList and AniDB
 providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
-[#71](https://github.com/ntrp/project-mema/issues/71) are implemented. These
-user-facing correction workflows remain:
+[#71](https://github.com/ntrp/project-mema/issues/71) are implemented.
 
-- [ ] **User-editable anime aliases** — add/edit/delete/disable user aliases
-      without losing provider-derived values; define how aliases affect search
-      and matching ([#68](https://github.com/ntrp/project-mema/issues/68)).
+- [x] **User-editable anime aliases** — administrators can manage local titles
+      and choose which aliases to use for release search and matching. Provider
+      evidence survives refreshes ([#68](https://github.com/ntrp/project-mema/issues/68)).
 - [ ] **Anime provider-conflict review UI** — show TMDB/TVDB/AniList/AniDB
       disagreements and let users select canonical values while preserving
       source data ([#69](https://github.com/ntrp/project-mema/issues/69)).

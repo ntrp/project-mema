@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"media-manager/internal/metadata"
 	"media-manager/internal/storage"
 	"media-manager/internal/testmocks"
 )
@@ -79,6 +80,10 @@ func TestAniListAPIUsesFixtureAndReportsCacheMissAndHit(t *testing.T) {
 		t.Fatalf("AniList cache diagnostics missing miss/hit: %#v", diagnostics.HistoryEntries)
 	}
 
+	t.Run("alias preferences survive refresh", func(t *testing.T) {
+		checkAnimeAliasRefresh(t, client, created)
+	})
+
 	primarySource := map[string]any{"source": "tmdb_import", "raw": map[string]any{"id": float64(209867), "title": "TMDB Primary Title"}}
 	anilistSource := map[string]any{"source": "manual_anilist_link"}
 	item, err := store.CreateMediaItem(t.Context(), storage.MediaItemInput{
@@ -131,5 +136,107 @@ func TestAniListAPIUsesFixtureAndReportsCacheMissAndHit(t *testing.T) {
 	}
 	if afterFailure.Title != refreshed.Title || len(afterFailure.Aliases) != len(refreshed.Aliases) || len(afterFailure.ProviderMappings) != len(refreshed.ProviderMappings) {
 		t.Fatalf("failed refresh partially wrote metadata: before=%#v after=%#v", refreshed, afterFailure)
+	}
+}
+
+func checkAnimeAliasRefresh(t *testing.T, client acceptanceClient, item MediaItem) {
+	t.Helper()
+	path := "/media/items/" + item.Id.String()
+	base := path + "/aliases"
+	var provider MediaItemAlias
+	for _, alias := range *item.Aliases {
+		if alias.Kind == MediaItemAliasKindRomaji {
+			provider = alias
+			break
+		}
+	}
+	if provider.Local || !provider.Enabled || provider.ProviderName == nil || *provider.ProviderName != Anilist ||
+		provider.Source == nil || *provider.Source != "title.romaji" {
+		t.Fatalf("expected a read-only romaji title with AniList provenance, got %+v", provider)
+	}
+	providerPath := base + "/" + provider.Id.String()
+	create := MediaAliasInput{Alias: provider.Alias, Kind: MediaItemAliasKindSynonym}
+	client.doJSON(t, http.MethodPut, providerPath, create, http.StatusBadRequest, nil)
+	client.doJSON(t, http.MethodDelete, providerPath, nil, http.StatusBadRequest, nil)
+	client.doJSON(t, http.MethodPut, providerPath+"/enabled", MediaAliasPreference{Enabled: false}, http.StatusOK, nil)
+
+	// A local correction may share its title with provider evidence.
+	var result MediaAliasesResponse
+	client.doJSON(t, http.MethodPost, base, create, http.StatusOK, &result)
+	var local MediaItemAlias
+	for _, alias := range result.Aliases {
+		if alias.Local {
+			local = alias
+		}
+	}
+	if !local.Enabled || local.Alias != create.Alias || local.ProviderName != nil || local.ProviderMappingId != nil {
+		t.Fatalf("unexpected local alias %+v", local)
+	}
+	localPath := base + "/" + local.Id.String()
+	client.doJSON(t, http.MethodPut, localPath+"/enabled", MediaAliasPreference{Enabled: false}, http.StatusOK, nil)
+	edit := MediaAliasInput{Alias: "  Frieren TV  ", Kind: MediaItemAliasKindReleaseTitle, Language: stringPointer("en")}
+	client.doJSON(t, http.MethodPut, localPath, edit, http.StatusOK, &result)
+	client.doJSON(t, http.MethodPost, base, MediaAliasInput{
+		Alias: "FRIEREN-TV", Kind: MediaItemAliasKindEnglish,
+	}, http.StatusConflict, nil)
+	client.doJSON(t, http.MethodPut, localPath, MediaAliasInput{
+		Alias: "！？", Kind: MediaItemAliasKindNative,
+	}, http.StatusBadRequest, nil)
+
+	refresh := func() []MediaItemAlias {
+		t.Helper()
+		var updated MediaItem
+		client.doJSON(t, http.MethodPost, path+"/metadata/refresh", nil, http.StatusOK, &updated)
+		if updated.Aliases == nil || updated.ContentKind == nil || *updated.ContentKind != MediaContentKindAnime {
+			t.Fatal("refresh lost anime state")
+		}
+		return *updated.Aliases
+	}
+	aliases := refresh()
+	after := requireAlias(t, aliases, local.Id)
+	if len(aliases) != len(*item.Aliases)+1 || !after.Local || after.Enabled || after.Alias != "Frieren TV" ||
+		after.Kind != edit.Kind || after.Language == nil || *after.Language != "en" {
+		t.Fatalf("refresh lost or duplicated local edits %+v", aliases)
+	}
+	provider.Enabled = false
+	if got := requireAlias(t, aliases, provider.Id); !reflect.DeepEqual(got, provider) {
+		t.Fatalf("disabled provider alias changed on refresh %+v", got)
+	}
+	client.doJSON(t, http.MethodPut, localPath+"/enabled", MediaAliasPreference{Enabled: true}, http.StatusOK, &result)
+	if !requireAlias(t, result.Aliases, local.Id).Enabled || requireAlias(t, result.Aliases, provider.Id).Enabled {
+		t.Fatal("expected independent local and provider preferences")
+	}
+	client.doJSON(t, http.MethodDelete, localPath, nil, http.StatusOK, nil)
+	client.doJSON(t, http.MethodPut, providerPath+"/enabled", MediaAliasPreference{Enabled: true}, http.StatusOK, nil)
+	provider.Enabled = true
+	aliases = refresh()
+	if len(aliases) != len(*item.Aliases) || !reflect.DeepEqual(requireAlias(t, aliases, provider.Id), provider) {
+		t.Fatalf("unexpected aliases after deletion and refresh %+v", aliases)
+	}
+}
+
+func requireAlias(t *testing.T, aliases []MediaItemAlias, id MediaAliasId) MediaItemAlias {
+	t.Helper()
+	for _, alias := range aliases {
+		if alias.Id == id {
+			return alias
+		}
+	}
+	t.Fatalf("missing alias %s", id)
+	return MediaItemAlias{}
+}
+
+func TestMetadataRefreshKeepsAnimeAliasesWithGeneralProvider(t *testing.T) {
+	item := storage.MediaItem{
+		ContentKind: "anime", NumberingStrategy: stringPointer("anidb_absolute"),
+		Aliases: []storage.MediaItemAlias{
+			{Alias: "Evidence", Kind: "english", ProviderName: stringPointer("tmdb")},
+			{Alias: "Local title", Kind: "synonym", Local: true},
+		},
+	}
+	input := refreshedMediaInput(item, metadata.MediaResource{ExternalProvider: "tmdb", Type: "serie", Title: "Title"})
+	if input.ContentKind != item.ContentKind || input.NumberingStrategy != item.NumberingStrategy ||
+		len(input.Aliases) != 1 || input.Aliases[0].Alias != "Evidence" {
+		t.Fatalf("refresh should keep anime state and only replay provider evidence, got %+v", input)
 	}
 }

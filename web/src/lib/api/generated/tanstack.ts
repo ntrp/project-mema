@@ -553,7 +553,14 @@ export interface MediaItemAlias {
 	normalizedAlias: string;
 	language?: string;
 	kind: MediaItemAliasKind;
+	/** Only local aliases can be edited or deleted. */
+	local: boolean;
+	/** Effective library preference for release queries and matching. */
+	enabled: boolean;
 	providerName?: MetadataProviderType;
+	/** Source field or origin label, excluding raw provider payloads. */
+	source?: string;
+	providerMappingId?: string;
 }
 
 export type MediaEpisodeNumberingNumberingScheme =
@@ -1143,6 +1150,26 @@ export type MediaItem = MediaItemRequest & {
 
 export interface MediaItemListResponse {
 	items: MediaItem[];
+}
+
+export interface MediaAliasInput {
+	/**
+	 * A local title that contains a letter or number and is unique after normalization within this item.
+	 * @minLength 1
+	 * @maxLength 512
+	 */
+	alias: string;
+	kind: MediaItemAliasKind;
+	/** @maxLength 64 */
+	language?: string;
+}
+
+export interface MediaAliasPreference {
+	enabled: boolean;
+}
+
+export interface MediaAliasesResponse {
+	aliases: MediaItemAlias[];
 }
 
 export type MediaItemCreateRequest = MediaItemRequest & {
@@ -3910,6 +3937,11 @@ export type ForbiddenResponse = ErrorResponse;
  * Too many requests
  */
 export type RateLimitedResponse = ErrorResponse;
+
+/**
+ * All aliases for this item, including disabled titles
+ */
+export type MediaAliasesUpdatedResponse = MediaAliasesResponse;
 
 /**
  * Resource not found
@@ -7369,6 +7401,444 @@ export function createDeleteMediaItem<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getDeleteMediaItemQueryOptions(id(), params?.(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getCreateMediaAliasUrl = (id: string) => {
+	return `/api/media/items/${id}/aliases`;
+};
+
+/**
+ * @summary Add a local title to an anime movie or series
+ */
+export const createMediaAlias = async (
+	id: string,
+	mediaAliasInput: MediaAliasInput,
+	options?: RequestInit
+): Promise<MediaAliasesUpdatedResponse> => {
+	const res = await fetch(getCreateMediaAliasUrl(id), {
+		...options,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(mediaAliasInput)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaAliasesUpdatedResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getCreateMediaAliasQueryKey = (id: string, mediaAliasInput?: MediaAliasInput) => {
+	return ['POST', `/api/media/items/${id}/aliases`, mediaAliasInput] as const;
+};
+
+export const getCreateMediaAliasQueryOptions = <
+	TData = Awaited<ReturnType<typeof createMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	mediaAliasInput: MediaAliasInput,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof createMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getCreateMediaAliasQueryKey(id, mediaAliasInput);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof createMediaAlias>>> = ({ signal }) =>
+		createMediaAlias(id, mediaAliasInput, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof createMediaAlias>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type CreateMediaAliasQueryResult = NonNullable<Awaited<ReturnType<typeof createMediaAlias>>>;
+export type CreateMediaAliasQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Add a local title to an anime movie or series
+ */
+
+export function createCreateMediaAlias<
+	TData = Awaited<ReturnType<typeof createMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	mediaAliasInput: () => MediaAliasInput,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof createMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getCreateMediaAliasQueryOptions(id(), mediaAliasInput(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getUpdateMediaAliasUrl = (id: string, aliasId: string) => {
+	return `/api/media/items/${id}/aliases/${aliasId}`;
+};
+
+/**
+ * @summary Edit a local anime alias without changing its enabled state
+ */
+export const updateMediaAlias = async (
+	id: string,
+	aliasId: string,
+	mediaAliasInput: MediaAliasInput,
+	options?: RequestInit
+): Promise<MediaAliasesUpdatedResponse> => {
+	const res = await fetch(getUpdateMediaAliasUrl(id, aliasId), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(mediaAliasInput)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaAliasesUpdatedResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getUpdateMediaAliasQueryKey = (
+	id: string,
+	aliasId: string,
+	mediaAliasInput?: MediaAliasInput
+) => {
+	return ['PUT', `/api/media/items/${id}/aliases/${aliasId}`, mediaAliasInput] as const;
+};
+
+export const getUpdateMediaAliasQueryOptions = <
+	TData = Awaited<ReturnType<typeof updateMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	aliasId: string,
+	mediaAliasInput: MediaAliasInput,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getUpdateMediaAliasQueryKey(id, aliasId, mediaAliasInput);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof updateMediaAlias>>> = ({ signal }) =>
+		updateMediaAlias(id, aliasId, mediaAliasInput, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined && aliasId !== null && aliasId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof updateMediaAlias>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type UpdateMediaAliasQueryResult = NonNullable<Awaited<ReturnType<typeof updateMediaAlias>>>;
+export type UpdateMediaAliasQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Edit a local anime alias without changing its enabled state
+ */
+
+export function createUpdateMediaAlias<
+	TData = Awaited<ReturnType<typeof updateMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	aliasId: () => string,
+	mediaAliasInput: () => MediaAliasInput,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getUpdateMediaAliasQueryOptions(id(), aliasId(), mediaAliasInput(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getDeleteMediaAliasUrl = (id: string, aliasId: string) => {
+	return `/api/media/items/${id}/aliases/${aliasId}`;
+};
+
+/**
+ * @summary Delete a local anime alias
+ */
+export const deleteMediaAlias = async (
+	id: string,
+	aliasId: string,
+	options?: RequestInit
+): Promise<MediaAliasesUpdatedResponse> => {
+	const res = await fetch(getDeleteMediaAliasUrl(id, aliasId), {
+		...options,
+		method: 'DELETE'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaAliasesUpdatedResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getDeleteMediaAliasQueryKey = (id: string, aliasId: string) => {
+	return ['DELETE', `/api/media/items/${id}/aliases/${aliasId}`] as const;
+};
+
+export const getDeleteMediaAliasQueryOptions = <
+	TData = Awaited<ReturnType<typeof deleteMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	aliasId: string,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof deleteMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getDeleteMediaAliasQueryKey(id, aliasId);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof deleteMediaAlias>>> = ({ signal }) =>
+		deleteMediaAlias(id, aliasId, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined && aliasId !== null && aliasId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof deleteMediaAlias>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type DeleteMediaAliasQueryResult = NonNullable<Awaited<ReturnType<typeof deleteMediaAlias>>>;
+export type DeleteMediaAliasQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Delete a local anime alias
+ */
+
+export function createDeleteMediaAlias<
+	TData = Awaited<ReturnType<typeof deleteMediaAlias>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	aliasId: () => string,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof deleteMediaAlias>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getDeleteMediaAliasQueryOptions(id(), aliasId(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getSetMediaAliasEnabledUrl = (id: string, aliasId: string) => {
+	return `/api/media/items/${id}/aliases/${aliasId}/enabled`;
+};
+
+/**
+ * @summary Choose whether to use a local or provider alias in release searches
+ */
+export const setMediaAliasEnabled = async (
+	id: string,
+	aliasId: string,
+	mediaAliasPreference: MediaAliasPreference,
+	options?: RequestInit
+): Promise<MediaAliasesUpdatedResponse> => {
+	const res = await fetch(getSetMediaAliasEnabledUrl(id, aliasId), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(mediaAliasPreference)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaAliasesUpdatedResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getSetMediaAliasEnabledQueryKey = (
+	id: string,
+	aliasId: string,
+	mediaAliasPreference?: MediaAliasPreference
+) => {
+	return [
+		'PUT',
+		`/api/media/items/${id}/aliases/${aliasId}/enabled`,
+		mediaAliasPreference
+	] as const;
+};
+
+export const getSetMediaAliasEnabledQueryOptions = <
+	TData = Awaited<ReturnType<typeof setMediaAliasEnabled>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	aliasId: string,
+	mediaAliasPreference: MediaAliasPreference,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setMediaAliasEnabled>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getSetMediaAliasEnabledQueryKey(id, aliasId, mediaAliasPreference);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof setMediaAliasEnabled>>> = ({ signal }) =>
+		setMediaAliasEnabled(id, aliasId, mediaAliasPreference, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined && aliasId !== null && aliasId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof setMediaAliasEnabled>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type SetMediaAliasEnabledQueryResult = NonNullable<
+	Awaited<ReturnType<typeof setMediaAliasEnabled>>
+>;
+export type SetMediaAliasEnabledQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Choose whether to use a local or provider alias in release searches
+ */
+
+export function createSetMediaAliasEnabled<
+	TData = Awaited<ReturnType<typeof setMediaAliasEnabled>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	aliasId: () => string,
+	mediaAliasPreference: () => MediaAliasPreference,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setMediaAliasEnabled>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getSetMediaAliasEnabledQueryOptions(id(), aliasId(), mediaAliasPreference(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

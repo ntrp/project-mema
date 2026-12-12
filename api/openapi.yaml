@@ -1100,6 +1100,115 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /media/items/{id}/aliases:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    post:
+      operationId: createMediaAlias
+      tags: [Media]
+      summary: Add a local title to an anime movie or series
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaAliasInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaAliasesUpdated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /media/items/{id}/aliases/{aliasId}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - $ref: "#/components/parameters/MediaAliasId"
+    put:
+      operationId: updateMediaAlias
+      tags: [Media]
+      summary: Edit a local anime alias without changing its enabled state
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaAliasInput"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaAliasesUpdated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: deleteMediaAlias
+      tags: [Media]
+      summary: Delete a local anime alias
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaAliasesUpdated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /media/items/{id}/aliases/{aliasId}/enabled:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - $ref: "#/components/parameters/MediaAliasId"
+    put:
+      operationId: setMediaAliasEnabled
+      tags: [Media]
+      summary: Choose whether to use a local or provider alias in release searches
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaAliasPreference"
+      responses:
+        "200":
+          $ref: "#/components/responses/MediaAliasesUpdated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/items/{id}/files/rescan:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
@@ -5390,6 +5499,13 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   parameters:
+    MediaAliasId:
+      name: aliasId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     ResourceId:
       name: id
       in: path
@@ -5463,6 +5579,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    MediaAliasesUpdated:
+      description: All aliases for this item, including disabled titles
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/MediaAliasesResponse"
     NotFound:
       description: Resource not found
       content:
@@ -6542,6 +6664,40 @@ components:
         confidence:
           type: number
           format: double
+    MediaItemAliasKind:
+      type: string
+      enum: [canonical, romaji, english, native, synonym, release_title]
+    MediaAliasInput:
+      type: object
+      additionalProperties: false
+      required: [alias, kind]
+      properties:
+        alias:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: A local title that contains a letter or number and is unique after normalization within this item.
+        kind:
+          $ref: "#/components/schemas/MediaItemAliasKind"
+        language:
+          type: string
+          maxLength: 64
+    MediaAliasPreference:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    MediaAliasesResponse:
+      type: object
+      additionalProperties: false
+      required: [aliases]
+      properties:
+        aliases:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItemAlias"
     MediaItemAlias:
       type: object
       additionalProperties: false
@@ -6550,6 +6706,8 @@ components:
         - alias
         - normalizedAlias
         - kind
+        - enabled
+        - local
       properties:
         id:
           type: string
@@ -6561,16 +6719,21 @@ components:
         language:
           type: string
         kind:
-          type: string
-          enum:
-            - canonical
-            - romaji
-            - english
-            - native
-            - synonym
-            - release_title
+          $ref: "#/components/schemas/MediaItemAliasKind"
+        local:
+          type: boolean
+          description: Only local aliases can be edited or deleted.
+        enabled:
+          type: boolean
+          description: Effective library preference for release queries and matching.
         providerName:
           $ref: "#/components/schemas/MetadataProviderType"
+        source:
+          type: string
+          description: Source field or origin label, excluding raw provider payloads.
+        providerMappingId:
+          type: string
+          format: uuid
     MediaEpisodeNumbering:
       type: object
       additionalProperties: false

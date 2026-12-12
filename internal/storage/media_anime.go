@@ -2,16 +2,16 @@ package storage
 
 import (
 	"context"
-	"encoding/json"
-	"regexp"
+	"errors"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	storagegen "media-manager/internal/storage/generated"
 )
-
-var aliasNormalizePattern = regexp.MustCompile(`[^a-z0-9]+`)
 
 func hydrateMediaItemAnime(ctx context.Context, q storagegen.DBTX, item MediaItem) (MediaItem, error) {
 	queries := storagegen.New(q)
@@ -28,12 +28,9 @@ func hydrateMediaItemAnime(ctx context.Context, q storagegen.DBTX, item MediaIte
 	for _, row := range mappings {
 		item.ProviderMappings = append(item.ProviderMappings, mediaProviderMappingFromRow(row))
 	}
-	aliases, err := queries.ListMediaItemAliases(ctx, item.ID)
+	item.Aliases, err = listMediaAliases(ctx, queries, item.ID)
 	if err != nil {
 		return item, err
-	}
-	for _, row := range aliases {
-		item.Aliases = append(item.Aliases, mediaItemAliasFromRow(row))
 	}
 	numbering, err := queries.ListMediaEpisodeNumbering(ctx, item.ID)
 	if err != nil {
@@ -99,127 +96,119 @@ func defaultMediaAliases(input MediaItemInput) []MediaItemAliasInput {
 	return []MediaItemAliasInput{alias}
 }
 
-func providerMappingParams(mediaItemID uuid.UUID, input MediaProviderMappingInput) storagegen.UpsertMediaProviderMappingParams {
-	if input.EntityType == "" {
-		input.EntityType = "media_item"
+var ErrDuplicateAlias = errors.New("duplicate local media alias")
+
+func listMediaAliases(ctx context.Context, queries *storagegen.Queries, itemID uuid.UUID) ([]MediaItemAlias, error) {
+	rows, err := queries.ListMediaItemAliases(ctx, itemID)
+	if err != nil {
+		return nil, err
 	}
-	if input.ProviderEntityType == "" {
-		input.ProviderEntityType = input.EntityType
+	aliases := make([]MediaItemAlias, 0, len(rows))
+	for _, row := range rows {
+		aliases = append(aliases, mediaItemAliasFromRow(row))
 	}
-	return storagegen.UpsertMediaProviderMappingParams{
-		ID:                 uuid.New(),
-		MediaItemID:        mediaItemID,
-		SeasonID:           input.SeasonID,
-		EpisodeID:          input.EpisodeID,
-		EntityType:         input.EntityType,
-		ProviderName:       input.ProviderName,
-		ProviderEntityType: input.ProviderEntityType,
-		ExternalID:         input.ExternalID,
-		Canonical:          input.Canonical,
-		Confidence:         float8Value(input.Confidence),
-		Source:             jsonObject(input.Source),
-	}
+	return aliases, nil
 }
 
-func aliasParams(mediaItemID uuid.UUID, input MediaItemAliasInput) storagegen.UpsertMediaItemAliasParams {
-	if input.Kind == "" {
-		input.Kind = "canonical"
+func (s *SettingsStore) CreateMediaAlias(ctx context.Context, itemID uuid.UUID, input MediaItemAliasInput) ([]MediaItemAlias, error) {
+	params, err := localAliasParams(itemID, uuid.New(), input)
+	if err != nil {
+		return nil, err
 	}
-	return storagegen.UpsertMediaItemAliasParams{
-		ID:                uuid.New(),
-		MediaItemID:       mediaItemID,
-		Alias:             strings.TrimSpace(input.Alias),
-		NormalizedAlias:   normalizedAlias(input.Alias),
-		Language:          textValue(input.Language),
-		AliasKind:         input.Kind,
-		ProviderName:      textValue(input.ProviderName),
-		ProviderMappingID: input.ProviderMappingID,
-		Source:            jsonObject(input.Source),
-	}
+	return s.changeMediaAlias(ctx, itemID, nil, true, func(q *storagegen.Queries) error {
+		return q.InsertLocalMediaAlias(ctx, params)
+	})
 }
 
-func numberingParams(mediaItemID uuid.UUID, input MediaEpisodeNumberingInput) storagegen.UpsertMediaEpisodeNumberingParams {
-	return storagegen.UpsertMediaEpisodeNumberingParams{
-		ID:              uuid.New(),
-		MediaItemID:     mediaItemID,
-		SeasonID:        input.SeasonID,
-		EpisodeID:       input.EpisodeID,
-		ProviderName:    input.ProviderName,
-		NumberingScheme: input.NumberingScheme,
-		SeasonNumber:    int4Value(input.SeasonNumber),
-		EpisodeNumber:   int4Value(input.EpisodeNumber),
-		AbsoluteNumber:  int4Value(input.AbsoluteNumber),
-		Source:          jsonObject(input.Source),
+func (s *SettingsStore) UpdateMediaAlias(ctx context.Context, itemID, aliasID uuid.UUID, input MediaItemAliasInput) ([]MediaItemAlias, error) {
+	params, err := localAliasParams(itemID, aliasID, input)
+	if err != nil {
+		return nil, err
 	}
+	return s.changeMediaAlias(ctx, itemID, &aliasID, true, func(q *storagegen.Queries) error {
+		return q.UpdateLocalMediaAlias(ctx, storagegen.UpdateLocalMediaAliasParams(params))
+	})
 }
 
-func mediaProviderMappingFromRow(row storagegen.AppMediaProviderMapping) MediaProviderMapping {
-	return MediaProviderMapping{
-		ID:                 row.ID,
-		MediaItemID:        row.MediaItemID,
-		SeasonID:           row.SeasonID,
-		EpisodeID:          row.EpisodeID,
-		EntityType:         row.EntityType,
-		ProviderName:       row.ProviderName,
-		ProviderEntityType: row.ProviderEntityType,
-		ExternalID:         row.ExternalID,
-		Canonical:          row.Canonical,
-		Confidence:         float8Ptr(row.Confidence),
-		Source:             jsonMap(row.Source),
-		CreatedAt:          row.CreatedAt,
-		UpdatedAt:          row.UpdatedAt,
-	}
+func (s *SettingsStore) DeleteMediaAlias(ctx context.Context, itemID, aliasID uuid.UUID) ([]MediaItemAlias, error) {
+	return s.changeMediaAlias(ctx, itemID, &aliasID, true, func(q *storagegen.Queries) error {
+		return q.DeleteLocalMediaAlias(ctx, storagegen.DeleteLocalMediaAliasParams{MediaItemID: itemID, ID: aliasID})
+	})
 }
 
-func mediaItemAliasFromRow(row storagegen.AppMediaItemAlias) MediaItemAlias {
-	return MediaItemAlias{
-		ID:                row.ID,
-		MediaItemID:       row.MediaItemID,
-		Alias:             row.Alias,
-		NormalizedAlias:   row.NormalizedAlias,
-		Language:          textPtr(row.Language),
-		Kind:              row.AliasKind,
-		ProviderName:      textPtr(row.ProviderName),
-		ProviderMappingID: row.ProviderMappingID,
-		Source:            jsonMap(row.Source),
-		CreatedAt:         row.CreatedAt,
-		UpdatedAt:         row.UpdatedAt,
-	}
+func (s *SettingsStore) SetMediaAliasEnabled(ctx context.Context, itemID, aliasID uuid.UUID, enabled bool) ([]MediaItemAlias, error) {
+	return s.changeMediaAlias(ctx, itemID, &aliasID, false, func(q *storagegen.Queries) error {
+		if enabled {
+			return q.EnableMediaAlias(ctx, aliasID)
+		}
+		return q.DisableMediaAlias(ctx, aliasID)
+	})
 }
 
-func mediaEpisodeNumberingFromRow(row storagegen.AppMediaEpisodeNumbering) MediaEpisodeNumbering {
-	return MediaEpisodeNumbering{
-		ID:              row.ID,
-		MediaItemID:     row.MediaItemID,
-		SeasonID:        row.SeasonID,
-		EpisodeID:       row.EpisodeID,
-		ProviderName:    row.ProviderName,
-		NumberingScheme: row.NumberingScheme,
-		SeasonNumber:    int4Ptr(row.SeasonNumber),
-		EpisodeNumber:   int4Ptr(row.EpisodeNumber),
-		AbsoluteNumber:  int4Ptr(row.AbsoluteNumber),
-		Source:          jsonMap(row.Source),
-		CreatedAt:       row.CreatedAt,
-		UpdatedAt:       row.UpdatedAt,
+// Serialize all writes to an item's alias set with metadata updates. The
+// existence and ownership checks, mutation and updated list share a transaction.
+func (s *SettingsStore) changeMediaAlias(ctx context.Context, itemID uuid.UUID, aliasID *uuid.UUID, localOnly bool,
+	write func(*storagegen.Queries) error,
+) ([]MediaItemAlias, error) {
+	var aliases []MediaItemAlias
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.queries.WithTx(tx)
+		kind, err := q.LockMediaForAliases(ctx, itemID)
+		if err != nil {
+			return err
+		}
+		if kind != "anime" {
+			return ErrInvalidInput
+		}
+		if aliasID != nil {
+			local, err := q.LockMediaAlias(ctx, storagegen.LockMediaAliasParams{MediaItemID: itemID, ID: *aliasID})
+			if err != nil {
+				return err
+			}
+			if localOnly && !local {
+				return ErrInvalidInput
+			}
+		}
+		if err := write(q); err != nil {
+			return err
+		}
+		aliases, err = listMediaAliases(ctx, q, itemID)
+		return err
+	})
+	if err != nil {
+		var pgErr *pgconn.PgError
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return nil, ErrNotFound
+		case errors.As(err, &pgErr) && pgErr.ConstraintName == "idx_media_item_aliases_local_identity":
+			return nil, ErrDuplicateAlias
+		}
+		return nil, err
 	}
+	return aliases, nil
 }
 
-func normalizedAlias(value string) string {
-	return aliasNormalizePattern.ReplaceAllString(strings.ToLower(strings.TrimSpace(value)), "")
+func localAliasParams(itemID, aliasID uuid.UUID, input MediaItemAliasInput) (storagegen.InsertLocalMediaAliasParams, error) {
+	alias := strings.TrimSpace(input.Alias)
+	language := normalizedOptionalString(input.Language)
+	var empty storagegen.InsertLocalMediaAliasParams
+	if input.ProviderName != nil || input.ProviderMappingID != nil || input.Source != nil ||
+		!ValidMediaAliasKind(input.Kind) || !validAliasField(alias, 512) ||
+		(language != nil && !validAliasField(*language, 64)) {
+		return empty, ErrInvalidInput
+	}
+	normalized := NormalizedAlias(alias)
+	// Compatibility normalization can expand a single character into multiple
+	// runes. Bound the resulting index key as well as the raw title.
+	if normalized == "" || len(normalized) > 2048 {
+		return empty, ErrInvalidInput
+	}
+	return storagegen.InsertLocalMediaAliasParams{
+		MediaItemID: itemID, ID: aliasID, Alias: alias, NormalizedAlias: normalized,
+		AliasKind: input.Kind, Language: textValue(language),
+	}, nil
 }
 
-func jsonObject(source map[string]any) []byte {
-	if source == nil {
-		source = map[string]any{}
-	}
-	payload, _ := json.Marshal(source)
-	return payload
-}
-
-func jsonMap(payload []byte) map[string]any {
-	source := map[string]any{}
-	if len(payload) > 0 {
-		_ = json.Unmarshal(payload, &source)
-	}
-	return source
+func validAliasField(value string, limit int) bool {
+	return utf8.ValidString(value) && !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit
 }

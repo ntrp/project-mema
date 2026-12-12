@@ -18,6 +18,25 @@ func TestBuildSearchRequestUsesMediaContext(t *testing.T) {
 	}
 }
 
+func TestSubtitleSearchRespectsDisabledLocalAndProviderAliases(t *testing.T) {
+	provider := "anilist"
+	item := storage.MediaItem{
+		Type: "serie", ContentKind: "anime", Title: "Original",
+		Aliases: []storage.MediaItemAlias{
+			{Alias: "Local title", Kind: "release_title", Local: true, Disabled: true},
+			{Alias: "星の旅", Kind: "native", ProviderName: &provider, Disabled: true},
+		},
+	}
+	if got := BuildSearchRequest(item, "en", "").MediaContext.Aliases; len(got) != 0 {
+		t.Fatalf("disabled aliases reached subtitle search: %#v", got)
+	}
+	item.Aliases[1].Disabled = false
+	got := BuildSearchRequest(item, "en", "").MediaContext.Aliases
+	if len(got) != 1 || got[0].Value != "星の旅" || got[0].ProviderName != provider {
+		t.Fatalf("re-enabled provider alias unavailable: %#v", got)
+	}
+}
+
 func TestBuildMediaContextUsesStoredIDsAliasesNumberingAndFileFacts(t *testing.T) {
 	provider := "tmdb"
 	externalID := "123"

@@ -25,24 +25,15 @@ func resourceTitleMatches(criteria ReleaseSearchCriteria, parsedTitle string, re
 }
 
 func normalizedResourceTitle(title string) string {
-	return normalizedToken(cleanReleaseResourceTitle(title))
+	return storage.NormalizedAlias(cleanReleaseResourceTitle(title))
 }
 
 func releaseAliasTexts(values []storage.MediaItemAlias) []string {
 	aliases := []string{}
 	for _, value := range values {
-		if releaseAliasKind(value.Kind) {
+		if !value.Disabled && storage.ValidMediaAliasKind(value.Kind) {
 			aliases = append(aliases, value.Alias)
 		}
 	}
 	return aliases
-}
-
-func releaseAliasKind(kind string) bool {
-	switch kind {
-	case "release_title", "canonical", "english", "romaji", "synonym":
-		return true
-	default:
-		return false
-	}
 }

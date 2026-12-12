@@ -27,13 +27,22 @@ func mediaProviderMappingResponses(values []storage.MediaProviderMapping) []Medi
 func mediaAliasResponses(values []storage.MediaItemAlias) []MediaItemAlias {
 	items := make([]MediaItemAlias, 0, len(values))
 	for _, value := range values {
+		// Expose the field label, never the full provider payload.
+		source, _ := value.Source["field"].(string)
+		if source == "" {
+			source, _ = value.Source["source"].(string)
+		}
 		items = append(items, MediaItemAlias{
-			Id:              openapi_types.UUID(value.ID),
-			Alias:           value.Alias,
-			NormalizedAlias: value.NormalizedAlias,
-			Language:        value.Language,
-			Kind:            MediaItemAliasKind(value.Kind),
-			ProviderName:    optionalMetadataProviderType(value.ProviderName),
+			Id:                openapi_types.UUID(value.ID),
+			Alias:             value.Alias,
+			NormalizedAlias:   value.NormalizedAlias,
+			Language:          value.Language,
+			Kind:              MediaItemAliasKind(value.Kind),
+			ProviderName:      optionalMetadataProviderType(value.ProviderName),
+			ProviderMappingId: optionalOpenAPIUUID(value.ProviderMappingID),
+			Source:            optionalString(source),
+			Local:             value.Local,
+			Enabled:           !value.Disabled,
 		})
 	}
 	return items

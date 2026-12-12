@@ -33,14 +33,11 @@ func releaseSearchBranches(
 	if len(seasons) > 0 {
 		branches := make([]releaseSearchBranch, 0, len(seasons))
 		for _, season := range seasons {
-			seasonNumber := season.number
-			seasonCriteria := decisions.ReleaseSearchCriteria{
-				Kind:         "season",
-				Title:        item.Title,
-				SeasonID:     season.id,
-				SeasonName:   season.name,
-				SeasonNumber: &seasonNumber,
-			}
+			seasonCriteria := criteria
+			seasonCriteria.Kind = "season"
+			seasonCriteria.SeasonID = season.id
+			seasonCriteria.SeasonName = season.name
+			seasonCriteria.SeasonNumber = &season.number
 			branches = append(branches, releaseSearchBranch{
 				criteria: seasonCriteria,
 				queries:  decisions.SearchQueriesForCriteria(seasonCriteria, ""),
@@ -52,21 +49,21 @@ func releaseSearchBranches(
 	if len(episodes) == 0 {
 		return []releaseSearchBranch{{criteria: criteria, queries: decisions.SearchQueriesForCriteria(criteria, query)}}
 	}
+	return episodeSearchBranches(criteria, episodes)
+}
+
+func episodeSearchBranches(criteria decisions.ReleaseSearchCriteria, episodes []monitoredEpisode) []releaseSearchBranch {
 	branches := make([]releaseSearchBranch, 0, len(episodes))
 	for _, episode := range episodes {
-		seasonNumber := episode.season
-		episodeNumber := episode.episode
-		episodeCriteria := decisions.ReleaseSearchCriteria{
-			Kind:          "episode",
-			Title:         item.Title,
-			SeasonID:      episode.seasonID,
-			EpisodeID:     episode.episodeID,
-			SeasonNumber:  &seasonNumber,
-			EpisodeNumber: &episodeNumber,
-		}
+		episodeCriteria := criteria
+		episodeCriteria.Kind = "episode"
+		episodeCriteria.SeasonID = episode.seasonID
+		episodeCriteria.EpisodeID = episode.episodeID
+		episodeCriteria.SeasonNumber = &episode.season
+		episodeCriteria.EpisodeNumber = &episode.episode
 		queries := decisions.SearchQueriesForCriteria(episodeCriteria, "")
-		if episode.title != "" {
-			queries = append(queries, fmt.Sprintf("%s %s", item.Title, episode.title))
+		if title := strings.TrimSpace(episode.title); title != "" {
+			queries = append(queries, fmt.Sprintf("%s %s", criteria.Title, title))
 		}
 		branches = append(branches, releaseSearchBranch{criteria: episodeCriteria, queries: queries})
 	}

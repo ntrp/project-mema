@@ -246,21 +246,7 @@ func automaticMissingEpisodeBranches(
 	releases []storage.ReleaseCandidateInput,
 ) []releaseSearchBranch {
 	_, missing := automaticReleaseTargets(decisions.NewEngine(), item, profile, formats, languages, releases)
-	branches := make([]releaseSearchBranch, 0, len(missing))
-	for _, episode := range missing {
-		seasonNumber, episodeNumber := episode.season, episode.episode
-		criteria := decisions.ReleaseSearchCriteria{
-			Kind: "episode", Title: item.Title,
-			SeasonID: episode.seasonID, EpisodeID: episode.episodeID,
-			SeasonNumber: &seasonNumber, EpisodeNumber: &episodeNumber,
-		}
-		queries := decisions.SearchQueriesForCriteria(criteria, "")
-		if strings.TrimSpace(episode.title) != "" {
-			queries = append(queries, fmt.Sprintf("%s %s", item.Title, episode.title))
-		}
-		branches = append(branches, releaseSearchBranch{criteria: criteria, queries: queries})
-	}
-	return branches
+	return episodeSearchBranches(decisions.SearchCriteriaForQuery(item, ""), missing)
 }
 
 func stringValue(value *string) string {

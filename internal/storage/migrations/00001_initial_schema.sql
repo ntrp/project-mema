@@ -631,6 +631,7 @@ create unique index if not exists idx_media_provider_mappings_unique_entity
 create table if not exists app.media_item_aliases (
     id uuid primary key,
     media_item_id uuid not null references app.media_items(id) on delete cascade,
+    is_local boolean not null default false,
     alias text not null,
     normalized_alias text not null,
     language text,
@@ -639,7 +640,8 @@ create table if not exists app.media_item_aliases (
     provider_mapping_id uuid references app.media_provider_mappings(id) on delete set null,
     source jsonb not null default '{}'::jsonb check (jsonb_typeof(source) = 'object'),
     created_at timestamptz not null default now(),
-    updated_at timestamptz not null default now()
+    updated_at timestamptz not null default now(),
+    check (not is_local or (provider_name is null and provider_mapping_id is null and normalized_alias <> ''))
 );
 
 create index if not exists idx_media_item_aliases_media_item
@@ -652,7 +654,15 @@ create unique index if not exists idx_media_item_aliases_unique_value
         alias_kind,
         coalesce(language, ''),
         coalesce(provider_name, '')
-    );
+    ) where not is_local;
+
+create unique index if not exists idx_media_item_aliases_local_identity
+    on app.media_item_aliases (media_item_id, normalized_alias) where is_local;
+
+-- A local preference follows the stable alias ID independently of metadata refreshes.
+create table if not exists app.disabled_media_item_aliases (
+    alias_id uuid primary key references app.media_item_aliases(id) on delete cascade
+);
 
 create table if not exists app.media_episode_numbering (
     id uuid primary key,

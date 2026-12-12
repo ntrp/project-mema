@@ -68,7 +68,7 @@ func aliases(item storage.MediaItem) []MediaAlias {
 	values := make([]MediaAlias, 0, len(item.Aliases))
 	for _, alias := range item.Aliases {
 		value := strings.TrimSpace(alias.Alias)
-		if value == "" {
+		if alias.Disabled || value == "" {
 			continue
 		}
 		values = append(values, MediaAlias{

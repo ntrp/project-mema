@@ -26,10 +26,8 @@ func shouldFallbackEpisodeToSeason(
 }
 
 func seasonFallbackCriteria(criteria decisions.ReleaseSearchCriteria) decisions.ReleaseSearchCriteria {
-	return decisions.ReleaseSearchCriteria{
-		Kind:         "season",
-		Title:        criteria.Title,
-		Year:         criteria.Year,
-		SeasonNumber: criteria.SeasonNumber,
-	}
+	criteria.Kind = "season"
+	criteria.EpisodeID = nil
+	criteria.EpisodeNumber = nil
+	return criteria
 }
