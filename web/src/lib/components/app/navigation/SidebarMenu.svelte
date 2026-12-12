@@ -9,6 +9,7 @@
 	import { resolve } from '$app/paths';
 	import * as Sidebar from '$lib/components/ui/sidebar';
 
+	import TourStepper from '$lib/features/tour/TourStepper.svelte';
 	import type { PrimaryItem } from './appNavigation';
 	import Brand from '$lib/components/shared/navigation/Brand.svelte';
 
@@ -118,5 +119,7 @@
 			</Sidebar.Group>
 		</Sidebar.Content>
 	</nav>
+	<TourStepper inSidebar />
 	<Sidebar.Rail />
 </Sidebar.Root>
+<TourStepper />

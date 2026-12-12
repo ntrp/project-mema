@@ -175,6 +175,30 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/profile/tour': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get the signed-in user's guided tour progress
+		 * @description After setup, users with no saved progress start at step 1 with active status.
+		 */
+		get: operations['getProfileTour'];
+		/**
+		 * Save the signed-in user's guided tour progress
+		 * @description Save active status at step 1 to restart. Only the final step can be completed.
+		 */
+		put: operations['updateProfileTour'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/media/search': {
 		parameters: {
 			query?: never;
@@ -3380,6 +3404,15 @@ export interface components {
 			role: components['schemas']['UserRole'];
 			/** Format: date-time */
 			updatedAt: string;
+		};
+		TourState: {
+			/**
+			 * Format: int32
+			 * @description One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+			 */
+			step: number;
+			/** @enum {string} */
+			status: 'active' | 'skipped' | 'completed';
 		};
 		UserProfileUpdateRequest: {
 			displayName: string;
@@ -6632,6 +6665,57 @@ export interface operations {
 			};
 			400: components['responses']['BadRequest'];
 			401: components['responses']['Unauthorized'];
+		};
+	};
+	getProfileTour: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Current tour progress */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TourState'];
+				};
+			};
+			401: components['responses']['Unauthorized'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	updateProfileTour: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TourState'];
+			};
+		};
+		responses: {
+			/** @description Saved tour progress */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TourState'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	searchMedia: {

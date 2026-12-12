@@ -42,7 +42,7 @@
 {#if visible}
 	{#key entries}
 		<div
-			class="fixed right-4 bottom-4 z-50 grid w-[min(380px,calc(100vw-2rem))] gap-2"
+			class="fixed right-4 bottom-[calc(1rem+var(--tour-clearance,0rem))] z-50 grid w-[min(380px,calc(100vw-2rem))] gap-2"
 			role="region"
 			aria-label="Notifications"
 			aria-live="polite"

@@ -158,6 +158,24 @@ export interface UserProfile {
 	updatedAt: string;
 }
 
+export type TourStateStatus = (typeof TourStateStatus)[keyof typeof TourStateStatus];
+
+export const TourStateStatus = {
+	TourActive: 'active',
+	TourSkipped: 'skipped',
+	TourCompleted: 'completed'
+} as const;
+
+export interface TourState {
+	/**
+	 * One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+	 * @minimum 1
+	 * @maximum 5
+	 */
+	step: number;
+	status: TourStateStatus;
+}
+
 export interface UserProfileUpdateRequest {
 	/** @maxLength 200 */
 	displayName: string;
@@ -5243,6 +5261,176 @@ export function createUpdateProfile<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getUpdateProfileQueryOptions(userProfileUpdateRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetProfileTourUrl = () => {
+	return `/api/profile/tour`;
+};
+
+/**
+ * After setup, users with no saved progress start at step 1 with active status.
+ * @summary Get the signed-in user's guided tour progress
+ */
+export const getProfileTour = async (options?: RequestInit): Promise<TourState> => {
+	const res = await fetch(getGetProfileTourUrl(), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: TourState = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetProfileTourQueryKey = () => {
+	return [`/api/profile/tour`] as const;
+};
+
+export const getGetProfileTourQueryOptions = <
+	TData = Awaited<ReturnType<typeof getProfileTour>>,
+	TError = UnauthorizedResponse | ConflictResponse | InternalServerErrorResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfileTour>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetProfileTourQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfileTour>>> = ({ signal }) =>
+		getProfileTour({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof getProfileTour>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetProfileTourQueryResult = NonNullable<Awaited<ReturnType<typeof getProfileTour>>>;
+export type GetProfileTourQueryError =
+	| UnauthorizedResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Get the signed-in user's guided tour progress
+ */
+
+export function createGetProfileTour<
+	TData = Awaited<ReturnType<typeof getProfileTour>>,
+	TError = UnauthorizedResponse | ConflictResponse | InternalServerErrorResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getProfileTour>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetProfileTourQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getUpdateProfileTourUrl = () => {
+	return `/api/profile/tour`;
+};
+
+/**
+ * Save active status at step 1 to restart. Only the final step can be completed.
+ * @summary Save the signed-in user's guided tour progress
+ */
+export const updateProfileTour = async (
+	tourState: TourState,
+	options?: RequestInit
+): Promise<TourState> => {
+	const res = await fetch(getUpdateProfileTourUrl(), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(tourState)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: TourState = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getUpdateProfileTourQueryKey = (tourState?: TourState) => {
+	return ['PUT', `/api/profile/tour`, tourState] as const;
+};
+
+export const getUpdateProfileTourQueryOptions = <
+	TData = Awaited<ReturnType<typeof updateProfileTour>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	tourState: TourState,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateProfileTour>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getUpdateProfileTourQueryKey(tourState);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof updateProfileTour>>> = ({ signal }) =>
+		updateProfileTour(tourState, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof updateProfileTour>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type UpdateProfileTourQueryResult = NonNullable<
+	Awaited<ReturnType<typeof updateProfileTour>>
+>;
+export type UpdateProfileTourQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ConflictResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Save the signed-in user's guided tour progress
+ */
+
+export function createUpdateProfileTour<
+	TData = Awaited<ReturnType<typeof updateProfileTour>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ConflictResponse
+		| InternalServerErrorResponse
+>(
+	tourState: () => TourState,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof updateProfileTour>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getUpdateProfileTourQueryOptions(tourState(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

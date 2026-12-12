@@ -1029,6 +1029,12 @@ type AppUser struct {
 	UpdatedAt    time.Time
 }
 
+type AppUserTour struct {
+	UserID uuid.UUID
+	Step   int32
+	Status string
+}
+
 type RiverJob struct {
 	ID          int64
 	State       string

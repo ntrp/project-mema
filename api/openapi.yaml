@@ -212,6 +212,57 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /profile/tour:
+    get:
+      operationId: getProfileTour
+      tags:
+        - Users
+      summary: Get the signed-in user's guided tour progress
+      description: After setup, users with no saved progress start at step 1 with active status.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current tour progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TourState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    put:
+      operationId: updateProfileTour
+      tags:
+        - Users
+      summary: Save the signed-in user's guided tour progress
+      description: Save active status at step 1 to restart. Only the final step can be completed.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TourState"
+      responses:
+        "200":
+          description: Saved tour progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TourState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/search:
     post:
       operationId: searchMedia
@@ -6103,6 +6154,21 @@ components:
         updatedAt:
           type: string
           format: date-time
+    TourState:
+      type: object
+      additionalProperties: false
+      required: [step, status]
+      properties:
+        step:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+          description: One-based position in Discover, Movies and Series, Activity, Settings, Profile.
+        status:
+          type: string
+          enum: [active, skipped, completed]
+          x-enum-varnames: [TourActive, TourSkipped, TourCompleted]
     UserProfileUpdateRequest:
       type: object
       additionalProperties: false

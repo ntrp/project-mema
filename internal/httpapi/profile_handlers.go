@@ -1,6 +1,9 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -43,6 +46,48 @@ func (s *Server) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, userProfileResponse(profile))
+}
+
+func (s *Server) GetProfileTour(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	current, ok := s.requireSession(w, r)
+	if !ok {
+		return
+	}
+	tour, err := s.settings.GetUserTour(r.Context(), current.userID())
+	writeProfileTour(w, tour, err)
+}
+
+func (s *Server) UpdateProfileTour(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	current, ok := s.requireSession(w, r)
+	if !ok {
+		return
+	}
+	var body TourState
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&body) != nil || decoder.Decode(new(any)) != io.EOF ||
+		!body.Status.Valid() || body.Step < 1 || body.Step > 5 || (body.Status == TourCompleted && body.Step != 5) {
+		writeError(w, http.StatusBadRequest, "invalid_tour", "Invalid tour step or status")
+		return
+	}
+	tour, err := s.settings.UpdateUserTour(r.Context(), current.userID(), storage.UserTour{
+		Step: body.Step, Status: string(body.Status),
+	})
+	writeProfileTour(w, tour, err)
+}
+
+func writeProfileTour(w http.ResponseWriter, tour storage.UserTour, err error) {
+	if errors.Is(err, storage.ErrNotFound) {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "Session expired or invalid")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "tour_failed", "Could not access tour progress")
+		return
+	}
+	writeJSON(w, http.StatusOK, TourState{Step: tour.Step, Status: TourStateStatus(tour.Status)})
 }
 
 func userProfileInput(

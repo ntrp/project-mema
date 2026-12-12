@@ -28,7 +28,8 @@ work below excludes the automated dependency dashboard.
   - [x] External media-tool hardening is complete via
         [#48](https://github.com/ntrp/project-mema/issues/48).
   - [x] [Admin backup and restore](https://github.com/ntrp/project-mema/issues/45) is available during first-run recovery.
-  - [ ] The advanced integrations decision and guided tour remain open.
+  - [x] [Guided tour](https://github.com/ntrp/project-mema/issues/74) supports skipping and restarting.
+  - [ ] The [advanced integrations decision](https://github.com/ntrp/project-mema/issues/49) remains open.
 
 ### Anime metadata and correction workflows
 
@@ -53,12 +54,6 @@ providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
 - [x] **Manual anime numbering overrides** — local season and episode pairs
       or absolute numbers for individual episodes, specials and OVAs
       ([#72](https://github.com/ntrp/project-mema/issues/72)).
-
-### First-start experience
-
-- [ ] **Skippable guided tour** — per-user bottom-left stepper covering core
-      routes, with skip/finish/restart state and responsive/error behavior
-      ([#74](https://github.com/ntrp/project-mema/issues/74)).
 
 ### DLNA follow-up
 

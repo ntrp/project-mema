@@ -146,6 +146,10 @@ Library (accessible movie and series roots, plus any saved path mappings) and
 Metadata must pass. Indexer and Downloads can be skipped
 and configured later in Settings. Select any step in the left sidebar to visit it.
 
+After setup, each signed-in user gets a [five-step guided tour](docs/website/src/content/docs/user-guide/getting-started/first-run.md#take-the-guided-tour).
+Progress follows the account across browsers. Select **Skip** to dismiss it or
+**Profile → Restart tour** to start again.
+
 To test first-run setup again, stop the API, run `make db-wipe`, then restart
 it. This deletes the local application data, including users and settings,
 without loading development fixtures. Media files and River jobs are not removed.
