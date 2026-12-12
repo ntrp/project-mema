@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/google/uuid"
@@ -135,8 +134,7 @@ func subtitleSearchDownload(
 		publishSystemEvent(ctx, settings, eventBroker, jobEventError, "subtitles", "Subtitle download failed", map[string]any{"mediaItemId": item.ID.String(), "title": item.Title, "languageId": request.LanguageID, "error": err.Error()})
 		return err
 	}
-	targetFormat := firstNonEmpty(subtitleTargetFormat(item, request.LanguageID), candidate.Format, "subrip")
-	artifact, err := writeSubtitleFile(request, download.Content, targetFormat)
+	artifact, err := writeSubtitleFile(item, request, download.Content, candidate.Format)
 	if err != nil {
 		return err
 	}
@@ -156,7 +154,11 @@ type subtitleArtifact struct {
 	SizeBytes int64
 }
 
-func writeSubtitleFile(request subtitles.SearchRequest, content []byte, targetFormat string) (subtitleArtifact, error) {
+func writeSubtitleFile(item storage.MediaItem, request subtitles.SearchRequest, content []byte, source string) (subtitleArtifact, error) {
+	targetFormat, err := subtitleOutputFormat(item, request.LanguageID, source)
+	if err != nil {
+		return subtitleArtifact{}, err
+	}
 	converted, format, err := convertSubtitleContent(content, targetFormat)
 	if err != nil {
 		return subtitleArtifact{}, err
@@ -171,10 +173,10 @@ func writeSubtitleFile(request subtitles.SearchRequest, content []byte, targetFo
 	if _, err := os.Stat(target); err == nil {
 		return artifact, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	if err := writeSubtitleContent(target, converted); err != nil {
 		return subtitleArtifact{}, err
 	}
-	return artifact, os.WriteFile(target, converted, 0o644)
+	return artifact, nil
 }
 
 func subtitleChecksum(content []byte) string {

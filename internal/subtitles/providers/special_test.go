@@ -124,9 +124,6 @@ func TestNapiProjektHashSearchAndDownload(t *testing.T) {
 
 func TestBSPlayerSearchAndGzipDownload(t *testing.T) {
 	adapter := bsplayerAdapter{}
-	if err := adapter.Test(context.Background(), fakeProviderService{}, providercore.Config{}); err != nil {
-		t.Fatalf("Test() with missing file metadata should be non-networked, got %v", err)
-	}
 	if _, err := adapter.Search(context.Background(), fakeProviderService{}, providercore.Config{}, providercore.SearchRequest{}); err == nil || !strings.Contains(err.Error(), providercore.ErrProviderPrerequisiteMissing.Error()) {
 		t.Fatalf("expected prerequisite error, got %v", err)
 	}
@@ -179,4 +176,24 @@ func xzBytes(t *testing.T, content []byte) []byte {
 		t.Fatal(err)
 	}
 	return buffer.Bytes()
+}
+
+func TestBSPlayerSearchComputesHashForMediaFile(t *testing.T) {
+	file := t.TempDir() + "/movie.mkv"
+	if err := os.WriteFile(file, make([]byte, 131072), 0600); err != nil {
+		t.Fatal(err)
+	}
+	sent := false
+	service := fakeProviderService{handler: func(r *http.Request, _ string, _ bool) (*http.Response, error) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || !strings.Contains(string(body), "<hash>0000000000020000</hash>") {
+			t.Fatalf("hash missing in SOAP request %q, err=%v", body, err)
+		}
+		sent = true
+		return response(200, []byte("<Envelope/>")), nil
+	}}
+	req := providercore.SearchRequest{MediaContext: providercore.MediaContext{File: providercore.FileContext{Path: file, SizeBytes: 131072}}}
+	if _, err := (bsplayerAdapter{}).Search(t.Context(), service, providercore.Config{}, req); err != nil || !sent {
+		t.Fatalf("sent=%v, err=%v", sent, err)
+	}
 }

@@ -10,8 +10,8 @@
 
 	let { entry }: Props = $props();
 	const dependencies = $derived(entry ? dependencyLabels(entry) : []);
-	const status = $derived(entry?.runtimeStatus ?? 'supported');
-	const message = $derived(entry?.runtimeMessage ?? 'Runtime support is available.');
+	const status = $derived(entry?.runtimeStatus ?? 'unsupported');
+	const message = $derived(entry?.runtimeMessage ?? 'Provider details are unavailable.');
 	const warning = $derived(entry?.warning ?? '');
 
 	function statusClass() {
@@ -36,8 +36,7 @@
 	{/if}
 	{#if status !== 'supported'}
 		<p class="m-0 mt-2 text-muted-foreground">
-			This entry can be saved only while disabled, and testing is unavailable until runtime support
-			is added.
+			Configuration, tests, searches and downloads are unavailable for this provider.
 		</p>
 	{/if}
 </div>

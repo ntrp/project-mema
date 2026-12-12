@@ -38,7 +38,7 @@ func NewServer(cfg config.Config, settings *storage.SettingsStore, downloadClien
 		downloadClients: downloadClients,
 		indexers:        indexerService,
 		metadata:        metadataService,
-		subtitles:       subtitles.NewService(nil),
+		subtitles:       subtitles.NewServiceForEnvironment(nil, cfg.IsDevelopment()),
 		jobs:            jobs,
 		events:          eventBroker,
 		streamSecret:    newStreamTokenSecret(),

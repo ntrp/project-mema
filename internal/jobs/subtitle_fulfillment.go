@@ -84,7 +84,7 @@ func subtitleFulfillmentModes(item storage.MediaItem, target storage.MediaProfil
 	if !subtitleSearchTargetSatisfied(item, target, firstMediaFilePath(item)) {
 		modes = append(modes, "provider")
 	}
-	if item.AllowSubtitleReleaseFallback && mode != "external" && !embeddedSubtitleExists(item, target) {
+	if item.AllowSubtitleReleaseFallback && mode != "external" && !embeddedSubtitleExists(item, target, firstMediaFilePath(item)) {
 		modes = append(modes, "alternateRelease")
 	}
 	return modes
@@ -129,10 +129,22 @@ func subtitleFulfillmentQuery(item storage.MediaItem, need SubtitleFulfillmentNe
 	}), " ")
 }
 
-func embeddedSubtitleExists(item storage.MediaItem, target storage.MediaProfileSubtitleTarget) bool {
+func embeddedSubtitleExists(item storage.MediaItem, target storage.MediaProfileSubtitleTarget, path string) bool {
+	for _, fact := range item.FileFacts {
+		if fact.FilePath != path {
+			continue
+		}
+		for _, track := range fact.Tracks {
+			if track.TrackType == "subtitle" && languageMatchKey(stringPtrValue(track.LanguageID)) == languageMatchKey(target.LanguageID) &&
+				subtitleformats.AnyMatch(target.Formats, subtitleformats.TrackFormat(track.Format, track.Codec)) {
+				return true
+			}
+		}
+	}
 	for _, source := range item.ComponentSources {
 		for _, artifact := range source.Artifacts {
-			if artifact.StreamType == "subtitle" && languageMatches(artifact.Language, target.LanguageID) {
+			if artifact.StreamType == "subtitle" && languageMatchKey(stringPtrValue(artifact.Language)) == languageMatchKey(target.LanguageID) &&
+				subtitleformats.AnyMatch(target.Formats, subtitleformats.FileFormat("", artifact.OutputPath)) {
 				return true
 			}
 		}
@@ -170,11 +182,7 @@ func subtitleStreamMatchesTarget(stream subtitleInventoryStream, target storage.
 	if stream.Type != "subtitle" || languageMatchKey(stream.Language) != languageMatchKey(target.LanguageID) {
 		return false
 	}
-	formats := normalizedSubtitleFormats(target.Formats)
-	if len(formats) == 0 {
-		return true
-	}
-	return stringListHas(formats, firstNonEmpty(stream.Format, stream.Codec))
+	return subtitleformats.AnyMatch(target.Formats, subtitleformats.TrackFormat(&stream.Format, &stream.Codec))
 }
 
 func subtitleFulfillmentMetadata(release storage.ReleaseCandidateInput, need SubtitleFulfillmentNeed) string {

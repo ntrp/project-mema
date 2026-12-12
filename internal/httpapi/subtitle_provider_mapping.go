@@ -3,7 +3,6 @@ package httpapi
 import (
 	"media-manager/internal/storage"
 	"media-manager/internal/subtitles"
-	"media-manager/internal/subtitles/catalog"
 )
 
 func subtitleProviderCatalogKey(providerType string) string {
@@ -11,14 +10,6 @@ func subtitleProviderCatalogKey(providerType string) string {
 		return "opensubtitlescom"
 	}
 	return providerType
-}
-
-func subtitleProviderRuntime(providerType string) (SubtitleProviderRuntimeStatus, string) {
-	entry, ok := catalog.Lookup(subtitleProviderCatalogKey(providerType))
-	if !ok {
-		return Unsupported, "Subtitle provider is not in the catalog."
-	}
-	return SubtitleProviderRuntimeStatus(entry.RuntimeStatus), entry.RuntimeMessage
 }
 
 func apiSettingValues(settings storage.SubtitleProviderSettings) map[string]SubtitleProviderSettingValue {

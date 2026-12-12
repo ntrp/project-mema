@@ -17,22 +17,28 @@ const subtitleCatalogOutPath = "internal/subtitles/catalog/subtitle_provider_cat
 type subtitleProviderDefinition = catalog.Entry
 
 func main() {
-	entries := append([]catalog.Entry(nil), subtitleProviderCatalogDefinitions...)
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Key < entries[j].Key })
-	if err := validateSubtitleCatalog(entries); err != nil {
-		fmt.Fprintf(os.Stderr, "subtitle catalog validation failed: %v\n", err)
-		os.Exit(1)
-	}
-	data, err := json.MarshalIndent(entries, "", "  ")
+	data, err := generateSubtitleCatalog()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "encode subtitle catalog: %v\n", err)
+		fmt.Fprintf(os.Stderr, "generate subtitle catalog: %v\n", err)
 		os.Exit(1)
 	}
-	data = append(bytes.TrimSpace(data), '\n')
 	if err := os.WriteFile(subtitleCatalogOutPath, data, 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "write subtitle catalog: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+func generateSubtitleCatalog() ([]byte, error) {
+	entries := append([]catalog.Entry(nil), subtitleProviderCatalogDefinitions...)
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Key < entries[j].Key })
+	if err := validateSubtitleCatalog(entries); err != nil {
+		return nil, err
+	}
+	data, err := json.MarshalIndent(entries, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(bytes.TrimSpace(data), '\n'), nil
 }
 
 func validateSubtitleCatalog(entries []catalog.Entry) error {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,6 +12,7 @@ import (
 	"media-manager/internal/mediafacts"
 	"media-manager/internal/satisfaction"
 	"media-manager/internal/storage"
+	"media-manager/internal/subtitleformats"
 	"media-manager/internal/targets"
 	mediatools "media-manager/internal/tools"
 )
@@ -26,10 +26,8 @@ func executeSubtitleFulfillmentOperation(
 	args FulfillmentActionArgs,
 ) error {
 	switch operation {
-	case targets.OperationSubtitleExtraction:
-		return executeSubtitleExtraction(ctx, settings, eventBroker, item, args)
-	case targets.OperationSubtitleConversion:
-		return executeSubtitleConversion(ctx, settings, eventBroker, item, args)
+	case targets.OperationSubtitleExtraction, targets.OperationSubtitleConversion:
+		return executeSubtitleOutput(ctx, settings, eventBroker, item, args, operation)
 	case targets.OperationSubtitleEmbed:
 		return executeSubtitleEmbed(ctx, settings, eventBroker, item, args)
 	default:
@@ -37,53 +35,51 @@ func executeSubtitleFulfillmentOperation(
 	}
 }
 
-func executeSubtitleExtraction(
+func executeSubtitleOutput(
 	ctx context.Context,
 	settings *storage.SettingsStore,
 	eventBroker *events.Broker,
 	item storage.MediaItem,
 	args FulfillmentActionArgs,
+	operation targets.OperationType,
 ) error {
-	track, ok := subtitleTrackCandidate(item, args)
-	if !ok {
-		return fmt.Errorf("subtitle extraction target not found")
+	track, hasTrack := subtitleTrackCandidate(item, args)
+	retention := storage.SubtitleRetentionExternal
+	message := "Subtitle extraction complete"
+	if operation == targets.OperationSubtitleConversion {
+		if args.TrackID == "" {
+			explicit := args.OtherFileID != "" || args.ExternalSubtitleID != ""
+			if subtitle, ok := externalSubtitleCandidate(item, args); ok {
+				format, err := subtitleFileOutputFormat(item, subtitle)
+				if err == nil {
+					return convertExternalSubtitle(ctx, settings, eventBroker, item, subtitle, args.FilePath, format)
+				}
+				if explicit || !hasTrack {
+					return err
+				}
+			} else if explicit {
+				return fmt.Errorf("subtitle sidecar not found")
+			}
+		}
+		retention = subtitleRetentionModeForProfile(item.SubtitleMode)
+		message = "Subtitle conversion complete"
 	}
-	format := firstNonEmpty(subtitleTargetFormat(item, stringPtrValue(track.LanguageID)), stringPtrValue(track.Format), "subrip")
-	outputPath := subtitleSidecarPath(track.FilePath, stringPtrValue(track.LanguageID), format)
+	if !hasTrack {
+		return fmt.Errorf("subtitle track not found")
+	}
+	language := stringPtrValue(track.LanguageID)
+	format, err := subtitleOutputFormat(item, language, subtitleformats.TrackFormat(track.Format, track.Codec))
+	if err != nil {
+		return err
+	}
+	outputPath := subtitleSidecarPath(track.FilePath, language, format)
 	if err := runSubtitleExtractCommand(ctx, track.FilePath, subtitleOrdinal(item, track), outputPath); err != nil {
 		return err
 	}
-	if err := recordGeneratedSubtitle(ctx, settings, item, outputPath, stringPtrValue(track.LanguageID), format, storage.SubtitleRetentionExternal); err != nil {
+	if err := recordGeneratedSubtitle(ctx, settings, item, outputPath, language, format, retention); err != nil {
 		return err
 	}
-	recordJobProgress(ctx, settings, eventBroker, progressInt32(100), "Subtitle extraction complete")
-	return nil
-}
-
-func executeSubtitleConversion(
-	ctx context.Context,
-	settings *storage.SettingsStore,
-	eventBroker *events.Broker,
-	item storage.MediaItem,
-	args FulfillmentActionArgs,
-) error {
-	if subtitle, ok := externalSubtitleCandidate(item, args); ok {
-		target := firstNonEmpty(subtitleTargetFormat(item, subtitle.LanguageID), subtitle.Format)
-		return convertExternalSubtitle(ctx, settings, eventBroker, item, subtitle, args.FilePath, target)
-	}
-	track, ok := subtitleTrackCandidate(item, args)
-	if !ok {
-		return fmt.Errorf("subtitle conversion target not found")
-	}
-	format := firstNonEmpty(subtitleTargetFormat(item, stringPtrValue(track.LanguageID)), stringPtrValue(track.Format), "subrip")
-	outputPath := subtitleSidecarPath(track.FilePath, stringPtrValue(track.LanguageID), format)
-	if err := runSubtitleExtractCommand(ctx, track.FilePath, subtitleOrdinal(item, track), outputPath); err != nil {
-		return err
-	}
-	if err := recordGeneratedSubtitle(ctx, settings, item, outputPath, stringPtrValue(track.LanguageID), format, subtitleRetentionModeForProfile(item.SubtitleMode)); err != nil {
-		return err
-	}
-	recordJobProgress(ctx, settings, eventBroker, progressInt32(100), "Subtitle conversion complete")
+	recordJobProgress(ctx, settings, eventBroker, progressInt32(100), message)
 	return nil
 }
 
@@ -97,6 +93,9 @@ func executeSubtitleEmbed(
 	subtitle, ok := externalSubtitleCandidate(item, args)
 	if !ok {
 		return fmt.Errorf("subtitle merge target not found")
+	}
+	if _, err := subtitleFileOutputFormat(item, subtitle); err != nil {
+		return err
 	}
 	outputPath, cleanup, err := tempOutputPath(args.FilePath)
 	if err != nil {
@@ -135,8 +134,7 @@ func convertExternalSubtitle(
 	eventBroker *events.Broker,
 	item storage.MediaItem,
 	subtitle storage.MediaItemSubtitle,
-	mediaPath string,
-	targetFormat string,
+	mediaPath, targetFormat string,
 ) error {
 	content, err := os.ReadFile(subtitle.FilePath)
 	if err != nil {
@@ -147,7 +145,7 @@ func convertExternalSubtitle(
 		return err
 	}
 	outputPath := subtitleSidecarPath(firstNonEmpty(mediaPath, subtitle.FilePath), subtitle.LanguageID, format)
-	if err := os.WriteFile(outputPath, converted, 0o644); err != nil {
+	if err := writeSubtitleContent(outputPath, converted); err != nil {
 		return err
 	}
 	if err := recordGeneratedSubtitle(ctx, settings, item, outputPath, subtitle.LanguageID, format, subtitle.RetentionMode); err != nil {
@@ -155,20 +153,6 @@ func convertExternalSubtitle(
 	}
 	recordJobProgress(ctx, settings, eventBroker, progressInt32(100), "Subtitle conversion complete")
 	return nil
-}
-
-func runSubtitleExtractCommand(ctx context.Context, inputPath string, subtitleIndex int, outputPath string) error {
-	if err := os.MkdirAll(filepath.Dir(outputPath), 0o755); err != nil {
-		return err
-	}
-	_, err := mediatools.RunOutput(ctx, mediatools.CommandSpec{
-		Name:           "ffmpeg",
-		Args:           []string{"-y", "-i", inputPath, "-map", fmt.Sprintf("0:s:%d", subtitleIndex), outputPath},
-		Timeout:        30 * time.Minute,
-		MaxOutputBytes: 16 * 1024,
-		MaxStderrBytes: 64 * 1024,
-	})
-	return err
 }
 
 func runSubtitleEmbedCommand(ctx context.Context, mediaPath string, subtitlePath string, outputPath string, languageID string, subtitleIndex int) error {
@@ -205,6 +189,8 @@ func recordGeneratedSubtitle(ctx context.Context, settings *storage.SettingsStor
 }
 
 func subtitleTrackCandidate(item storage.MediaItem, args FulfillmentActionArgs) (storage.MediaFileTrackFact, bool) {
+	var fallback storage.MediaFileTrackFact
+	found := false
 	for _, fact := range item.FileFacts {
 		if args.FilePath != "" && fact.FilePath != args.FilePath {
 			continue
@@ -213,15 +199,32 @@ func subtitleTrackCandidate(item storage.MediaItem, args FulfillmentActionArgs) 
 			if track.TrackType != "subtitle" || !fulfillmentLanguageMatches(args, stringPtrValue(track.LanguageID)) {
 				continue
 			}
-			if args.TrackID == "" || args.TrackID == track.ID.String() {
-				return track, true
+			if args.TrackID != "" && args.TrackID != track.ID.String() {
+				continue
 			}
+			if args.TrackID == "" {
+				if _, err := subtitleOutputFormat(item, stringPtrValue(track.LanguageID), subtitleformats.TrackFormat(track.Format, track.Codec)); err != nil {
+					fallback, found = track, true
+					continue
+				}
+			}
+			return track, true
 		}
 	}
-	return storage.MediaFileTrackFact{}, false
+	return fallback, found
 }
 
 func externalSubtitleCandidate(item storage.MediaItem, args FulfillmentActionArgs) (storage.MediaItemSubtitle, bool) {
+	var fallback storage.MediaItemSubtitle
+	found := false
+	usable := func(subtitle storage.MediaItemSubtitle) bool {
+		_, err := subtitleFileOutputFormat(item, subtitle)
+		if err == nil || args.OtherFileID != "" || args.ExternalSubtitleID != "" {
+			return true
+		}
+		fallback, found = subtitle, true
+		return false
+	}
 	for _, subtitle := range item.ExternalSubtitles {
 		if args.ExternalSubtitleID != "" && subtitle.ID.String() != args.ExternalSubtitleID {
 			continue
@@ -229,17 +232,24 @@ func externalSubtitleCandidate(item storage.MediaItem, args FulfillmentActionArg
 		if !fulfillmentLanguageMatches(args, subtitle.LanguageID) || !sameMediaBase(subtitle.FilePath, args.FilePath) {
 			continue
 		}
-		if args.OtherFileID == "" || args.OtherFileID == subtitle.ID.String() {
+		if (args.OtherFileID == "" || args.OtherFileID == subtitle.ID.String()) && usable(subtitle) {
 			return subtitle, true
 		}
 	}
 	for _, sidecar := range item.Sidecars {
-		if !sidecarMatchesArgs(item.ID, sidecar, args) {
+		if args.ExternalSubtitleID != "" || !sidecarMatchesArgs(item.ID, sidecar, args) {
 			continue
 		}
-		return storage.MediaItemSubtitle{MediaItemID: item.ID, LanguageID: stringPtrValue(sidecar.LanguageID), Format: stringPtrValue(sidecar.Format), FilePath: sidecar.FilePath, Selected: true, RetentionMode: subtitleRetentionModeForProfile(item.SubtitleMode)}, true
+		subtitle := storage.MediaItemSubtitle{
+			MediaItemID: item.ID, LanguageID: stringPtrValue(sidecar.LanguageID),
+			Format: stringPtrValue(sidecar.Format), FilePath: sidecar.FilePath,
+			Selected: true, RetentionMode: subtitleRetentionModeForProfile(item.SubtitleMode),
+		}
+		if usable(subtitle) {
+			return subtitle, true
+		}
 	}
-	return storage.MediaItemSubtitle{}, false
+	return fallback, found
 }
 
 func sidecarMatchesArgs(mediaItemID uuid.UUID, sidecar storage.MediaItemSidecar, args FulfillmentActionArgs) bool {

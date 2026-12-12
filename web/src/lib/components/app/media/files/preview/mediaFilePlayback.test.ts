@@ -81,6 +81,17 @@ describe('media file playback helpers', () => {
 		).toBeUndefined();
 	});
 
+	it('keeps bitmap tracks out of the WebVTT preview', () => {
+		const row = playbackRow();
+		for (const codec of ['hdmv_pgs_subtitle', 'PGS', '.sup']) {
+			row.tracks.push({ type: 'subtitle', index: row.tracks.length + 5, codec });
+		}
+		expect(mediaFileTextTracks('media-1', row).map((track) => track.key)).toEqual([
+			'subtitle-4',
+			'chapters'
+		]);
+	});
+
 	it('builds subtitle and chapter text tracks for Video.js', () => {
 		const tracks = mediaFileTextTracks('media-1', playbackRow());
 

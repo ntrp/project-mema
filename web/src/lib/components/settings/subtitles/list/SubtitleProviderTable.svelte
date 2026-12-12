@@ -51,29 +51,44 @@
 					</td>
 					<td class="px-3 py-2">
 						<Badge variant="outline">{runtimeLabel(provider.runtimeStatus)}</Badge>
+						{#if !supported}
+							<p class="text-xs text-muted-foreground">{provider.runtimeMessage}</p>
+						{/if}
 					</td>
-					<td class="px-3 py-2">{provider.enabled ? 'Enabled' : 'Disabled'}</td>
+					<td class="px-3 py-2">{supported && provider.enabled ? 'Enabled' : 'Disabled'}</td>
 					<td class="px-3 py-2">
-						<IntegrationTestStatus
-							enabled={provider.enabled}
-							result={testResults[provider.id]}
-							testing={testingId === provider.id}
-						/>
+						{#if supported}
+							<IntegrationTestStatus
+								enabled={provider.enabled}
+								result={testResults[provider.id]}
+								testing={testingId === provider.id}
+							/>
+						{:else}
+							Unavailable
+						{/if}
 					</td>
 					<td class="px-3 py-2">
 						<div class="flex justify-end gap-2">
-							<Button type="button" size="sm" variant="outline" onclick={() => onEdit(provider)}>
-								Edit
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								disabled={!supported || testingId === provider.id}
-								onclick={() => onTest(provider.id)}
-							>
-								Test
-							</Button>
+							{#if supported}
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={entry?.runtimeStatus !== 'supported'}
+									onclick={() => onEdit(provider)}
+								>
+									Edit
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={testingId === provider.id}
+									onclick={() => onTest(provider.id)}
+								>
+									Test
+								</Button>
+							{/if}
 							<ConfirmActionButton
 								label={`Delete ${provider.name}`}
 								title="Delete subtitle provider"

@@ -22,6 +22,7 @@ import (
 	"media-manager/internal/logging"
 	"media-manager/internal/metadata"
 	"media-manager/internal/storage"
+	"media-manager/internal/subtitles"
 	"media-manager/internal/web"
 )
 
@@ -92,7 +93,8 @@ func newConnectedApp(cfg config.Config, pool *pgxpool.Pool) (*connectedApp, erro
 	metadataService := metadata.NewService(httpClient, settingsStore)
 	metadataService.ConfigureAniDBArtworkCache(cfg.MediaDataDir)
 	eventBroker := events.NewBroker()
-	jobClient, err := jobs.NewClient(pool, settingsStore, indexerService, downloadClientService, eventBroker)
+	subtitleService := subtitles.NewServiceForEnvironment(httpClient, cfg.IsDevelopment())
+	jobClient, err := jobs.NewClient(pool, settingsStore, indexerService, downloadClientService, subtitleService, eventBroker)
 	if err != nil {
 		return nil, fmt.Errorf("job client setup failed: %w", err)
 	}

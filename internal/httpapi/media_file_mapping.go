@@ -7,6 +7,7 @@ import (
 
 	"media-manager/internal/delivery"
 	"media-manager/internal/storage"
+	"media-manager/internal/subtitleformats"
 )
 
 func mediaFileInfoResponses(
@@ -18,12 +19,7 @@ func mediaFileInfoResponses(
 		file := MediaFileInfo{Path: path, Status: MediaFileInfoStatusMissing}
 		fileID := storage.MediaItemFileID(item, path)
 		file.FileId = &fileID
-		file.SubtitleSatisfaction = mediaFileSubtitleSatisfaction(
-			nil,
-			item.SubtitleTargets,
-			item.SubtitleMode,
-			externalSubtitleLanguagesForPath(item.ExternalSubtitles, item.Sidecars, path),
-		)
+		external := externalSubtitleLanguagesForPath(item.ExternalSubtitles, item.Sidecars, path)
 		tracks := []MediaFileTrack{}
 		otherFiles := []MediaFileOtherFile{}
 		if stat, err := os.Stat(path); err == nil && !stat.IsDir() {
@@ -38,12 +34,9 @@ func mediaFileInfoResponses(
 			if len(chapters) > 0 {
 				file.Chapters = &chapters
 			}
-			file.SubtitleSatisfaction = mediaFileSubtitleSatisfaction(
-				tracks,
-				item.SubtitleTargets,
-				item.SubtitleMode,
-				externalSubtitleLanguagesForPath(item.ExternalSubtitles, item.Sidecars, path),
-			)
+		}
+		file.SubtitleSatisfaction = mediaFileSubtitleSatisfaction(tracks, item.SubtitleTargets, item.SubtitleMode, external)
+		if file.Status == MediaFileInfoStatusAvailable {
 			otherFiles = mediaFileOtherFiles(item.ID, path, paths, item.SubtitleTargets, item.SubtitleMode, item.ExternalSubtitles, item.Sidecars, file.SubtitleSatisfaction)
 		}
 		applyMediaFileRequirementStates(&file, item, tracks, otherFiles)
@@ -77,7 +70,7 @@ func mediaFileSubtitleSatisfaction(
 	tracks []MediaFileTrack,
 	targets []storage.MediaProfileSubtitleTarget,
 	subtitleMode string,
-	externalLanguages []string,
+	external map[string][]string,
 ) *MediaFileSubtitleSatisfaction {
 	if len(targets) == 0 {
 		return &MediaFileSubtitleSatisfaction{
@@ -89,7 +82,6 @@ func mediaFileSubtitleSatisfaction(
 		}
 	}
 	embedded := mediaFileSubtitleLanguageSet(tracks)
-	external := languageSet(externalLanguages)
 	wanted := make([]string, 0, len(targets))
 	matched := []string{}
 	missing := []string{}
@@ -138,11 +130,11 @@ func subtitleTargetSatisfied(
 	target storage.MediaProfileSubtitleTarget,
 	subtitleMode string,
 	embedded map[string][]string,
-	external map[string]struct{},
+	external map[string][]string,
 ) bool {
 	language := languageMatchKey(target.LanguageID)
 	embeddedOK := subtitleFormatsSatisfyTarget(embedded[language], target.Formats)
-	_, externalOK := external[language]
+	externalOK := subtitleFormatsSatisfyTarget(external[language], target.Formats)
 	switch subtitleMode {
 	case "embedded":
 		return embeddedOK
@@ -168,17 +160,9 @@ func mediaFileSubtitleLanguageSet(tracks []MediaFileTrack) map[string][]string {
 }
 
 func subtitleFormatsSatisfyTarget(candidateFormats []string, targetFormats []string) bool {
-	if len(candidateFormats) == 0 {
-		return false
-	}
-	if len(targetFormats) == 0 {
-		return true
-	}
 	for _, candidate := range candidateFormats {
-		for _, target := range targetFormats {
-			if strings.EqualFold(strings.TrimSpace(candidate), strings.TrimSpace(target)) {
-				return true
-			}
+		if subtitleformats.AnyMatch(targetFormats, candidate) {
+			return true
 		}
 	}
 	return false
@@ -199,43 +183,30 @@ func externalSubtitleLanguagesForPath(
 	subtitles []storage.MediaItemSubtitle,
 	sidecars []storage.MediaItemSidecar,
 	path string,
-) []string {
-	languages := []string{}
-	seen := map[string]struct{}{}
-	for _, subtitle := range subtitles {
-		if !sameSubtitleMediaBase(subtitle.FilePath, path) {
-			continue
+) map[string][]string {
+	formats := map[string][]string{}
+	add := func(language, format, path string) {
+		if key := languageMatchKey(language); key != "" {
+			formats[key] = append(formats[key], subtitleformats.FileFormat(format, path))
 		}
-		languages = appendLanguage(languages, seen, subtitle.LanguageID)
+	}
+	for _, subtitle := range subtitles {
+		if sameSubtitleMediaBase(subtitle.FilePath, path) {
+			add(subtitle.LanguageID, subtitle.Format, subtitle.FilePath)
+		}
 	}
 	for _, sidecar := range sidecars {
-		if sidecar.MediaFilePath != path ||
-			sidecar.SidecarType != storage.MediaSidecarSubtitle ||
-			sidecar.LanguageID == nil ||
-			otherFileStatus(sidecar.FilePath) != MediaFileOtherFileStatusAvailable {
-			continue
+		if sidecar.MediaFilePath == path && sidecar.SidecarType == storage.MediaSidecarSubtitle &&
+			otherFileStatus(sidecar.FilePath) == MediaFileOtherFileStatusAvailable {
+			add(optionalStringValue(sidecar.LanguageID), optionalStringValue(sidecar.Format), sidecar.FilePath)
 		}
-		languages = appendLanguage(languages, seen, *sidecar.LanguageID)
 	}
 	for _, sidecar := range storage.MediaSidecarsForFile(path) {
-		if sidecar.Type != storage.MediaSidecarSubtitle || sidecar.LanguageID == "" {
-			continue
+		if sidecar.Type == storage.MediaSidecarSubtitle {
+			add(sidecar.LanguageID, sidecar.Format, sidecar.Path)
 		}
-		languages = appendLanguage(languages, seen, sidecar.LanguageID)
 	}
-	return languages
-}
-
-func appendLanguage(languages []string, seen map[string]struct{}, value string) []string {
-	language := languageMatchKey(value)
-	if language == "" {
-		return languages
-	}
-	if _, ok := seen[language]; ok {
-		return languages
-	}
-	seen[language] = struct{}{}
-	return append(languages, value)
+	return formats
 }
 
 func sameSubtitleMediaBase(subtitlePath string, mediaPath string) bool {
