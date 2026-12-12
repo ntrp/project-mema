@@ -4,122 +4,63 @@
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import { Skeleton } from '$lib/components/ui/skeleton';
+	import type { BadgeVariant } from '$lib/components/ui/badge';
 	import type { MediaItem, MediaType } from '$lib/settings/types';
-	import PosterPlaceholder from '$lib/components/app/media/posters/PosterPlaceholder.svelte';
-	import { isUnreleasedMedia } from '$lib/components/app/media/shared/mediaRelease';
-	import { mediaImageUrl } from '$lib/components/app/media/shared/mediaImage';
+	import PosterGrid from '$lib/components/app/discovery/PosterGrid.svelte';
+	import MediaPosterCard from '$lib/components/app/media/posters/MediaPosterCard.svelte';
 
 	interface Props {
 		mediaType: MediaType;
 		items: MediaItem[];
 		loading?: boolean;
 	}
-
 	let { mediaType, items, loading = false }: Props = $props();
+	const movies = $derived(mediaType === 'movie');
+	const label = $derived(movies ? 'Movies' : 'Series');
 
-	const heading = $derived(mediaType === 'movie' ? 'Added movies' : 'Added series');
-	const label = $derived(mediaType === 'movie' ? 'Movies' : 'Series');
-	const emptyText = $derived(
-		mediaType === 'movie' ? 'No movies added yet.' : 'No series added yet.'
-	);
-
-	function posterUrl(path?: string) {
-		return mediaImageUrl(path, 'w500');
-	}
-
-	function statusLabel(item: MediaItem) {
+	function status(item: MediaItem): { label: string; variant: BadgeVariant } {
 		switch (item.rollup?.state ?? item.status) {
 			case 'upgradeable':
-				return 'Upgradeable';
+				return { label: 'Upgradeable', variant: 'pending' };
 			case 'partial':
-				return 'Partial';
+				return { label: 'Partial', variant: 'pending' };
 			case 'downloaded':
-				return isContinuingSeries(item) ? 'Downloaded available episodes' : 'Downloaded';
+				return item.type === 'serie' && item.metadataStatus?.trim().toLowerCase() === 'continuing'
+					? { label: 'Downloaded available episodes', variant: 'info' }
+					: { label: 'Downloaded', variant: 'success' };
 			case 'downloading':
-				return 'Downloading';
+				return { label: 'Downloading', variant: 'info' };
 			default:
-				return 'Missing';
+				return { label: 'Missing', variant: 'destructive' };
 		}
-	}
-
-	function statusLineClass(item: MediaItem) {
-		const state = item.rollup?.state ?? item.status;
-		if (state === 'downloaded') {
-			return isContinuingSeries(item) ? 'bg-sky-300' : 'bg-green-500';
-		}
-		if (state === 'downloading') {
-			return 'bg-primary';
-		}
-		if (state === 'partial' || state === 'upgradeable') return 'bg-amber-400';
-		return 'bg-destructive';
-	}
-
-	function isContinuingSeries(item: MediaItem) {
-		return item.type === 'serie' && item.metadataStatus?.trim().toLowerCase() === 'continuing';
 	}
 </script>
 
-<PageHeading eyebrow={label} title={heading} titleId="home-title" />
-
-{#if loading}
-	<div
-		class="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,220px))] sm:gap-5"
-		role="status"
-		aria-label={`Loading ${label.toLowerCase()}`}
-	>
-		{#each { length: 8 }}
-			<Skeleton class="min-w-0 aspect-[2/3] rounded-md" aria-hidden="true" />
-		{/each}
-	</div>
-{:else if items.length === 0}
-	<EmptyState
-		class="my-[18px] grid min-h-60 w-full place-items-center content-center gap-[18px] text-center"
-	>
-		<p class="m-0 text-lg font-black text-foreground">{emptyText}</p>
-		<Button href={resolve('/discover')}>
-			<CompassIcon aria-hidden="true" />
-			<span>Discover</span>
-		</Button>
-	</EmptyState>
-{:else}
-	<div
-		class="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,220px))] sm:gap-5"
-	>
+<PageHeading eyebrow={label} title="Added {label.toLowerCase()}" titleId="home-title" />
+{#if loading || items.length}
+	<PosterGrid {loading} loadingLabel="Loading {label.toLowerCase()}">
 		{#each items as item (item.id)}
-			<a
-				class={`${isUnreleasedMedia(item) ? 'border-yellow-400 hover:border-yellow-300 focus-visible:border-yellow-300 ' : 'border-border hover:border-primary/50 focus-visible:border-primary/50 '}group/library relative block isolate overflow-hidden rounded-md border bg-card text-foreground no-underline transition-[transform,border-color,box-shadow] duration-150 hover:z-[2] hover:-translate-y-1.5 hover:scale-[1.04] hover:shadow-xl focus-visible:z-[2] focus-visible:-translate-y-1.5 focus-visible:scale-[1.04] focus-visible:shadow-xl focus-visible:outline-none max-sm:hover:-translate-y-0.5 max-sm:hover:scale-[1.02] max-sm:focus-visible:-translate-y-0.5 max-sm:focus-visible:scale-[1.02]`}
-				href={mediaType === 'movie'
+			<MediaPosterCard
+				result={{
+					title: item.title,
+					type: item.type,
+					year: item.year,
+					posterPath: item.posterPath,
+					overview: item.overview,
+					releaseDate: item.releaseDate ?? item.firstAirDate
+				}}
+				detailsHref={movies
 					? resolve('/movies/[id]', { id: item.id })
 					: resolve('/series/[id]', { id: item.id })}
-				aria-label={`Open ${item.title} details`}
-			>
-				<div class="aspect-[2/3] overflow-hidden bg-card">
-					{#if posterUrl(item.posterPath)}
-						<img
-							class="block h-full w-full object-cover"
-							src={posterUrl(item.posterPath)}
-							alt=""
-							loading="lazy"
-						/>
-					{:else}
-						<PosterPlaceholder label={item.title} class="h-full min-h-0" />
-					{/if}
-				</div>
-				<div
-					class="pointer-events-none absolute inset-0 z-[2] flex flex-col justify-end gap-1.5 bg-card/70 px-[13px] pt-[58px] pb-[13px] opacity-0 transition-opacity duration-150 group-hover/library:opacity-100 group-focus-visible/library:opacity-100"
-				>
-					<span class="text-sm leading-none text-primary-foreground">{item.year ?? 'Unknown'}</span>
-					<h3 class="m-0 text-xl leading-tight text-primary-foreground">{item.title}</h3>
-					<p class="line-clamp-4 m-0 text-[13px] leading-tight text-primary-foreground">
-						{item.overview ?? 'No overview available.'}
-					</p>
-				</div>
-				<span
-					class={`absolute right-0 bottom-0 left-0 z-[4] h-[5px] ${statusLineClass(item)}`}
-					aria-label={statusLabel(item)}
-				></span>
-			</a>
+				status={status(item)}
+			/>
 		{/each}
-	</div>
+	</PosterGrid>
+{:else}
+	<EmptyState
+		title="No {label.toLowerCase()} added yet."
+		class="min-h-60 items-center justify-center gap-4 text-center"
+	>
+		<Button href={resolve('/discover')}><CompassIcon aria-hidden="true" /> Discover</Button>
+	</EmptyState>
 {/if}

@@ -84,11 +84,6 @@ function videoRows(info?: MediaFilePreviewInfo, playbackStats?: MediaFilePlaybac
 	return rows;
 }
 
-export function mediaTrackActionClass(action: NonNullable<MediaFileInfoSection['action']>) {
-	if (action === 'transcode') return 'border-amber-300/35 bg-amber-400/20 text-amber-100';
-	return 'border-emerald-300/35 bg-emerald-400/20 text-emerald-100';
-}
-
 export function formatBitRate(value?: string) {
 	const bits = Number(value);
 	if (!Number.isFinite(bits) || bits <= 0) return '-';

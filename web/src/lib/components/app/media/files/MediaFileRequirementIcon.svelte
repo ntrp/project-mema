@@ -29,9 +29,9 @@
 	const iconClass = $derived(
 		cn(
 			'size-4',
-			status.state === 'satisfied' && 'text-emerald-600',
-			(status.state === 'partial' || status.state === 'pending') && 'text-orange-500',
-			status.state === 'missing' && 'text-destructive',
+			status.state === 'satisfied' && 'text-success',
+			(status.state === 'partial' || status.state === 'pending') && 'text-warning',
+			status.state === 'missing' && 'text-danger',
 			status.state === 'ignored' && 'text-muted-foreground'
 		)
 	);
@@ -96,24 +96,19 @@
 </script>
 
 <Tooltip.Root>
-	<Tooltip.Trigger>
-		{#snippet child({ props })}
-			<span
-				{...props}
-				class="inline-flex h-6 w-6 items-center justify-center rounded-sm"
-				aria-label={`${label}. ${detail}`}
-			>
-				{#if type === 'video'}
-					<VideoIcon class={iconClass} aria-hidden="true" />
-				{:else if type === 'container'}
-					<PackageIcon class={iconClass} aria-hidden="true" />
-				{:else if type === 'audio'}
-					<MusicIcon class={iconClass} aria-hidden="true" />
-				{:else}
-					<CaptionsIcon class={iconClass} aria-hidden="true" />
-				{/if}
-			</span>
-		{/snippet}
+	<Tooltip.Trigger
+		class="inline-flex size-6 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		aria-label={`${label}. ${detail}`}
+	>
+		{#if type === 'video'}
+			<VideoIcon class={iconClass} aria-hidden="true" />
+		{:else if type === 'container'}
+			<PackageIcon class={iconClass} aria-hidden="true" />
+		{:else if type === 'audio'}
+			<MusicIcon class={iconClass} aria-hidden="true" />
+		{:else}
+			<CaptionsIcon class={iconClass} aria-hidden="true" />
+		{/if}
 	</Tooltip.Trigger>
 	<Tooltip.Content class="max-w-96">
 		<span class="grid gap-2">

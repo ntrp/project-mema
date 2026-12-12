@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
 	import XIcon from '@lucide/svelte/icons/x';
 	import CustomFormatParsingResults from '$lib/components/settings/custom-formats/CustomFormatParsingResults.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { onDestroy } from 'svelte';
@@ -51,28 +53,16 @@
 			class="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-end gap-2.5 rounded-md border border-border bg-card p-2.5 max-sm:grid-cols-1"
 		>
 			<ListChecksIcon aria-hidden="true" />
-			<label class="grid gap-1">
+			<Label class="grid gap-1">
 				<span>Release title</span>
 				<Input bind:value={() => fileName, updateFileName} type="text" maxlength={500} />
-			</label>
-			<Button
-				type="button"
-				variant="outline"
-				size="icon"
-				aria-label="Clear file name"
-				onclick={clearFileName}
-			>
-				<XIcon aria-hidden="true" />
-			</Button>
+			</Label>
+			<IconButton label="Clear file name" size="icon" icon={XIcon} onclick={clearFileName} />
 		</div>
 	</div>
 
 	{#if error}
-		<p
-			class="m-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 font-bold text-destructive"
-		>
-			{error}
-		</p>
+		<Notice>{error}</Notice>
 	{/if}
 
 	{#if loading}

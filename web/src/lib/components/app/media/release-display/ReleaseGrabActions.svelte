@@ -54,7 +54,7 @@
 						<Button
 							type="button"
 							size="icon-sm"
-							class="bg-emerald-600 text-white hover:bg-emerald-700"
+							variant="default"
 							aria-label="Grab release"
 							disabled={grabDisabled}
 							onclick={() => onGrab(item, release)}
@@ -78,7 +78,7 @@
 					<Button
 						type="button"
 						size="icon-sm"
-						class="bg-amber-400 text-amber-950 hover:bg-amber-500"
+						variant="outline"
 						aria-label="Grab with override"
 						disabled={grabDisabled}
 						onclick={() => onGrab(item, release, true)}

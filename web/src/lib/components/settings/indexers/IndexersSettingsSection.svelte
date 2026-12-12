@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import IndexerForm from '$lib/components/settings/indexers/IndexerForm.svelte';
 	import IndexerSearchSettingsPanel from '$lib/components/settings/indexers/IndexerSearchSettings.svelte';
 	import IndexerTable from '$lib/components/settings/indexers/IndexerTable.svelte';
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import * as Card from '$lib/components/ui/card';
@@ -132,7 +133,7 @@
 {/if}
 <div class="space-y-4">
 	<div class="flex justify-end">
-		<SettingsAddButton label="Add indexer" onclick={openModal} />
+		<AddButton label="Add indexer" onclick={openModal} />
 	</div>
 	<IndexerTable {indexers} onEdit={editIndexer} {onDelete} {onTest} {testingId} {testResults} />
 	{#if !setup}
@@ -152,7 +153,7 @@
 			</Card.Header>
 			{#if catalogError}
 				<Card.Content>
-					<p class="m-0 text-sm text-destructive">{catalogError}</p>
+					<Notice>{catalogError}</Notice>
 				</Card.Content>
 			{/if}
 		</Card.Root>

@@ -32,14 +32,14 @@ export function statusLabel(status: MediaItemStatus) {
 	}
 }
 
-export function statusBadgeClass(status: MediaItemStatus) {
+export function statusBadgeVariant(status: MediaItemStatus) {
 	switch (status) {
 		case 'downloaded':
-			return 'border-emerald-500 text-emerald-300';
+			return 'success';
 		case 'downloading':
-			return 'border-primary text-primary';
+			return 'info';
 		default:
-			return 'border-destructive text-destructive';
+			return 'destructive';
 	}
 }
 

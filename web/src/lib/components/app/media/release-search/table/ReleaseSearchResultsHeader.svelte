@@ -132,6 +132,6 @@
 				<Tooltip.Content>Match</Tooltip.Content>
 			</Tooltip.Root>
 		</Table.Head>
-		<Table.Head />
+		<Table.Head><span class="sr-only">Actions</span></Table.Head>
 	</Table.Row>
 </Table.Header>

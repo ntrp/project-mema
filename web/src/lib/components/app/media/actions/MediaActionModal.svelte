@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -102,9 +103,7 @@
 				onSeriesTypeChange={(type) => (selectedSeriesType = type)}
 			/>
 			{#if libraryFolders.length === 0}
-				<p class="m-0 text-sm leading-6 font-semibold text-destructive">
-					Add a library folder in Settings before adding monitored media.
-				</p>
+				<Notice>Add a library folder in Settings before adding monitored media.</Notice>
 			{/if}
 		{:else}
 			<p class="m-0 text-sm leading-6 text-muted-foreground">
@@ -133,7 +132,7 @@
 				disabled={!canConfirm || saving || (isAdmin && libraryFolders.length === 0)}
 			>
 				{#if saving}
-					<LoaderCircleIcon class="animate-spin" aria-hidden="true" />
+					<LoaderCircleIcon class="motion-safe:animate-spin" aria-hidden="true" />
 				{:else}
 					<PlusIcon aria-hidden="true" />
 				{/if}

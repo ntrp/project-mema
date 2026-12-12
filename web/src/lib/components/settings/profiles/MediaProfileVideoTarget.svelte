@@ -1,7 +1,7 @@
 <script lang="ts">
 	import VideoIcon from '@lucide/svelte/icons/video';
 	import MediaProfileQualitySelector from '$lib/components/settings/profiles/MediaProfileQualitySelector.svelte';
-	import ProfileTargetMultiSelect from '$lib/components/settings/profiles/ProfileTargetMultiSelect.svelte';
+	import MultiSelect from '$lib/components/shared/filters/MultiSelect.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import type { MediaProfileForm, QualitySizeSetting } from '$lib/settings/types';
 	import { hdrFormatOptions, pixelFormatOptions, videoCodecOptions } from './profileTargetOptions';
@@ -34,7 +34,7 @@
 	</Card.Header>
 	<Card.Content class="grid gap-3 mt-3">
 		<div class="grid gap-3 rounded-md bg-muted/30 p-3 text-sm md:grid-cols-3">
-			<ProfileTargetMultiSelect
+			<MultiSelect
 				id="video-target-codecs"
 				label="Video codec"
 				values={form.videoTarget.codecs ?? []}
@@ -42,7 +42,7 @@
 				placeholder="Any codec"
 				onChange={(values) => patchVideo({ codecs: values })}
 			/>
-			<ProfileTargetMultiSelect
+			<MultiSelect
 				id="video-target-hdr"
 				label="HDR"
 				values={form.videoTarget.hdrFormats ?? []}
@@ -50,7 +50,7 @@
 				placeholder="Any HDR format"
 				onChange={(values) => patchVideo({ hdrFormats: values })}
 			/>
-			<ProfileTargetMultiSelect
+			<MultiSelect
 				id="video-target-pixel-formats"
 				label="Pixel format"
 				values={form.videoTarget.pixelFormats ?? []}

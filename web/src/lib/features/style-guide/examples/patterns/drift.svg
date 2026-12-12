@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
+	<defs>
+		<linearGradient id="ocean" x2="0" y2="1">
+			<stop stop-color="#55bfc0"/><stop offset="1" stop-color="#05243d"/>
+		</linearGradient>
+		<linearGradient id="sky" x2="0" y2="1">
+			<stop stop-color="#d5edde"/><stop offset="1" stop-color="#f4dba3"/>
+		</linearGradient>
+	</defs>
+	<path fill="url(#sky)" d="M0 0h300v215H0z"/>
+	<circle cx="181" cy="127" r="44" fill="#ff865b"/>
+	<path fill="#48a79d" d="M0 192l49-25 16 6 14-9 85 32 41-14 40 4 55-32v64H0z"/>
+	<path fill="url(#ocean)" d="M0 195h300v255H0z"/>
+	<path fill="#9bdcd0" d="M0 206h190l-98 5zm300 12H146l88 3zm0 48H181l27-6zm-300 9h102l-41 4z"/>
+	<path fill="#eeeece" d="M150 154l-35 91h35zm5 12v79h26z"/>
+	<path fill="#103348" d="M106 249h87l-14 10h-56z"/>
+	<path fill="#286076" d="M-25 300q75-43 186 7t180-8v167H-25z"/>
+	<path fill="#103952" d="M-20 369q65-85 174-34t172-4v134H-20z"/>
+	<text x="156" y="391" text-anchor="middle" fill="#fff3d4" font-family="serif" font-size="54" letter-spacing="9">DRIFT</text>
+</svg>

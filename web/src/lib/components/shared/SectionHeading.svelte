@@ -25,7 +25,7 @@
 	}: Props = $props();
 </script>
 
-<div class={cn('mb-4 flex items-center justify-between gap-3', className)}>
+<div class={cn('mb-4 flex flex-wrap items-center justify-between gap-3', className)}>
 	<div class="min-w-0">
 		{#if titleContent}
 			{@render titleContent()}
@@ -38,20 +38,32 @@
 			{#if href}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
-					class="inline-flex items-center gap-2 text-foreground no-underline hover:text-primary-hover focus-visible:text-primary-hover focus-visible:outline-none"
+					class="inline-flex items-center gap-2 text-foreground no-underline hover:text-primary-hover focus-visible:text-primary-hover rounded-md focus-visible:outline-2 focus-visible:outline-ring"
 					{href}
 				>
-					<h2 id={titleId} class="m-0 text-3xl font-semibold text-foreground">{title}</h2>
+					<h2
+						id={titleId}
+						class="m-0 text-2xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-3xl"
+					>
+						{title}
+					</h2>
 					{@render children?.()}
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{:else}
-				<h2 id={titleId} class="m-0 text-3xl font-semibold text-foreground">{title}</h2>
+				<h2
+					id={titleId}
+					class="m-0 text-2xl font-semibold tracking-tight wrap-anywhere text-foreground sm:text-3xl"
+				>
+					{title}
+				</h2>
 			{/if}
 		{/if}
 	</div>
 	{#if actions}
-		<div class="inline-flex items-center gap-2 text-xs font-black text-muted-foreground">
+		<div
+			class="inline-flex max-w-full flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground"
+		>
 			{@render actions()}
 		</div>
 	{/if}

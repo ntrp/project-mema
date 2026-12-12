@@ -1,9 +1,9 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
 	import type { MediaProfileForm, QualitySizeSetting } from '$lib/settings/types';
 	import MediaProfileDecisionSettings from './MediaProfileDecisionSettings.svelte';
 
@@ -20,19 +20,12 @@
 	);
 	let selectedQualities = $derived(
 		form.qualityIds.map((qualityId) => ({
-			id: qualityId,
-			name: qualityNames.get(qualityId) ?? qualityId
+			value: qualityId,
+			label: qualityNames.get(qualityId) ?? qualityId
 		}))
 	);
 	function patch(patchValue: Partial<MediaProfileForm>) {
 		onChange({ ...form, ...patchValue });
-	}
-
-	function upgradeUntilLabel() {
-		return (
-			selectedQualities.find((quality) => quality.id === form.upgradeUntilQualityId)?.name ??
-			'No quality cutoff'
-		);
 	}
 </script>
 
@@ -43,8 +36,9 @@
 	<Card.Content class="grid gap-4">
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="grid gap-2 text-sm">
-				<Label>Name</Label>
+				<Label for="profile-name">Name</Label>
 				<Input
+					id="profile-name"
 					value={form.name}
 					type="text"
 					maxlength={200}
@@ -63,18 +57,16 @@
 
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="grid gap-2 text-sm">
-				<Label>Target container</Label>
-				<Select.Root
-					type="single"
+				<Label for="profile-container">Target container</Label>
+				<Choice
+					id="profile-container"
+					options={[
+						{ value: 'mkv', label: 'MKV' },
+						{ value: 'mp4', label: 'MP4' }
+					]}
 					value={form.finalContainer}
 					onValueChange={(value: string) => patch({ finalContainer: value as 'mkv' | 'mp4' })}
-				>
-					<Select.Trigger class="w-full">{form.finalContainer.toUpperCase()}</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="mkv" label="MKV" />
-						<Select.Item value="mp4" label="MP4" />
-					</Select.Content>
-				</Select.Root>
+				/>
 			</div>
 		</div>
 
@@ -88,27 +80,22 @@
 
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="grid gap-2 text-sm">
-				<Label>Upgrade until</Label>
-				<Select.Root
-					type="single"
+				<Label for="profile-cutoff">Upgrade until</Label>
+				<Choice
+					id="profile-cutoff"
+					placeholder="No quality cutoff"
+					options={[{ value: '', label: 'No quality cutoff' }, ...selectedQualities]}
 					value={form.upgradeUntilQualityId ?? ''}
 					disabled={!form.upgradesAllowed || selectedQualities.length === 0}
 					onValueChange={(value: string) => patch({ upgradeUntilQualityId: value || undefined })}
-				>
-					<Select.Trigger class="w-full">{upgradeUntilLabel()}</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="" label="No quality cutoff" />
-						{#each selectedQualities as quality (quality.id)}
-							<Select.Item value={quality.id} label={quality.name} />
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				/>
 			</div>
 			<MediaProfileDecisionSettings {form} onChange={(value) => onChange(value)} />
 
 			<div class="grid gap-2 text-sm">
-				<Label>Minimum custom format score</Label>
+				<Label for="minimum-score">Minimum custom format score</Label>
 				<Input
+					id="minimum-score"
 					type="number"
 					value={form.minimumCustomFormatScore}
 					inputmode="numeric"
@@ -117,8 +104,9 @@
 				/>
 			</div>
 			<div class="grid gap-2 text-sm">
-				<Label>Upgrade until custom format score</Label>
+				<Label for="upgrade-score">Upgrade until custom format score</Label>
 				<Input
+					id="upgrade-score"
 					type="number"
 					value={form.upgradeUntilCustomFormatScore}
 					inputmode="numeric"
@@ -127,8 +115,9 @@
 				/>
 			</div>
 			<div class="grid gap-2 text-sm">
-				<Label>Minimum score increment</Label>
+				<Label for="score-increment">Minimum score increment</Label>
 				<Input
+					id="score-increment"
 					type="number"
 					min="0"
 					value={form.minimumCustomFormatScoreIncrement}

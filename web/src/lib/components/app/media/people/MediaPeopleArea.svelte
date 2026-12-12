@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import MediaMetadataHero from '$lib/components/app/media/metadata/MediaMetadataHero.svelte';
 	import MediaMetadataShell from '$lib/components/app/media/metadata/MediaMetadataShell.svelte';
@@ -41,9 +43,9 @@
 </script>
 
 {#if loading}
-	<section class="min-h-[220px] rounded-md border border-border bg-card p-5">
-		<p class="m-0 text-sm leading-6 text-muted-foreground">Loading {pageTitle.toLowerCase()}</p>
-	</section>
+	<Card class="min-h-[220px] p-5">
+		<InlineSpinner label={`Loading ${pageTitle.toLowerCase()}`} />
+	</Card>
 {:else if !detail}
 	<EmptyState
 		title={`${pageTitle} not available`}
@@ -59,7 +61,7 @@
 		/>
 
 		<div class="grid items-start gap-7">
-			<main class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
+			<div class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
 				{#each groups as group (group.title)}
 					<section aria-labelledby={`people-${group.title.toLowerCase().replaceAll(' ', '-')}`}>
 						<SectionHeading
@@ -82,7 +84,7 @@
 						</div>
 					</section>
 				{/each}
-			</main>
+			</div>
 		</div>
 	</MediaMetadataShell>
 {/if}

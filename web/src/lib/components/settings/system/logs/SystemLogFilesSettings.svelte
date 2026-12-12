@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
@@ -44,7 +45,7 @@
 
 <Card class="gap-4 p-5" aria-label="Log files">
 	{#if errorMessage || loadError}
-		<p class="m-0 font-bold text-destructive">{errorMessage || loadError}</p>
+		<Notice>{errorMessage || loadError}</Notice>
 	{/if}
 
 	<Table.Root>
@@ -53,7 +54,7 @@
 				<Table.Head>Name</Table.Head>
 				<Table.Head>Size</Table.Head>
 				<Table.Head>Modified</Table.Head>
-				<Table.Head></Table.Head>
+				<Table.Head><span class="sr-only">Actions</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>

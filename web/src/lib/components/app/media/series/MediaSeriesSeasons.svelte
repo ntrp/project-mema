@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
 	import MediaFileSummary from '$lib/components/app/media/files/MediaFileSummary.svelte';
 	import MediaFileDeleteModal from '$lib/components/app/media/files/MediaFileDeleteModal.svelte';
 	import MediaFileSearchModal from '$lib/components/app/media/files/MediaFileSearchModal.svelte';
@@ -88,7 +89,7 @@
 
 {#if seasons.length > 0}
 	<section aria-labelledby="metadata-seasons-title">
-		<h2 id="metadata-seasons-title" class="m-0 text-3xl font-semibold text-foreground">Files</h2>
+		<SectionHeading title="Files" titleId="metadata-seasons-title" />
 		<div class="grid gap-2.5">
 			<MediaRootPanel {item} {libraryFolders} {canManage} {onSaveOptions} />
 			<h3 class="m-0 text-xl font-semibold text-foreground">Seasons</h3>
@@ -96,17 +97,15 @@
 				{@const seasonRows = seasonEpisodeRows(season, mediaRows, activities, item.id)}
 				{@const summary = seasonFileSummary(seasonRows)}
 				<MediaSeasonPanel summary={summary.label} size={summary.size} tone={summary.tone}>
-					{#snippet title()}
-						<span class="inline-flex min-w-0 items-center gap-2.5">
-							<MediaSeriesMonitorBookmark
-								name={season.name}
-								monitored={seasonMonitored(season)}
-								target="season"
-								disabled={!canManage}
-								onToggle={() => saveSeasonMonitor(season)}
-							/>
-							<span>{season.name}</span>
-						</span>
+					{#snippet title()}<span>{season.name}</span>{/snippet}
+					{#snippet leading()}
+						<MediaSeriesMonitorBookmark
+							name={season.name}
+							monitored={seasonMonitored(season)}
+							target="season"
+							disabled={!canManage}
+							onToggle={() => saveSeasonMonitor(season)}
+						/>
 					{/snippet}
 					{#snippet actions()}
 						<MediaSeasonActions

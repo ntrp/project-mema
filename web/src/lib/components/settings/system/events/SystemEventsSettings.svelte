@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { onMount } from 'svelte';
 	import type { SystemEvent } from '$lib/settings/types';
 	import LivePulseDot from '$lib/components/shared/LivePulseDot.svelte';
@@ -120,7 +121,7 @@
 
 	<Card.Content class="grid gap-4">
 		{#if errorMessage}
-			<p class="m-0 font-bold text-destructive">{errorMessage}</p>
+			<Notice>{errorMessage}</Notice>
 		{/if}
 		{#if message}
 			<p class="m-0 text-sm leading-6 text-muted-foreground">{message}</p>

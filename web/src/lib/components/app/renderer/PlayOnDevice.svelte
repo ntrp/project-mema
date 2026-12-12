@@ -1,4 +1,8 @@
 <script lang="ts">
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
+	import EmptyState from '$lib/components/shared/EmptyState.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import CastIcon from '@lucide/svelte/icons/cast';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { Button } from '$lib/components/ui/button';
@@ -74,21 +78,20 @@
 			<div class="grid gap-2">
 				<div class="flex items-center justify-between">
 					<p class="text-sm font-medium">Available devices</p>
-					<Button
-						type="button"
+					<IconButton
+						icon={RefreshCwIcon}
+						label="Refresh devices"
 						variant="ghost"
-						size="icon-sm"
-						aria-label="Refresh devices"
-						disabled={loading}
+						aria-busy={loading}
+						disabled={loading || !!playingId}
 						onclick={() => void loadRenderers()}
-					>
-						<RefreshCwIcon class={loading ? 'animate-spin' : undefined} aria-hidden="true" />
-					</Button>
+					/>
 				</div>
 				{#each renderers as renderer (renderer.id)}
-					<button
-						type="button"
-						class="flex items-center justify-between rounded-md border border-border px-3 py-2 text-left hover:bg-muted disabled:opacity-60"
+					<Button
+						variant="outline"
+						aria-busy={playingId === renderer.id}
+						class="h-auto justify-between gap-3 px-3 py-2 text-left whitespace-normal"
 						disabled={playingId !== '' || !renderer.supports.play}
 						onclick={() => void play(renderer)}
 					>
@@ -99,20 +102,27 @@
 								{renderer.modelName}
 							</span>
 						</span>
-						<span class="text-xs">{playingId === renderer.id ? 'Starting…' : 'Play'}</span>
-					</button>
+						<span class="text-xs"
+							>{!renderer.supports.play
+								? 'Playback unavailable'
+								: playingId === renderer.id
+									? 'Starting…'
+									: 'Play'}</span
+						>
+					</Button>
 				{:else}
-					{#if !loading}
-						<p class="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-							No renderers are online. Check the device and DLNA interfaces, then refresh.
-						</p>
+					{#if loading}<InlineSpinner label="Finding devices" />
+					{:else if !error}
+						<EmptyState
+							description="No renderers are online. Check the device and DLNA interfaces, then refresh."
+						/>
 					{/if}
 				{/each}
 			</div>
 		{/if}
 
 		{#if error}
-			<p class="text-sm text-destructive" role="alert">{error} Check the device and try again.</p>
+			<Notice>{error} Check the device and try again.</Notice>
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

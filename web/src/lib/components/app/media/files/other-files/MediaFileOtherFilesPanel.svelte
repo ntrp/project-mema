@@ -102,7 +102,7 @@
 				class={cn(
 					'grid items-start gap-3 border-b border-border p-4 last:border-b-0 lg:grid-cols-[minmax(220px,1fr)_96px_96px_116px_176px]',
 					file.status === 'missing' && 'text-muted-foreground italic',
-					visualRow?.missing && 'bg-destructive/10 text-destructive',
+					visualRow?.missing && 'bg-danger/10 text-danger',
 					visualRow?.unwanted && unwantedMediaRowClass
 				)}
 			>

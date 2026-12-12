@@ -1,8 +1,9 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import FolderPlusIcon from '@lucide/svelte/icons/folder-plus';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { onMount, tick } from 'svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
@@ -67,7 +68,7 @@
 	<form id={formId} class="grid gap-4" onsubmit={save}>
 		<div class="space-y-2">
 			<Label for={`${formId}-type`}>Folder type</Label>
-			<SettingsSelect
+			<Choice
 				id={`${formId}-type`}
 				value={form.kind}
 				options={kindOptions}
@@ -86,7 +87,7 @@
 	</form>
 
 	{#if browser.error}
-		<p role="alert" class="m-0 text-sm text-destructive">{browser.error}</p>
+		<Notice>{browser.error}</Notice>
 	{:else if browser.loading}
 		<p role="status" class="m-0 text-sm text-muted-foreground">Loading folders…</p>
 	{:else}

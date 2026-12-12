@@ -7,10 +7,8 @@ export function releaseSource(release: ReleaseCandidate) {
 	return release.indexerProtocol === 'torrent' ? 'torrent' : 'usenet';
 }
 
-export function releaseSourceBadgeClass(release: ReleaseCandidate) {
-	return releaseSource(release) === 'torrent'
-		? 'border-emerald-300 bg-emerald-100 text-emerald-800'
-		: 'border-sky-300 bg-sky-100 text-sky-800';
+export function releaseSourceBadgeVariant(release: ReleaseCandidate) {
+	return releaseSource(release) === 'torrent' ? 'success' : 'info';
 }
 
 export function ageLabel(release: ReleaseCandidate) {
@@ -37,14 +35,9 @@ export function peerLabel(release: ReleaseCandidate) {
 	return `${release.peers ?? '-'} / ${release.seeders ?? '-'}`;
 }
 
-export function peerBadgeClass(release: ReleaseCandidate) {
-	if ((release.seeders ?? 0) > 0) {
-		return 'border-emerald-300 bg-emerald-100 text-emerald-800';
-	}
-	if ((release.peers ?? 0) > 5) {
-		return 'border-yellow-300 bg-yellow-100 text-yellow-800';
-	}
-	return 'border-red-300 bg-red-100 text-red-800';
+export function peerBadgeVariant(release: ReleaseCandidate) {
+	if ((release.seeders ?? 0) > 0) return 'success';
+	return (release.peers ?? 0) > 5 ? 'pending' : 'destructive';
 }
 
 export function languageLabels(release: ReleaseCandidate) {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import TagIcon from '@lucide/svelte/icons/tag';
-	import StatusPill from '$lib/components/shared/StatusPill.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import type { MediaItem, MediaItemStatus, MediaType } from '$lib/settings/types';
 	import PosterPlaceholder from '$lib/components/app/media/posters/PosterPlaceholder.svelte';
@@ -52,7 +52,7 @@
 	aria-labelledby="home-title"
 >
 	<div
-		class={`${isUnreleasedMedia(item) ? 'border-yellow-400 ' : 'border-border '}aspect-[2/3] overflow-hidden rounded-md border bg-card max-sm:w-[170px]`}
+		class={`${isUnreleasedMedia(item) ? 'border-warning ' : 'border-border '}aspect-[2/3] overflow-hidden rounded-md border bg-card max-sm:w-[170px]`}
 	>
 		{#if posterUrl(item.posterPath, 'w500')}
 			<img class="block size-full object-cover" src={posterUrl(item.posterPath, 'w500')} alt="" />
@@ -64,28 +64,28 @@
 		<h1 id="home-title" class="text-[clamp(42px,4.6vw,68px)] leading-none">{item.title}</h1>
 		<p>{mediaType === 'movie' ? 'Movie' : 'Series'}</p>
 		<div class="flex flex-wrap gap-2" aria-label="Library media information">
-			<StatusPill class="inline-flex items-center gap-1.5">
+			<Badge variant="muted">
 				<strong class="text-foreground">Year</strong>{item.year ?? 'Unknown'}
-			</StatusPill>
-			<StatusPill class="inline-flex items-center gap-1.5">
+			</Badge>
+			<Badge variant="muted">
 				<strong class="text-foreground">Type</strong>{item.type}
-			</StatusPill>
-			<StatusPill class="inline-flex items-center gap-1.5">
+			</Badge>
+			<Badge variant="muted">
 				<strong class="text-foreground">Status</strong>{statusLabel(item.status)}
-			</StatusPill>
-			<StatusPill class="inline-flex items-center gap-1.5">
+			</Badge>
+			<Badge variant="muted">
 				<strong class="text-foreground">Profile</strong>{qualityProfileLabel}
-			</StatusPill>
-			<StatusPill class="inline-flex items-center gap-1.5">
+			</Badge>
+			<Badge variant="muted">
 				<strong class="text-foreground">Monitor</strong>{item.monitored ? 'Monitored' : 'None'}
-			</StatusPill>
+			</Badge>
 		</div>
 		{#if item.tags?.length}
 			<div class="flex flex-wrap gap-[7px]" aria-label="Tags">
 				{#each item.tags as tag (tag)}
-					<StatusPill class="inline-flex items-center gap-1.5">
+					<Badge variant="muted">
 						<TagIcon aria-hidden="true" />{tag}
-					</StatusPill>
+					</Badge>
 				{/each}
 			</div>
 		{/if}

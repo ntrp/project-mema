@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import CircleHelpIcon from '@lucide/svelte/icons/circle-help';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -75,7 +76,7 @@
 			</div>
 
 			{#if errorMessage}
-				<p class="m-0 text-sm font-medium text-destructive">{errorMessage}</p>
+				<Notice>{errorMessage}</Notice>
 			{/if}
 
 			{#if form}
@@ -100,10 +101,10 @@
 							<Label for="dlna-profile-name">Name</Label>
 							<Input id="dlna-profile-name" bind:value={form.name} required />
 						</div>
-						<label class="flex items-center gap-3 pt-7">
+						<Label class="flex items-center gap-3 pt-7">
 							<Switch bind:checked={form.enabled} />
 							<span class="text-sm font-medium">Enabled</span>
-						</label>
+						</Label>
 						<div class="space-y-2">
 							<Label for="dlna-profile-vendor">Family</Label>
 							<Input id="dlna-profile-vendor" bind:value={form.vendor} />

@@ -4,7 +4,7 @@
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import XCircleIcon from '@lucide/svelte/icons/x-circle';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { displayLanguage } from '$lib/settings/languageDisplay';
@@ -20,10 +20,10 @@
 	let { candidate, grabbing = false, canManage, onGrab }: Props = $props();
 	const matchTone = $derived(
 		candidate.match.severity === 'success'
-			? 'text-emerald-600'
+			? 'text-success'
 			: candidate.match.severity === 'warning'
-				? 'text-amber-600'
-				: 'text-destructive'
+				? 'text-warning'
+				: 'text-danger'
 	);
 </script>
 
@@ -66,15 +66,13 @@
 		</Tooltip.Root>
 	</Table.Cell>
 	<Table.Cell class="text-right">
-		<Button
-			type="button"
-			size="icon-sm"
-			class="bg-emerald-600 text-white hover:bg-emerald-700"
+		<IconButton
+			icon={DownloadIcon}
+			label="Grab subtitle"
+			variant="default"
 			disabled={!canManage || grabbing}
-			aria-label="Grab subtitle"
+			aria-busy={grabbing}
 			onclick={() => onGrab(candidate)}
-		>
-			<DownloadIcon aria-hidden="true" />
-		</Button>
+		/>
 	</Table.Cell>
 </Table.Row>

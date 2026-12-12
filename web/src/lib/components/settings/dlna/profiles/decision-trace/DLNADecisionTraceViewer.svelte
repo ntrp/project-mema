@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import { Checkbox } from '$lib/components/ui/checkbox';
@@ -142,22 +144,22 @@
 	>
 		<section class="grid gap-4" aria-label="DLNA decision trace">
 			{#if errorMessage}
-				<p class="m-0 text-sm font-medium text-destructive">{errorMessage}</p>
+				<Notice>{errorMessage}</Notice>
 			{/if}
 			<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-end">
 				<div class="space-y-2 col-span-2">
-					<select
+					<Label for="dlna-trace-device">Device</Label><Choice
 						id="dlna-trace-device"
-						class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
 						value={selectedIp}
-						onchange={(event) => onSelectedIp(event.currentTarget.value)}
-					>
-						<option value="">Choose device</option>
-						{#each devices as device (device.ip)}
-							<option value={device.ip}>{device.ip} - {device.userAgent || device.profileId}</option
-							>
-						{/each}
-					</select>
+						options={[
+							{ value: '', label: 'Choose device' },
+							...devices.map((device) => ({
+								value: device.ip,
+								label: `${device.ip} - ${device.userAgent || device.profileId}`
+							}))
+						]}
+						onValueChange={onSelectedIp}
+					/>
 					<DLNAMediaPicker
 						{mediaPath}
 						{onMediaPath}

@@ -1,6 +1,13 @@
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import {
+	matchesAny,
+	runtimeLabel,
+	runtimeVariant,
+	textMatchRank,
+	unique
+} from './catalog/subtitleProviderCatalogFilters';
 import SubtitleProviderCatalogPicker from './catalog/SubtitleProviderCatalogPicker.svelte';
 import SubtitleProviderForm from './form/SubtitleProviderForm.svelte';
 import SubtitleProviderSettings from './SubtitleProviderSettings.svelte';
@@ -32,7 +39,7 @@ const whisperEntry: SubtitleProviderCatalogEntry = {
 	runtimeStatus: 'unsupported',
 	runtimeMessage: 'Requires a reviewed local Whisper service integration before runtime use.',
 	mediaTypes: ['movie', 'serie'],
-	dependencies: { local_http_endpoint: true },
+	dependencies: { local_http_endpoint: true, anti_captcha: false },
 	outboundPolicy: { allowLocalHosts: true },
 	fields: []
 };
@@ -63,6 +70,8 @@ describe('subtitle provider settings (SCN-SETTINGS-024)', () => {
 		expect(body).toContain('Whisper');
 		expect(body).toContain('Unsupported');
 		expect(body).toContain('local http endpoint');
+		expect(body).not.toContain('anti captcha');
+		expect(body).toContain('aria-label="Subtitle provider catalog"');
 	});
 
 	it('keeps catalog-only and unsupported providers read-only and explains why', () => {
@@ -75,7 +84,9 @@ describe('subtitle provider settings (SCN-SETTINGS-024)', () => {
 		});
 		expect(body).toContain('Catalog only');
 		expect(body).toContain(entry.runtimeMessage);
-		expect(body.match(/Configure/g)).toHaveLength(1);
+		expect(body.match(/aria-label="Configure [^"]*"/g)).toEqual([
+			'aria-label="Configure OpenSubtitles.com"'
+		]);
 		expect(body.match(/Unavailable/g)).toHaveLength(2);
 	});
 
@@ -147,5 +158,35 @@ describe('subtitle provider settings (SCN-SETTINGS-024)', () => {
 		expect(body).toContain('value="Scenario Movie"');
 		expect(body).toContain('value="english"');
 		expect(body).toContain('VTT');
+	});
+});
+
+describe('subtitle provider catalog filters', () => {
+	it.each([
+		['supported', 'Supported', 'success'],
+		['catalog_only', 'Catalog only', 'pending'],
+		['unsupported', 'Unsupported', 'destructive']
+	] as const)(
+		'uses the same label and badge meaning for %s providers',
+		(status, label, variant) => {
+			expect(runtimeLabel(status)).toBe(label);
+			expect(runtimeVariant(status)).toBe(variant);
+		}
+	);
+
+	it('sorts distinct requirements and treats an empty selection as unrestricted', () => {
+		expect(unique(['ffmpeg', '', 'archive', 'ffmpeg'])).toEqual(['archive', 'ffmpeg']);
+		expect(matchesAny([], 'Unsupported')).toBe(true);
+		const selection = ['Supported', 'Catalog only'];
+		expect(matchesAny(selection, 'Catalog only')).toBe(true);
+		expect(matchesAny(selection, 'Unsupported')).toBe(false);
+	});
+
+	it('ranks the earliest match across the display name, key and runtime message', () => {
+		const fields = ['OpenSubtitles.com', 'opensubtitlescom', 'Subtitles service'];
+		expect(textMatchRank('  SUBTITLES ', fields)).toBe(0);
+		expect(textMatchRank('titles', fields)).toBe(3);
+		expect(textMatchRank('   ', fields)).toBe(0);
+		expect(textMatchRank('Whisper', fields)).toBe(-1);
 	});
 });

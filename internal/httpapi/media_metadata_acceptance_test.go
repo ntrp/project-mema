@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"media-manager/internal/testmocks"
 )
@@ -72,6 +74,60 @@ func TestScenarioSCNMedia008SignedInUsersSearchAndInspectProviderMetadata(t *tes
 		t.Fatalf("metadata collection = %#v", collection)
 	}
 	assertHasProviderResult(t, collection.Results, "Example Movie")
+}
+
+func TestDiscoverSectionsLoadConcurrentlyInDisplayOrder(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		started := make(chan string, len(discoverSections))
+		release := make(chan struct{})
+		finished := make(chan []MediaDiscoverSection, 1)
+		go func() {
+			finished <- loadDiscoverSections(t.Context(), func(section discoverSection) MediaDiscoverSection {
+				started <- section.responseID
+				if section.responseID == discoverSections[0].responseID {
+					<-release
+				}
+				return MediaDiscoverSection{Id: section.responseID}
+			})
+		}()
+
+		synctest.Wait()
+		count := len(started)
+		close(release)
+		sections := <-finished
+		if count != len(discoverSections) {
+			t.Fatalf("started %d sections while the first was blocked, want %d", count, len(discoverSections))
+		}
+		for i, section := range discoverSections {
+			if sections[i].Id != section.responseID {
+				t.Errorf("section %d = %q, want %q", i, sections[i].Id, section.responseID)
+			}
+		}
+	})
+}
+
+func TestDiscoverSectionsBoundWorkAndStopOnCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		started := make(chan struct{}, len(discoverSections))
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			loadDiscoverSections(ctx, func(section discoverSection) MediaDiscoverSection {
+				started <- struct{}{}
+				<-ctx.Done()
+				return MediaDiscoverSection{}
+			})
+		}()
+
+		synctest.Wait()
+		inFlight := len(started)
+		cancel()
+		<-done
+		if inFlight != discoverSectionWorkers || len(started) != inFlight {
+			t.Fatalf("started %d before cancellation, %d total, want %d", inFlight, len(started), discoverSectionWorkers)
+		}
+	})
 }
 
 func TestScenarioSCNMedia008FilteredMovieDiscoverUsesMetadataCache(t *testing.T) {

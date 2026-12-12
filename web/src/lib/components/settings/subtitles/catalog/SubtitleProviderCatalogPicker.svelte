@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
-	import IndexerCatalogFilterMultiSelect from '$lib/components/settings/indexers/IndexerCatalogFilterMultiSelect.svelte';
+	import MultiSelect from '$lib/components/shared/filters/MultiSelect.svelte';
 	import type { components } from '$lib/api/generated/schema';
 	import {
 		dependencyLabels,
@@ -33,7 +34,7 @@
 		unique(catalog.flatMap(dependencyLabels)).map((value) => ({
 			value,
 			label: value,
-			class: 'border-sky-500/50 bg-sky-500/10 text-sky-300'
+			class: 'border-info/50 bg-info/10 text-info'
 		}))
 	);
 	const filteredCatalog = $derived(filterCatalog());
@@ -63,7 +64,7 @@
 
 <div class="grid gap-4">
 	<div class="grid gap-3 sm:grid-cols-2">
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="subtitle-provider-runtime-filter"
 			label="Support status"
 			values={runtimeFilter}
@@ -71,7 +72,7 @@
 			placeholder="All support states"
 			onChange={(values) => (runtimeFilter = values)}
 		/>
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="subtitle-provider-dependency-filter"
 			label="Requirements"
 			values={dependencyFilter}
@@ -84,10 +85,10 @@
 		Support status shows whether Mema can use the provider now. Requirements are extra tools or
 		services the provider needs, such as FFmpeg, an API account, or captcha support.
 	</p>
-	<label class="grid gap-1 text-sm font-bold text-muted-foreground">
+	<Label class="grid gap-1.5">
 		Filter
 		<Input bind:value={textFilter} placeholder="Search subtitle providers by name" />
-	</label>
+	</Label>
 	<SubtitleProviderCatalogTable entries={filteredCatalog} {onSelect} />
 	<p class="m-0 text-xs text-muted-foreground">
 		Showing {filteredCatalog.length} of {catalog.length} catalog providers.

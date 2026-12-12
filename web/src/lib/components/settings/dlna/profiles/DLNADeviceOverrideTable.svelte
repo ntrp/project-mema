@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Button } from '$lib/components/ui/button';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
 	import DLNADeviceOverrideModal from './DLNADeviceOverrideModal.svelte';
@@ -33,6 +34,10 @@
 		onDelete,
 		onQuickAssign
 	}: Props = $props();
+	const overrideOptions = $derived([
+		{ value: '', label: 'No Override' },
+		...profiles.map(({ id, name }) => ({ value: id, label: name }))
+	]);
 	let overrideModalOpen = $state(false);
 
 	function profileName(id: string) {
@@ -71,17 +76,13 @@
 						>
 						<Table.Cell class="whitespace-nowrap">{profileName(device.profileId)}</Table.Cell>
 						<Table.Cell class="whitespace-nowrap">
-							<select
-								class="h-9 rounded-md border border-input bg-background px-2 text-sm"
-								aria-label={`Override profile for ${device.ip}`}
+							<Choice
+								label={`Override profile for ${device.ip}`}
 								value={override?.profileId ?? ''}
-								onchange={(event) => void onQuickAssign(device, event.currentTarget.value)}
-							>
-								<option value="">No Override</option>
-								{#each profiles as profile (profile.id)}
-									<option value={profile.id}>{profile.name}</option>
-								{/each}
-							</select>
+								options={overrideOptions}
+								disabled={saving}
+								onValueChange={(id) => void onQuickAssign(device, id)}
+							/>
 						</Table.Cell>
 					</Table.Row>
 				{:else}
@@ -97,9 +98,7 @@
 	<div class="grid gap-3">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="m-0 font-semibold">Saved overrides</h2>
-			<Button type="button" size="sm" onclick={() => (overrideModalOpen = true)}>
-				Add manual override
-			</Button>
+			<AddButton label="Add manual override" size="sm" onclick={() => (overrideModalOpen = true)} />
 		</div>
 		<Table.Root>
 			<Table.Header>

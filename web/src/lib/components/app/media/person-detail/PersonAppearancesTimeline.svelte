@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { elementRef, preferredScrollBehavior } from '$lib/utils';
 	import MediaPosterCard from '$lib/components/app/media/posters/MediaPosterCard.svelte';
 	import type { MediaItem, MediaSearchResult, PersonAppearance } from '$lib/settings/types';
 	import { appearanceTimelineData, type AppearanceTimelineItem } from './personTimeline';
@@ -17,7 +18,13 @@
 
 	let { appearances, mediaItems = [], addingKey, actionLabel, onAdd }: Props = $props();
 
-	let scroller = $state<HTMLDivElement>();
+	let scroller: HTMLDivElement | null = null;
+	const setScroller = elementRef<HTMLDivElement>(
+		() => scroller,
+		(node) => {
+			scroller = node;
+		}
+	);
 	const cardWidth = 151;
 	const cardCircleOffset = Math.round(cardWidth * 1.65);
 	const timelineY = 350;
@@ -45,28 +52,26 @@
 			cardWidth,
 			direction
 		);
-		scroller.scrollTo({ left: target, behavior: 'smooth' });
+		scroller.scrollTo({ left: target, behavior: preferredScrollBehavior() });
 	}
 
 	function scrollTimelineEdge(direction: -1 | 1) {
 		if (!scroller) return;
 		scroller.scrollTo({
 			left: direction < 0 ? 0 : scroller.scrollWidth - scroller.clientWidth,
-			behavior: 'smooth'
+			behavior: preferredScrollBehavior()
 		});
 	}
 
 	function wheelTimeline(event: WheelEvent) {
-		if (!scroller) return;
+		if (!scroller || event.ctrlKey) return;
 		const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
 		if (Math.abs(delta) < 1) return;
+		const direction = delta > 0 ? 1 : -1;
+		const target = nextTimelineYearScrollLeft(timeline.years, scrollMetrics(scroller), direction);
+		if ((target - scroller.scrollLeft) * direction < 1) return;
 		event.preventDefault();
-		const target = nextTimelineYearScrollLeft(
-			timeline.years,
-			scrollMetrics(scroller),
-			delta > 0 ? 1 : -1
-		);
-		scroller.scrollTo({ left: target, behavior: 'smooth' });
+		scroller.scrollTo({ left: target, behavior: preferredScrollBehavior() });
 	}
 
 	function scrollMetrics(node: HTMLDivElement) {
@@ -90,7 +95,7 @@
 
 <div
 	use:dragScroll
-	bind:this={scroller}
+	{@attach setScroller}
 	class="timeline-scroll overflow-x-auto pb-3"
 	onwheel={wheelTimeline}
 >
@@ -104,13 +109,13 @@
 			aria-hidden="true"
 		>
 			{#each timeline.items.filter((item) => !item.unreleased) as item (`line:${item.appearance.type}:${item.appearance.externalProvider}:${item.appearance.externalId}`)}
-				<path d={connectorPath(item)} fill="none" stroke="rgb(59 130 246)" stroke-width="2.5" />
+				<path d={connectorPath(item)} fill="none" stroke="var(--chart-1)" stroke-width="2.5" />
 			{/each}
 		</svg>
 
 		{#each timeline.years as year (year.year)}
 			<div
-				class="absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-[3px] border border-white bg-background px-1.5 text-m font-semibold text-muted-foreground shadow-xs"
+				class="absolute z-20 -translate-x-1/2 -translate-y-1/2 rounded-[3px] border border-border bg-background px-1.5 text-sm font-semibold text-muted-foreground shadow-xs"
 				style={`left: ${year.x}px; top: ${timelineY}px`}
 			>
 				{year.year}
@@ -120,7 +125,7 @@
 		{#each timeline.items as item (`dot:${item.appearance.type}:${item.appearance.externalProvider}:${item.appearance.externalId}`)}
 			{#if !item.unreleased}
 				<span
-					class="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-blue-400 bg-background shadow-xs"
+					class="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-chart-1 bg-background shadow-xs"
 					style={`left: ${item.markerX}px; top: ${timelineY}px`}
 					aria-hidden="true"
 				></span>
@@ -143,14 +148,11 @@
 		{#if item.top}
 			{@render RoleLabel(item)}
 		{/if}
-		{#if !item.unreleased && item.top}
+		{#if !item.unreleased}
 			<span
-				class="absolute top-[calc(100%-0.375rem)] left-1/2 z-0 size-3 -translate-x-1/2 rounded-full border-2 border-background bg-purple-500 shadow-md"
-				aria-hidden="true"
-			></span>
-		{:else if !item.unreleased}
-			<span
-				class="absolute bottom-[calc(100%-0.375rem)] left-1/2 z-0 size-3 -translate-x-1/2 rounded-full border-2 border-background bg-purple-500 shadow-md"
+				class="absolute left-1/2 z-0 size-3 -translate-x-1/2 rounded-full border-2 border-background bg-chart-2 shadow-md {item.top
+					? 'top-[calc(100%-0.375rem)]'
+					: 'bottom-[calc(100%-0.375rem)]'}"
 				aria-hidden="true"
 			></span>
 		{/if}

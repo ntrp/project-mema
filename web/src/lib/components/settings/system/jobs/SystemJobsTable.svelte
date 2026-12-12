@@ -1,9 +1,9 @@
 <script lang="ts">
 	import BanIcon from '@lucide/svelte/icons/ban';
+	import { canAbortStatus, statusVariant } from './systemJobDisplay';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import * as Table from '$lib/components/ui/table';
-	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { formatDateTime } from '$lib/settings/dateFormat';
 	import type { SystemJob } from '$lib/settings/types';
 	import { createRowPulse } from '../cache/rowPulse.svelte';
@@ -16,22 +16,10 @@
 
 	let { jobs, abortingId, onAbort }: Props = $props();
 	const rowPulse = createRowPulse();
-	const rowKeys = $derived(jobs.map((job) => `${job.id}:${job.status}`));
-
-	$effect(() => rowPulse.update(rowKeys));
-
-	function canAbort(job: SystemJob) {
-		return !['completed', 'cancelled', 'discarded'].includes(job.status);
+	function highlightNewRows() {
+		rowPulse.update(jobs.map((job) => `${job.id}:${job.status}`));
 	}
-
-	function statusClass(status: string) {
-		if (status === 'running') return 'border-sky-500/50 bg-sky-500/10 text-sky-300';
-		if (status === 'completed') return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300';
-		if (status === 'cancelled' || status === 'discarded') {
-			return 'border-destructive/50 bg-destructive/10 text-destructive';
-		}
-		return 'border-amber-500/50 bg-amber-500/10 text-amber-300';
-	}
+	$effect(highlightNewRows);
 </script>
 
 <div class="min-h-0 overflow-auto rounded-md border border-border">
@@ -53,7 +41,7 @@
 				{@const rowKey = `${job.id}:${job.status}`}
 				<Table.Row class={rowPulse.classFor(rowKey)}>
 					<Table.Cell class="w-px">
-						<Badge variant="outline" class={statusClass(job.status)}>{job.status}</Badge>
+						<Badge variant={statusVariant(job.status)}>{job.status}</Badge>
 					</Table.Cell>
 					<Table.Cell class="w-px font-mono text-xs">{job.id}</Table.Cell>
 					<Table.Cell class="max-w-60">
@@ -66,25 +54,14 @@
 					</Table.Cell>
 					<Table.Cell class="w-px">{formatDateTime(job.scheduledAt)}</Table.Cell>
 					<Table.Cell class="w-px text-right">
-						{#if canAbort(job)}
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											type="button"
-											variant="destructive"
-											size="icon-sm"
-											aria-label="Abort job"
-											disabled={abortingId === job.id}
-											onclick={() => onAbort(job)}
-										>
-											<BanIcon aria-hidden="true" />
-										</Button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content>Abort job</Tooltip.Content>
-							</Tooltip.Root>
+						{#if canAbortStatus(job.status)}
+							<IconButton
+								icon={BanIcon}
+								variant="destructive"
+								label="Abort job"
+								disabled={abortingId === job.id}
+								onclick={() => onAbort(job)}
+							/>
 						{/if}
 					</Table.Cell>
 				</Table.Row>

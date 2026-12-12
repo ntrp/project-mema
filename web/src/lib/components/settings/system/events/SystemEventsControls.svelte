@@ -1,8 +1,7 @@
 <script lang="ts">
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
 	const severityOptions = ['info', 'warning', 'error'] as const;
 	type SeverityFilter = (typeof severityOptions)[number];
 
@@ -29,28 +28,18 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-end gap-3">
-	<SettingsSelect
+	<Choice
+		label="Event severity"
 		value={severityFilter}
 		options={severitySelectOptions}
 		size="sm"
 		onValueChange={(value) => onSeverityChange(value as SeverityFilter)}
 	/>
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="destructive"
-					size="icon-sm"
-					aria-label={clearing ? 'Clearing events' : 'Clear all events'}
-					disabled={loading || clearing || eventsEmpty}
-					onclick={onClear}
-				>
-					<TrashIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>{clearing ? 'Clearing events' : 'Clear all events'}</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={TrashIcon}
+		variant="destructive"
+		label={clearing ? 'Clearing events' : 'Clear all events'}
+		disabled={loading || clearing || eventsEmpty}
+		onclick={onClear}
+	/>
 </div>

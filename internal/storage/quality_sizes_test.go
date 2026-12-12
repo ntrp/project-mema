@@ -130,3 +130,93 @@ func requireQualitySizeAbove(
 		t.Fatalf("%s maximum should be above %s", higherID, lowerID)
 	}
 }
+
+func TestQualitySizeSettingsBatchRoundTrips(t *testing.T) {
+	ctx, store := testDBStore(t)
+	// Simulate an existing installation missing some newer quality definitions.
+	if _, err := store.pool.Exec(ctx, "delete from app.quality_size_settings where quality_id in ('sdtv', 'unknown', 'cam', 'webdl-1080p')"); err != nil {
+		t.Fatal(err)
+	}
+	before := store.pool.Stat().AcquireCount()
+	first, err := store.ListQualitySizeSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls := store.pool.Stat().AcquireCount() - before; calls > 3 {
+		t.Fatalf("initial load acquired %d connections, want at most 3", calls)
+	}
+	definitions := QualitySizeDefinitions()
+	if len(first) != len(definitions) {
+		t.Fatalf("loaded %d of %d qualities", len(first), len(definitions))
+	}
+	var inputs []QualitySizeSettingInput
+	for i, def := range definitions {
+		row := first[i]
+		if row.ID != def.ID || row.MinimumSizeMBPerMinute != def.DefaultMinimumSizeMBPerMinute ||
+			row.PreferredSizeMBPerMinute == nil || *row.PreferredSizeMBPerMinute != *def.DefaultPreferredSizeMBPerMinute ||
+			row.MaximumSizeMBPerMinute == nil || *row.MaximumSizeMBPerMinute != *def.DefaultMaximumSizeMBPerMinute ||
+			row.CreatedAt.IsZero() {
+			t.Fatalf("missing or misplaced defaults for %s: %+v", def.ID, row)
+		}
+		inputs = append(inputs, QualitySizeSettingInput{QualityID: def.ID, MinimumSizeMBPerMinute: float64(i) + 0.25})
+	}
+
+	before = store.pool.Stat().AcquireCount()
+	saved, err := store.SaveQualitySizeSettings(ctx, inputs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls := store.pool.Stat().AcquireCount() - before; calls > 2 {
+		t.Fatalf("full save acquired %d connections, want at most 2", calls)
+	}
+	if len(saved) != len(inputs) {
+		t.Fatalf("saved %d of %d qualities", len(saved), len(inputs))
+	}
+	for i, row := range saved {
+		if row.MinimumSizeMBPerMinute != inputs[i].MinimumSizeMBPerMinute ||
+			row.PreferredSizeMBPerMinute != nil || row.MaximumSizeMBPerMinute != nil {
+			t.Fatalf("setting %d did not round-trip: %+v", i, row)
+		}
+	}
+	before = store.pool.Stat().AcquireCount()
+	_, err = store.ListQualitySizeSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls := store.pool.Stat().AcquireCount() - before; calls != 1 {
+		t.Fatalf("warm read acquired %d connections, want 1", calls)
+	}
+}
+
+func TestQualitySizeBatchPreservesPartialUpdatesAndConflicts(t *testing.T) {
+	ctx, store := testDBStore(t)
+	saved, err := store.SaveQualitySizeSettings(ctx, []QualitySizeSettingInput{
+		{QualityID: "unknown", MinimumSizeMBPerMinute: 2},
+		{QualityID: "cam", MinimumSizeMBPerMinute: 3},
+		{QualityID: "unknown", MinimumSizeMBPerMinute: 7},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireQualitySizeMinimum(t, saved, "unknown", 7)
+	requireQualitySizeMinimum(t, saved, "cam", 3)
+	requireQualitySizeMinimum(t, saved, "sdtv", 4)
+
+	// Simulate another reader filling in defaults after this user's save.
+	if err := store.writeQualitySizeSettings(ctx, []QualitySizeSettingInput{{QualityID: "unknown"}}, false); err != nil {
+		t.Fatal(err)
+	}
+	// A failure in a later row must leave the entire batch untouched.
+	if _, err := store.SaveQualitySizeSettings(ctx, []QualitySizeSettingInput{
+		{QualityID: "unknown", MinimumSizeMBPerMinute: 9},
+		{QualityID: "cam", MinimumSizeMBPerMinute: 1e12},
+	}); err == nil {
+		t.Fatal("expected a numeric overflow")
+	}
+	reloaded, err := store.ListQualitySizeSettings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireQualitySizeMinimum(t, reloaded, "unknown", 7)
+	requireQualitySizeMinimum(t, reloaded, "cam", 3)
+}

@@ -1,6 +1,7 @@
 <script lang="ts">
-	import PlusIcon from '@lucide/svelte/icons/plus';
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
@@ -34,10 +35,7 @@
 	<div class="grid gap-2">
 		<div class="flex items-center justify-between gap-3">
 			<h3 id="path-mapping-title" class="m-0 text-lg text-foreground">Path Mappings</h3>
-			<Button type="button" onclick={() => (modalOpen = true)}>
-				<PlusIcon aria-hidden="true" />
-				<span>Add path</span>
-			</Button>
+			<AddButton label="Add path" onclick={() => (modalOpen = true)} />
 		</div>
 		<Separator />
 	</div>
@@ -57,14 +55,16 @@
 						<Table.Cell class="max-w-[360px] truncate">{mapping.appPath}</Table.Cell>
 						<Table.Cell>
 							<div class="flex justify-end">
-								<SettingsRowActionButton
+								<IconButton
 									label="Delete path mapping"
-									icon="delete"
+									icon={TrashIcon}
 									variant="destructive"
 									disabled={deletingId === mapping.id}
-									confirmTitle="Delete path mapping"
-									confirmDescription={`Delete path mapping from "${mapping.clientPath}" to "${mapping.appPath}"?`}
-									confirmLabel="Delete mapping"
+									confirm={{
+										title: 'Delete path mapping',
+										description: `Delete path mapping from "${mapping.clientPath}" to "${mapping.appPath}"?`,
+										confirmLabel: 'Delete mapping'
+									}}
 									onclick={() => onDelete(mapping.id)}
 								/>
 							</div>

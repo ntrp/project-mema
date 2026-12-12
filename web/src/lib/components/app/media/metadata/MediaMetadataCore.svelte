@@ -73,9 +73,7 @@
 	aria-labelledby="metadata-overview-title"
 >
 	<div class="grid min-w-0 gap-3">
-		<h2 id="metadata-overview-title" class="m-0 text-3xl font-semibold text-foreground">
-			Overview
-		</h2>
+		<SectionHeading title="Overview" titleId="metadata-overview-title" class="mb-0" />
 		<p class="m-0 text-sm leading-6 text-muted-foreground">
 			{detail.overview ?? 'No overview available.'}
 		</p>
@@ -89,7 +87,7 @@
 	{@render seasonsContent()}
 {:else if seasons.length > 0}
 	<section aria-labelledby="metadata-seasons-title">
-		<h2 id="metadata-seasons-title" class="m-0 text-3xl font-semibold text-foreground">Seasons</h2>
+		<SectionHeading title="Seasons" titleId="metadata-seasons-title" />
 		<div class="grid gap-2.5">
 			{#each seasons as season (season.name)}
 				<MediaSeasonPanel

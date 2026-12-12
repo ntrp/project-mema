@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import {
 	ageLabel,
 	languageLabels,
-	peerBadgeClass,
+	peerBadgeVariant,
 	peerLabel,
 	qualityMatch,
 	releaseSource,
-	releaseSourceBadgeClass,
+	releaseSourceBadgeVariant,
 	signedScore,
 	sizeLabel
 } from '$lib/components/app/media/release-display/releaseCandidateDisplay';
@@ -33,8 +33,8 @@ describe('release candidate display labels (SCN-MEDIA-002)', () => {
 	it('labels release source and source badge by indexer type', () => {
 		expect(releaseSource(release({ indexerProtocol: 'torrent' }))).toBe('torrent');
 		expect(releaseSource(release({ indexerProtocol: 'usenet' }))).toBe('usenet');
-		expect(releaseSourceBadgeClass(release({ indexerProtocol: 'torrent' }))).toContain('emerald');
-		expect(releaseSourceBadgeClass(release({ indexerProtocol: 'usenet' }))).toContain('sky');
+		expect(releaseSourceBadgeVariant(release({ indexerProtocol: 'torrent' }))).toBe('success');
+		expect(releaseSourceBadgeVariant(release({ indexerProtocol: 'usenet' }))).toBe('info');
 	});
 
 	it('formats age, size, peer, language, score, and quality labels', () => {
@@ -45,9 +45,9 @@ describe('release candidate display labels (SCN-MEDIA-002)', () => {
 		expect(sizeLabel(8 * 1024 ** 3)).toBe('8.0 GiB');
 		expect(sizeLabel(15 * 1024 ** 3)).toBe('15 GiB');
 		expect(peerLabel(release())).toBe('20 / 12');
-		expect(peerBadgeClass(release({ seeders: 1, peers: 0 }))).toContain('emerald');
-		expect(peerBadgeClass(release({ seeders: 0, peers: 6 }))).toContain('yellow');
-		expect(peerBadgeClass(release({ seeders: 0, peers: 5 }))).toContain('red');
+		expect(peerBadgeVariant(release({ seeders: 1, peers: 0 }))).toBe('success');
+		expect(peerBadgeVariant(release({ seeders: 0, peers: 6 }))).toBe('pending');
+		expect(peerBadgeVariant(release({ seeders: 0, peers: 5 }))).toBe('destructive');
 		expect(languageLabels(release())).toEqual(['German', 'English']);
 		expect(signedScore(10)).toBe('+10');
 		expect(signedScore(0)).toBe('0');

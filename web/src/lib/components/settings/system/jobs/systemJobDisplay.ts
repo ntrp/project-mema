@@ -6,13 +6,11 @@ export function canAbortStatus(status: string) {
 	return !finalStatuses.includes(status);
 }
 
-export function statusClass(status: string) {
-	if (status === 'running') return 'border-sky-500/50 bg-sky-500/10 text-sky-300';
-	if (status === 'completed') return 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300';
-	if (status === 'cancelled' || status === 'discarded') {
-		return 'border-destructive/50 bg-destructive/10 text-destructive';
-	}
-	return 'border-amber-500/50 bg-amber-500/10 text-amber-300';
+export function statusVariant(status: string) {
+	if (status === 'running') return 'info';
+	if (status === 'completed') return 'success';
+	if (status === 'cancelled' || status === 'discarded') return 'destructive';
+	return 'pending';
 }
 
 export function formatInterval(seconds: number) {

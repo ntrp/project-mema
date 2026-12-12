@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
+	import { Badge } from '$lib/components/ui/badge';
 	import CustomFormatSpecChip from './CustomFormatSpecChip.svelte';
 	import type { CustomFormatParsingResponse } from '$lib/settings/types';
 
@@ -75,17 +77,9 @@
 		</h3>
 		<div class="flex flex-wrap gap-1.5">
 			{#each result.languages as language (language)}
-				<span
-					class="rounded-md bg-primary px-2 py-1 text-xs font-extrabold text-primary-foreground"
-				>
-					{language}
-				</span>
+				<Badge variant="info">{language}</Badge>
 			{:else}
-				<span
-					class="rounded-md bg-primary px-2 py-1 text-xs font-extrabold text-primary-foreground"
-				>
-					-
-				</span>
+				<Badge variant="info">-</Badge>
 			{/each}
 		</div>
 	</section>
@@ -95,28 +89,22 @@
 			class="m-0 flex items-center justify-between gap-3 border-b border-border pb-2 text-2xl leading-tight text-foreground"
 		>
 			<span>Matched custom formats</span>
-			<span class="rounded-md bg-muted px-2 py-1 text-xs font-extrabold text-muted-foreground">
-				{result.matchedCustomFormats.length}
-			</span>
+			<Badge variant="secondary">{result.matchedCustomFormats.length}</Badge>
 		</h3>
 		{@render fieldList(scoreRows)}
 		<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
 			{#each result.matchedCustomFormats as format (format.id)}
-				<article class="grid min-h-0 gap-3 rounded-md border border-border bg-card p-3">
+				<Card role="article" class="grid min-h-0 gap-3 p-3">
 					<div class="flex items-start justify-between gap-3">
 						<h4 class="m-0 text-xl text-muted-foreground">{format.name}</h4>
-						<span
-							class="min-w-[42px] rounded-md bg-primary/10 px-2 py-1.5 text-center text-sm leading-none font-bold text-primary"
-						>
-							{format.score}
-						</span>
+						<Badge variant={format.score < 0 ? 'destructive' : 'info'}>{format.score}</Badge>
 					</div>
 					<div class="flex flex-wrap content-start gap-1.5">
 						{#each format.matchedSpecs as spec (spec.id)}
 							<CustomFormatSpecChip {spec} />
 						{/each}
 					</div>
-				</article>
+				</Card>
 			{:else}
 				<p class="m-0 text-sm leading-6 text-muted-foreground">No custom formats matched</p>
 			{/each}

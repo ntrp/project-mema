@@ -97,7 +97,7 @@ describe('rendered library settings (SCN-LIBRARY-004)', () => {
 		expect(row.body).not.toContain('/downloads');
 		expect(row.body).toContain('Scenario Movie (2026)');
 		expect(unmatchedRow.body).toContain('No match');
-		expect(unmatchedRow.body).toContain('text-amber-500');
+		expect(unmatchedRow.body).toContain('text-warning');
 		expect(row.body).toContain('Scenario Profile');
 		expect(row.body).toContain('Only this media');
 	});

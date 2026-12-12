@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { onMount } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
@@ -107,7 +108,7 @@
 		</div>
 
 		{#if errorMessage}
-			<p class="m-0 text-sm font-medium text-destructive">{errorMessage}</p>
+			<Notice>{errorMessage}</Notice>
 		{/if}
 
 		<div class="max-h-[52vh] overflow-auto rounded-md border">
@@ -174,7 +175,10 @@
 
 		<Dialog.Footer>
 			<Button type="button" variant="outline" onclick={load} disabled={loading || applying}>
-				<RefreshCwIcon class={loading ? 'animate-spin' : undefined} aria-hidden="true" />
+				<RefreshCwIcon
+					class={loading ? 'motion-safe:animate-spin' : undefined}
+					aria-hidden="true"
+				/>
 				{loading ? 'Previewing' : 'Refresh'}
 			</Button>
 			<Button type="button" variant="outline" onclick={onClose} disabled={applying}>Cancel</Button>

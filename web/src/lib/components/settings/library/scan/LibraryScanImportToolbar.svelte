@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 
 	interface Props {
@@ -28,9 +29,9 @@
 		{duplicateCount} duplicates
 	</span>
 	<div class="flex items-center gap-4">
-		<label class="flex items-center gap-2">
+		<Label>
 			<Checkbox bind:checked={showImported} />
 			<span>Show Imported</span>
-		</label>
+		</Label>
 	</div>
 </div>

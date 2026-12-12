@@ -13,7 +13,7 @@
 	import * as Table from '$lib/components/ui/table';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
-	import TooltipIconButton from './TooltipIconButton.svelte';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { DLNAProfileTableProps as Props } from './profileTableTypes';
 
 	let {
@@ -53,13 +53,12 @@
 				/>
 				<div class="flex flex-wrap items-center gap-2">
 					{#if onTrace}
-						<TooltipIconButton
+						<IconButton
+							icon={BugIcon}
 							label="Open decision trace"
 							tooltip="Decision trace"
 							onclick={onTrace}
-						>
-							<BugIcon aria-hidden="true" />
-						</TooltipIconButton>
+						/>
 					{/if}
 					{#if onRestoreOriginals}
 						<ConfirmActionButton
@@ -77,19 +76,15 @@
 						</ConfirmActionButton>
 					{/if}
 					{#if onImport}
-						<TooltipIconButton label="Import" tooltip="Import profile" onclick={onImport}>
-							<UploadIcon aria-hidden="true" />
-						</TooltipIconButton>
+						<IconButton
+							icon={UploadIcon}
+							label="Import"
+							tooltip="Import profile"
+							onclick={onImport}
+						/>
 					{/if}
 					{#if onCreate}
-						<TooltipIconButton
-							label="New profile"
-							tooltip="New profile"
-							onclick={onCreate}
-							variant="default"
-						>
-							<PlusIcon aria-hidden="true" />
-						</TooltipIconButton>
+						<IconButton icon={PlusIcon} label="New profile" onclick={onCreate} variant="default" />
 					{/if}
 				</div>
 			</div>
@@ -124,20 +119,18 @@
 							<Table.Cell>{profile.customized ? 'Yes' : 'No'}</Table.Cell>
 							<Table.Cell>
 								<div class="flex justify-end gap-1">
-									<TooltipIconButton
+									<IconButton
+										icon={PencilIcon}
 										label={`Edit ${profile.name}`}
 										tooltip="Edit profile"
 										onclick={() => onEdit(profile)}
-									>
-										<PencilIcon aria-hidden="true" />
-									</TooltipIconButton>
-									<TooltipIconButton
+									/>
+									<IconButton
+										icon={CopyIcon}
 										label={`Clone ${profile.name}`}
 										tooltip="Clone profile"
 										onclick={() => onClone(profile)}
-									>
-										<CopyIcon aria-hidden="true" />
-									</TooltipIconButton>
+									/>
 									<ConfirmActionButton
 										label={`Reset ${profile.name}`}
 										title="Reset profile"
@@ -151,13 +144,12 @@
 										onConfirm={() => onReset(profile)}
 										><RefreshCwIcon aria-hidden="true" /></ConfirmActionButton
 									>
-									<TooltipIconButton
+									<IconButton
+										icon={DownloadIcon}
 										label={`Export ${profile.name}`}
 										tooltip="Export profile"
 										onclick={() => onExport(profile)}
-									>
-										<DownloadIcon aria-hidden="true" />
-									</TooltipIconButton>
+									/>
 									{#if profile.source !== 'mema_seed'}
 										<ConfirmActionButton
 											label={`Delete ${profile.name}`}

@@ -5,12 +5,12 @@
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import MediaFileSearchModal from '$lib/components/app/media/files/MediaFileSearchModal.svelte';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { Card } from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+
 	import { releaseSearchQuery } from '$lib/components/app/media/release-search/releaseSearchQuery';
-	import WantedKindBadge from '$lib/components/app/home/wanted/WantedKindBadge.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { wantedDisplayRows } from '$lib/components/app/home/wanted/wantedRows';
 	import type {
 		Language,
@@ -45,6 +45,7 @@
 	}: Props = $props();
 	let manualSearchItem = $state<MediaItem | undefined>();
 	const rows = $derived(wantedDisplayRows(items));
+	const kindLabels = { media: 'Media', target: 'Target', custom_format_upgrade: 'Upgrade' };
 
 	function monitorLabel(item: MediaItem) {
 		if (!item.monitored || item.monitorMode === 'none') {
@@ -58,7 +59,7 @@
 
 {#if rows.length}
 	<Card class="overflow-hidden p-0">
-		<Table.Root class="wanted-table">
+		<Table.Root class="wanted-table" aria-label="Wanted media">
 			<Table.Header>
 				<Table.Row>
 					<Table.Head>Kind</Table.Head>
@@ -68,15 +69,20 @@
 					<Table.Head>Monitor</Table.Head>
 					<Table.Head>Profile</Table.Head>
 					<Table.Head>Operation</Table.Head>
-					<Table.Head></Table.Head>
+					{#if canManage}<Table.Head class="text-right">Actions</Table.Head>{/if}
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each rows as row (row.key)}
 					<Table.Row>
-						<Table.Cell><WantedKindBadge kind={row.kind} /></Table.Cell>
+						<Table.Cell
+							><Badge variant={row.kind === 'media' ? 'destructive' : 'secondary'}
+								>{kindLabels[row.kind]}</Badge
+							></Table.Cell
+						>
 						<Table.Cell>
 							<a
+								class="rounded-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring"
 								href={row.item.type === 'movie'
 									? resolve('/movies/[id]', { id: row.item.id })
 									: resolve('/series/[id]', { id: row.item.id })}
@@ -89,59 +95,33 @@
 						<Table.Cell>{monitorLabel(row.item)}</Table.Cell>
 						<Table.Cell>{row.item.qualityProfileName ?? '-'}</Table.Cell>
 						<Table.Cell>{row.operation ?? row.item.minimumAvailability}</Table.Cell>
-						<Table.Cell class="text-right">
-							{#if canManage}
+						{#if canManage}
+							<Table.Cell class="text-right">
 								<div class="flex items-center justify-end gap-2">
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													type="button"
-													variant="outline"
-													size="icon-sm"
-													aria-label={`Automatic search ${row.item.title}`}
-													disabled={searchingItemId === row.item.id}
-													onclick={() => onFindReleases(row.item, releaseSearchQuery(row.item))}
-												>
-													<SearchIcon aria-hidden="true" />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>Automatic search</Tooltip.Content>
-									</Tooltip.Root>
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													type="button"
-													variant="outline"
-													size="icon-sm"
-													aria-label={`Manual search ${row.item.title}`}
-													disabled={searchingItemId === row.item.id}
-													onclick={() => (manualSearchItem = row.item)}
-												>
-													<UserIcon aria-hidden="true" />
-												</Button>
-											{/snippet}
-										</Tooltip.Trigger>
-										<Tooltip.Content>Manual search</Tooltip.Content>
-									</Tooltip.Root>
+									<IconButton
+										icon={SearchIcon}
+										label={`Automatic search ${row.item.title}`}
+										tooltip="Automatic search"
+										disabled={searchingItemId === row.item.id}
+										onclick={() => onFindReleases(row.item, releaseSearchQuery(row.item))}
+									/>
+									<IconButton
+										icon={UserIcon}
+										label={`Manual search ${row.item.title}`}
+										tooltip="Manual search"
+										disabled={searchingItemId === row.item.id}
+										onclick={() => (manualSearchItem = row.item)}
+									/>
 								</div>
-							{/if}
-						</Table.Cell>
+							</Table.Cell>
+						{/if}
 					</Table.Row>
 				{/each}
 			</Table.Body>
 		</Table.Root>
 	</Card>
 {:else}
-	<EmptyState
-		class="my-[18px] grid min-h-60 w-full place-items-center content-center gap-[18px] text-center"
-	>
-		<p class="m-0 text-lg font-black text-foreground">No missing media.</p>
-	</EmptyState>
+	<EmptyState title="No missing media." />
 {/if}
 
 {#if manualSearchItem}

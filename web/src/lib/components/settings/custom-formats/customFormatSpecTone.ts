@@ -15,9 +15,9 @@ export function customFormatSpecTone(
 export function customFormatSpecToneClass(tone: CustomFormatSpecTone) {
 	switch (tone) {
 		case 'mandatory':
-			return 'bg-emerald-600 text-white';
+			return 'bg-success/10 text-success';
 		case 'negated':
-			return 'bg-destructive text-destructive-foreground';
+			return 'bg-danger/10 text-danger';
 		case 'other':
 			return 'bg-secondary text-secondary-foreground';
 	}

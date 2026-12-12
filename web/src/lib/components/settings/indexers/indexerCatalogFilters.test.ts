@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import type { IndexerCatalogEntry } from '$lib/settings/types';
+import {
+	categoryBadges,
+	privacyBadgeClass,
+	protocolBadgeClass
+} from './indexerCatalogPresentation';
 import {
 	entryHasCategory,
 	flattenCategories,
@@ -51,5 +57,31 @@ describe('indexer catalog filters', () => {
 		expect(textMatchRank('newz', ['Newznab'])).toBe(0);
 		expect(textMatchRank('nzb', ['Newznab'])).toBe(1);
 		expect(textMatchRank('xyz', ['Newznab'])).toBe(-1);
+	});
+});
+
+describe('indexer catalog badges', () => {
+	it('distinguishes protocols and privacy levels with the shared status colors', () => {
+		expect(protocolBadgeClass('usenet')).toContain('text-info');
+		expect(protocolBadgeClass('torrent')).toContain('text-success');
+		expect(privacyBadgeClass('public')).toContain('text-success');
+		expect(privacyBadgeClass('semiPrivate')).toContain('text-warning');
+		expect(privacyBadgeClass('semi-private')).toBe(privacyBadgeClass('semiPrivate'));
+		expect(privacyBadgeClass('private')).toContain('text-danger');
+	});
+
+	it('shows at most four category badges in tree order without removing searchable categories', () => {
+		const children: IndexerCatalogEntry['capabilities']['categories'] = [
+			'Anime',
+			'HD',
+			'SD',
+			'UHD'
+		].map((name, index) => ({ id: index + 2, name, children: [] }));
+		const entry = {
+			capabilities: { categories: [{ id: 1, name: 'TV', children }] }
+		} as IndexerCatalogEntry;
+		const badges = categoryBadges(entry, flattenCategories);
+		expect(badges.map(({ name }) => name)).toEqual(['TV', 'Anime', 'HD', 'SD']);
+		expect(entryHasCategory(entry, 5)).toBe(true);
 	});
 });

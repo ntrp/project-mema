@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import { emptyLanguageForm } from '$lib/settings/forms';
@@ -59,7 +59,7 @@
 <PageHeading eyebrow="Settings" title="Languages" titleId="settings-title" />
 <div class="space-y-4">
 	<div class="flex justify-end">
-		<SettingsAddButton label="Add language" onclick={addLanguage} />
+		<AddButton label="Add language" onclick={addLanguage} />
 	</div>
 	<LanguageTable
 		{languages}

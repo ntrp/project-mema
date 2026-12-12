@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { QueryClientProvider } from '@tanstack/svelte-query';
 	import favicon from '$lib/assets/favicon.svg';
 	import { createAppQueryClient } from '$lib/app/query/queryClient';
@@ -13,8 +14,12 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<QueryClientProvider client={queryClient}>
-	<AppShell>
-		{@render children()}
-	</AppShell>
-</QueryClientProvider>
+{#if page.route.id === '/style-guide/[[example]]'}
+	{@render children()}
+{:else}
+	<QueryClientProvider client={queryClient}>
+		<AppShell>
+			{@render children()}
+		</AppShell>
+	</QueryClientProvider>
+{/if}

@@ -7,6 +7,8 @@
 	import SystemLogsSettings from '$lib/components/settings/system/logs/SystemLogsSettings.svelte';
 	import SystemStatusSettings from '$lib/components/settings/system/SystemStatusSettings.svelte';
 	import DLNASystemPanel from './dlna/DLNASystemPanel.svelte';
+	import LivePulseDot from '$lib/components/shared/LivePulseDot.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import type {
 		IndexerSearchCacheEntry,
@@ -63,28 +65,34 @@
 	let indexerCachePattern = $state('');
 	let metadataCachePattern = $state('');
 
-	function connectionDotClass(connected: boolean) {
-		const base = 'ml-2 inline-block size-3 translate-y-[-2px] rounded-full';
-		return connected
-			? `${base} animate-pulse bg-primary ring-4 ring-primary/20`
-			: `${base} bg-muted-foreground ring-4 ring-muted`;
-	}
+	const titles: Record<SystemSection, string> = {
+		status: 'Status',
+		dlna: 'DLNA',
+		indexing: 'Indexing',
+		metadata: 'Metadata',
+		jobs: 'Jobs',
+		events: 'Events',
+		logs: 'Logs'
+	};
 </script>
 
 <section aria-labelledby="system-title">
-	{#if activeSection === 'status'}
-		<PageHeading eyebrow="System" title="Status" titleId="system-title" />
-		<div class="space-y-4">
+	<PageHeading eyebrow="System" title={titles[activeSection]} titleId="system-title">
+		{#if activeSection === 'logs'}
+			<span role="status" class="inline-flex items-center gap-2">
+				{#if logsConnected}<LivePulseDot />{/if}
+				<Badge variant={logsConnected ? 'success' : 'pending'}
+					>{logsConnected ? 'Log stream connected' : 'Log stream reconnecting'}</Badge
+				>
+			</span>
+		{/if}
+	</PageHeading>
+	<div class="space-y-4">
+		{#if activeSection === 'status'}
 			<SystemStatusSettings />
-		</div>
-	{:else if activeSection === 'dlna'}
-		<PageHeading eyebrow="System" title="DLNA" titleId="system-title" />
-		<div class="space-y-4">
+		{:else if activeSection === 'dlna'}
 			<DLNASystemPanel />
-		</div>
-	{:else if activeSection === 'indexing'}
-		<PageHeading eyebrow="System" title="Indexing" titleId="system-title" />
-		<div class="space-y-4">
+		{:else if activeSection === 'indexing'}
 			<IndexerSearchCacheSettings
 				search={indexerSearch}
 				bind:pattern={indexerCachePattern}
@@ -97,10 +105,7 @@
 				onLoadMoreCache={onLoadMoreIndexerSearchCache}
 				onLoadMoreHistory={onLoadMoreIndexerSearchHistory}
 			/>
-		</div>
-	{:else if activeSection === 'metadata'}
-		<PageHeading eyebrow="System" title="Metadata" titleId="system-title" />
-		<div class="space-y-4">
+		{:else if activeSection === 'metadata'}
 			<MetadataCacheSettings
 				cache={metadataCache}
 				bind:pattern={metadataCachePattern}
@@ -113,27 +118,13 @@
 				onLoadMoreCache={onLoadMoreMetadataCache}
 				onLoadMoreHistory={onLoadMoreMetadataSearchHistory}
 			/>
-		</div>
-	{:else if activeSection === 'jobs'}
-		<PageHeading eyebrow="System" title="Jobs" titleId="system-title" />
-		<div class="space-y-4">
+		{:else if activeSection === 'jobs'}
 			<SystemJobsSettings />
-		</div>
-	{:else if activeSection === 'events'}
-		<PageHeading eyebrow="System" title="Events" titleId="system-title" />
-		<div class="space-y-4">
+		{:else if activeSection === 'events'}
 			<SystemEventsSettings />
-		</div>
-	{:else}
-		<PageHeading eyebrow="System" title="Logs" titleId="system-title">
-			<span
-				class={connectionDotClass(logsConnected)}
-				aria-label={logsConnected ? 'Log stream connected' : 'Log stream reconnecting'}
-			></span>
-		</PageHeading>
-		<div class="space-y-4">
+		{:else}
 			<SystemLogsSettings onConnectionChange={(connected) => (logsConnected = connected)} />
 			<SystemLogFilesSettings />
-		</div>
-	{/if}
+		{/if}
+	</div>
 </section>

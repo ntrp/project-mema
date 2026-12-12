@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	import { cn, elementRef, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import { type VariantProps, tv } from 'tailwind-variants';
 
@@ -15,8 +15,8 @@
 				ghost:
 					'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
 				destructive:
-					'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-destructive focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
-				link: 'text-primary underline-offset-4 hover:underline'
+					'bg-destructive/10 hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/20 text-danger focus-visible:border-destructive/40 dark:hover:bg-destructive/30',
+				link: 'text-link underline-offset-4 hover:underline'
 			},
 			size: {
 				default:
@@ -60,12 +60,16 @@
 		children,
 		...restProps
 	}: ButtonProps = $props();
+	const setRef = elementRef(
+		() => ref,
+		(node) => (ref = node)
+	);
 </script>
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
-		bind:this={ref}
+		{@attach setRef}
 		data-slot="button"
 		class={cn(buttonVariants({ variant, size }), className)}
 		href={disabled ? undefined : href}
@@ -78,7 +82,7 @@
 	</a>
 {:else}
 	<button
-		bind:this={ref}
+		{@attach setRef}
 		data-slot="button"
 		class={cn(buttonVariants({ variant, size }), className)}
 		{type}

@@ -1,4 +1,6 @@
 import type {
+	SystemJobExecution,
+	Language,
 	IndexerSearchResponse,
 	ManagedUser,
 	MediaProfile,
@@ -148,5 +150,40 @@ export function emptyIndexerSearch(): IndexerSearchResponse {
 		historyEntries: [],
 		historyTotalEntries: 0,
 		historyStats: { totalEntries: 0, cacheHits: 0, cacheMisses: 0, failures: 0 }
+	};
+}
+
+export function language(overrides: Partial<Language> = {}): Language {
+	return {
+		code: 'deu',
+		displayName: 'German',
+		aliases: ['DE', 'Deutsch'],
+		createdAt: '2026-07-03T00:00:00Z',
+		updatedAt: '2026-07-03T00:00:00Z',
+		...overrides
+	};
+}
+
+export function systemJobExecution(overrides: Partial<SystemJobExecution>): SystemJobExecution {
+	return {
+		riverJobId: 1,
+		classification: 'one_shot',
+		historyPolicy: 'standard',
+		status: 'running',
+		kind: 'media.release_search',
+		queue: 'media_search',
+		attempt: 1,
+		maxAttempts: 3,
+		priority: 1,
+		progressLabel: '',
+		progressData: {},
+		args: '{}',
+		metadata: '{}',
+		errors: '[]',
+		infoMessage: '',
+		scheduledAt: '2026-07-03T01:02:03Z',
+		createdAt: '2026-07-03T01:02:03Z',
+		updatedAt: '2026-07-03T01:02:03Z',
+		...overrides
 	};
 }

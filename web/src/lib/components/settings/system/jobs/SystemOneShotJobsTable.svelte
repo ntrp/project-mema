@@ -2,14 +2,13 @@
 	import BanIcon from '@lucide/svelte/icons/ban';
 	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import * as Table from '$lib/components/ui/table';
-	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { formatDateTime } from '$lib/settings/dateFormat';
 	import type { SystemJobExecution } from '$lib/settings/types';
 	import { createRowPulse } from '../cache/rowPulse.svelte';
 	import SystemJobProgress from './SystemJobProgress.svelte';
-	import { canAbortStatus, executionMessage, statusClass } from './systemJobDisplay';
+	import { canAbortStatus, executionMessage, statusVariant } from './systemJobDisplay';
 
 	interface Props {
 		jobs: SystemJobExecution[];
@@ -22,9 +21,10 @@
 	let { jobs, abortingId, loadingLogsId, onAbort, onLogs }: Props = $props();
 
 	const rowPulse = createRowPulse();
-	const rowKeys = $derived(jobs.map((job) => String(job.riverJobId)));
-
-	$effect(() => rowPulse.update(rowKeys));
+	function highlightNewRows() {
+		rowPulse.update(jobs.map((job) => String(job.riverJobId)));
+	}
+	$effect(highlightNewRows);
 </script>
 
 <div class="overflow-auto rounded-md border border-border">
@@ -44,7 +44,7 @@
 			{#each jobs as job (job.riverJobId)}
 				<Table.Row class={rowPulse.classFor(String(job.riverJobId))}>
 					<Table.Cell class="w-px">
-						<Badge variant="outline" class={statusClass(job.status)}>{job.status}</Badge>
+						<Badge variant={statusVariant(job.status)}>{job.status}</Badge>
 					</Table.Cell>
 					<Table.Cell class="w-px font-mono text-xs">{job.riverJobId}</Table.Cell>
 					<Table.Cell class="max-w-72">
@@ -60,43 +60,20 @@
 					<Table.Cell class="w-px whitespace-nowrap">{formatDateTime(job.scheduledAt)}</Table.Cell>
 					<Table.Cell class="w-px text-right">
 						<div class="flex justify-end gap-1">
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											type="button"
-											variant="outline"
-											size="icon-sm"
-											aria-label="Show execution logs"
-											disabled={loadingLogsId === job.riverJobId}
-											onclick={() => onLogs(job)}
-										>
-											<ScrollTextIcon aria-hidden="true" />
-										</Button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content>Show execution logs</Tooltip.Content>
-							</Tooltip.Root>
+							<IconButton
+								icon={ScrollTextIcon}
+								label="Show execution logs"
+								disabled={loadingLogsId === job.riverJobId}
+								onclick={() => onLogs(job)}
+							/>
 							{#if canAbortStatus(job.status)}
-								<Tooltip.Root>
-									<Tooltip.Trigger>
-										{#snippet child({ props })}
-											<Button
-												{...props}
-												type="button"
-												variant="destructive"
-												size="icon-sm"
-												aria-label="Abort job"
-												disabled={abortingId === job.riverJobId}
-												onclick={() => onAbort(job.riverJobId)}
-											>
-												<BanIcon aria-hidden="true" />
-											</Button>
-										{/snippet}
-									</Tooltip.Trigger>
-									<Tooltip.Content>Abort job</Tooltip.Content>
-								</Tooltip.Root>
+								<IconButton
+									icon={BanIcon}
+									variant="destructive"
+									label="Abort job"
+									disabled={abortingId === job.riverJobId}
+									onclick={() => onAbort(job.riverJobId)}
+								/>
 							{/if}
 						</div>
 					</Table.Cell>

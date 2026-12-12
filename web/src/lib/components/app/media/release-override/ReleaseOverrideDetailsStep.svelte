@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { Textarea } from '$lib/components/ui/textarea';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { untrack } from 'svelte';
+	import { languageOptionsFromCatalog } from '$lib/settings/languageCatalog';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import type {
 		Language,
 		MediaItem,
@@ -16,7 +18,7 @@
 		overrideDraftFromRelease,
 		type ReleaseOverrideDraft
 	} from '$lib/components/app/media/release-override/releaseOverrideDetails';
-	import ReleaseOverrideLanguageSelect from '$lib/components/app/media/release-override/ReleaseOverrideLanguageSelect.svelte';
+	import MultiSelect from '$lib/components/shared/filters/MultiSelect.svelte';
 	import ReleaseOverrideMovieField from '$lib/components/app/media/release-override/ReleaseOverrideMovieField.svelte';
 	import ReleaseOverrideSeriesFields from '$lib/components/app/media/release-override/ReleaseOverrideSeriesFields.svelte';
 	import ReleaseOverrideIcon from '$lib/components/app/media/release-override/ReleaseOverrideIcon.svelte';
@@ -49,6 +51,13 @@
 		untrack(() => overrideDraftFromRelease(item, release, languages))
 	);
 
+	const languageOptions = $derived(
+		languageOptionsFromCatalog(languages).map(({ id, label, displayLabel }) => ({
+			value: id,
+			label,
+			menuLabel: displayLabel
+		}))
+	);
 	const isSeries = $derived(item.type === 'serie');
 	const qualities = $derived([...new Set([draft.quality, ...qualityOptions].filter(Boolean))]);
 
@@ -62,14 +71,12 @@
 	<div class="grid gap-3">
 		<div class="grid gap-1.5">
 			<Label for="override-title">Title</Label>
-			<div
+			<Textarea
 				id="override-title"
-				role="textbox"
-				aria-readonly="true"
-				class="min-h-9 rounded-md border border-border bg-muted px-2.5 py-2 text-sm leading-5 break-all text-muted-foreground"
-			>
-				{release.title}
-			</div>
+				readonly
+				value={release.title}
+				class="min-h-12 resize-y bg-muted break-all"
+			/>
 		</div>
 		{#if isSeries}
 			<ReleaseOverrideSeriesFields {item} {draft} />
@@ -79,18 +86,23 @@
 		<div class="grid gap-3 md:grid-cols-2">
 			<div class="grid gap-1.5">
 				<Label for="override-quality">Quality</Label>
-				<Select.Root type="single" bind:value={draft.quality}>
-					<Select.Trigger id="override-quality" class="w-full"
-						>{draft.quality || 'Quality'}</Select.Trigger
-					>
-					<Select.Content>
-						{#each qualities as quality (quality)}
-							<Select.Item value={quality} label={quality} />
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				<Choice
+					id="override-quality"
+					bind:value={draft.quality}
+					options={qualities}
+					placeholder="Quality"
+				/>
 			</div>
-			<ReleaseOverrideLanguageSelect bind:values={draft.languages} {languages} />
+			<MultiSelect
+				id="override-languages"
+				label="Languages"
+				options={languageOptions}
+				values={draft.languages}
+				placeholder="Select languages"
+				onChange={(values) => {
+					draft.languages = values;
+				}}
+			/>
 		</div>
 		{#if isSeries}
 			<div class="grid gap-1.5">
@@ -104,11 +116,7 @@
 			<ArrowLeftIcon aria-hidden="true" />
 			<span>Back</span>
 		</Button>
-		<Button
-			type="submit"
-			class="bg-amber-400 text-amber-950 hover:bg-amber-500"
-			disabled={grabbing}
-		>
+		<Button type="submit" aria-busy={grabbing} disabled={grabbing}>
 			<ReleaseOverrideIcon />
 			<span>{grabbing ? 'Queueing' : 'Grab with override'}</span>
 		</Button>

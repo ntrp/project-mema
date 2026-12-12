@@ -96,6 +96,7 @@ describe('rendered metadata components (SCN-MEDIA-008)', () => {
 		expect(body).toContain('1h 35m');
 		expect(body).toContain('Missing');
 		expect(body).toContain('Drama');
+		expect(body).toMatch(/<a [^>]*data-slot="badge"[^>]*href="\/discover\/movies\?genres=Drama"/);
 		expect(body).toContain('Mystery');
 		expect(body).toContain('Scenario Collection');
 		expect(body).toContain('Trailer');
@@ -117,6 +118,9 @@ describe('rendered metadata components (SCN-MEDIA-008)', () => {
 		expect(body).toContain('/people/tmdb/writer-1');
 		expect(body).toContain('scenario');
 		expect(body).toContain('coverage');
+		expect(body).toMatch(
+			/<a [^>]*data-slot="badge"[^>]*href="\/discover\/movies\?keywords=coverage"/
+		);
 		expect(body).toContain('Season 1');
 		expect(body).toContain('2 episodes');
 		expect(body).not.toContain('>-</span>');

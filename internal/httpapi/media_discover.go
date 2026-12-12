@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"sync"
 
 	"media-manager/internal/storage"
 )
@@ -29,6 +30,32 @@ func metadataProviderByType(providers []storage.MetadataProvider, providerType s
 		}
 	}
 	return storage.MetadataProvider{}, false
+}
+
+// Overlap cache reads and slow responses while leaving request pacing to the metadata client.
+const discoverSectionWorkers = 3
+
+func loadDiscoverSections(ctx context.Context, load func(discoverSection) MediaDiscoverSection) []MediaDiscoverSection {
+	sections := make([]MediaDiscoverSection, len(discoverSections))
+	jobs := make(chan int, len(discoverSections))
+	for i := range discoverSections {
+		jobs <- i
+	}
+	close(jobs)
+
+	var workers sync.WaitGroup
+	for range discoverSectionWorkers {
+		workers.Go(func() {
+			for i := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				sections[i] = load(discoverSections[i])
+			}
+		})
+	}
+	workers.Wait()
+	return sections
 }
 
 func (s *Server) discoverSectionResponse(

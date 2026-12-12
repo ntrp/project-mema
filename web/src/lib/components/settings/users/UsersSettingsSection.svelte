@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import UserForm from '$lib/components/settings/users/UserForm.svelte';
 	import UserTable from '$lib/components/settings/users/UserTable.svelte';
@@ -57,7 +57,7 @@
 <PageHeading eyebrow="Settings" title="Users" titleId="settings-title" />
 <div class="space-y-4">
 	<div class="flex justify-end">
-		<SettingsAddButton label="Add user" onclick={openModal} />
+		<AddButton label="Add user" onclick={openModal} />
 	</div>
 	<UserTable {users} currentUserId={currentUser?.id} onEdit={editUser} {onDelete} />
 	{#if modalOpen}

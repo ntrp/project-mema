@@ -1,6 +1,6 @@
 <script lang="ts">
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
-	import PlusIcon from '@lucide/svelte/icons/plus';
 	import UploadIcon from '@lucide/svelte/icons/upload';
 	import CustomFormatCard from '$lib/components/settings/custom-formats/CustomFormatCard.svelte';
 	import CustomFormatForm from '$lib/components/settings/custom-formats/CustomFormatForm.svelte';
@@ -99,10 +99,7 @@
 					<ListChecksIcon aria-hidden="true" />
 					Test parsing
 				</Button>
-				<Button type="button" onclick={openModal}>
-					<PlusIcon aria-hidden="true" />
-					<span>Add custom format</span>
-				</Button>
+				<AddButton label="Add custom format" onclick={openModal} />
 			</div>
 		{/snippet}
 	</SectionHeading>

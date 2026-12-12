@@ -1,8 +1,8 @@
 <script lang="ts">
+	import { preferredScrollBehavior } from '$lib/utils';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import { onMount } from 'svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from './actions/IconButton.svelte';
 
 	let visible = $state(false);
 
@@ -18,27 +18,19 @@
 	});
 
 	function scrollToTop() {
-		window.scrollTo({ top: 0, behavior: 'smooth' });
+		window.scrollTo({
+			top: 0,
+			behavior: preferredScrollBehavior()
+		});
 	}
 </script>
 
 {#if visible}
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon"
-					class="fixed right-6 bottom-6 z-[70] size-11 min-h-11 border-border bg-card/95 p-0 text-muted-foreground shadow-xl hover:border-primary/50 hover:bg-muted hover:text-primary"
-					aria-label="Scroll to top"
-					onclick={scrollToTop}
-				>
-					<ChevronUpIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Scroll to top</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={ChevronUpIcon}
+		label="Scroll to top"
+		size="icon"
+		class="fixed right-6 bottom-6 z-[70] size-11 border-border bg-card/95 text-muted-foreground shadow-xl hover:bg-muted hover:text-foreground"
+		onclick={scrollToTop}
+	/>
 {/if}

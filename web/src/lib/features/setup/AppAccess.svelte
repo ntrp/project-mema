@@ -3,6 +3,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
+	import Brand from '$lib/components/shared/navigation/Brand.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
+	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import AuthPanel from '$lib/components/settings/AuthPanel.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
@@ -21,9 +25,11 @@
 		}
 	});
 
-	$effect(() => {
+	$effect(redirectToSetup);
+
+	function redirectToSetup() {
 		if (redirect) void goto(resolve(redirect), { replaceState: true });
-	});
+	}
 </script>
 
 {#snippet centered(content: Snippet)}
@@ -53,23 +59,17 @@
 {/if}
 
 {#snippet loading()}
-	<p role="status" class="text-sm text-muted-foreground">Loading app</p>
+	<InlineSpinner label="Loading app" />
 {/snippet}
 
 {#snippet unavailable()}
-	<h1 class="text-3xl font-semibold">Could not check setup</h1>
-	<p role="alert" class="text-destructive">{app.setupError}</p>
+	<PageHeading eyebrow="mema" title="Could not check setup" class="mb-0 text-center" />
+	<Notice class="w-full max-w-md">{app.setupError}</Notice>
 	<Button onclick={app.initialise}>Retry</Button>
 {/snippet}
 
 {#snippet auth()}
-	<div class="flex w-[min(100%,420px)] items-center justify-center gap-3">
-		<span
-			class="grid size-12 place-items-center rounded-md bg-primary text-2xl font-black text-primary-foreground"
-			aria-hidden="true">M</span
-		>
-		<h1 class="m-0 text-[40px] leading-tight font-semibold text-foreground">mema</h1>
-	</div>
+	<h1><Brand large /></h1>
 	<AuthPanel
 		{bootstrap}
 		busy={app.setupBusy}
@@ -77,9 +77,9 @@
 		bind:password={app.password}
 		onLogin={bootstrap ? app.createFirstAdmin : app.login}
 	/>
-	{#if app.errorMessage}<p role="alert" class="text-destructive">{app.errorMessage}</p>{/if}
+	{#if app.errorMessage}<Notice class="w-full max-w-md">{app.errorMessage}</Notice>{/if}
 	{#if app.setupError}
-		<p role="alert" class="text-destructive">{app.setupError}</p>
+		<Notice class="w-full max-w-md">{app.setupError}</Notice>
 		<Button variant="outline" disabled={app.setupBusy} onclick={app.initialise}>
 			Check setup status
 		</Button>
@@ -87,7 +87,7 @@
 {/snippet}
 
 {#snippet blocked()}
-	<h1 class="text-3xl font-semibold">Setup is incomplete</h1>
+	<PageHeading eyebrow="mema" title="Setup is incomplete" class="mb-0 text-center" />
 	<p>An administrator needs to finish setup before you can use Mema.</p>
 	<div class="flex gap-2">
 		<Button variant="outline" disabled={app.setupBusy} onclick={() => app.refreshSetup()}>
@@ -95,5 +95,5 @@
 		</Button>
 		<Button disabled={app.setupBusy} onclick={app.logout}>Log out</Button>
 	</div>
-	{#if app.setupError}<p role="alert" class="text-destructive">{app.setupError}</p>{/if}
+	{#if app.setupError}<Notice class="w-full max-w-md">{app.setupError}</Notice>{/if}
 {/snippet}

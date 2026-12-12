@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import type { ReleaseSearchLogEntry } from '$lib/components/app/media/release-search/releaseSearchLog';
 
 	interface Props {
@@ -9,20 +11,11 @@
 	let { messages }: Props = $props();
 
 	let expanded = $state(false);
-	let viewport = $state<HTMLDivElement>();
-	const visibleMessage = $derived(messages.at(-1) ?? messages[0]);
+	const visibleMessage = $derived(messages.at(-1));
+	const logId = $props.id();
 
-	$effect(() => {
-		messages;
-		expanded;
-		void scrollToBottom();
-	});
-
-	async function scrollToBottom() {
-		await tick();
-		if (viewport) {
-			viewport.scrollTop = viewport.scrollHeight;
-		}
+	function scrollToLatest(node: HTMLElement) {
+		if (messages.length) node.scrollTop = node.scrollHeight;
 	}
 
 	function lineText(entry?: ReleaseSearchLogEntry, index?: number) {
@@ -46,39 +39,38 @@
 	}
 </script>
 
-<button
-	type="button"
-	class="w-full rounded-md bg-black px-3 py-2.5 text-left font-mono text-xs font-medium text-white"
-	aria-expanded={expanded}
-	onclick={() => (expanded = !expanded)}
->
+{#snippet line(entry?: ReleaseSearchLogEntry, index?: number)}
+	<span class="flex min-w-0 flex-1 items-center gap-2">
+		<span class="truncate">{lineText(entry, index)}</span>
+		{#if entry?.cacheHit}<Badge variant="success">cache hit</Badge>{/if}
+	</span>
+{/snippet}
+
+<div class="min-w-0 rounded-md border bg-card font-mono text-xs">
+	<Button
+		variant="ghost"
+		class="w-full justify-between px-3 text-left font-mono text-xs"
+		aria-expanded={expanded}
+		aria-controls={expanded ? logId : undefined}
+		onclick={() => (expanded = !expanded)}
+	>
+		<span class="sr-only">Search log</span>
+		{@render line(visibleMessage)}
+		<ChevronDownIcon aria-hidden="true" class={expanded ? 'rotate-180' : ''} />
+	</Button>
 	{#if expanded}
-		<div bind:this={viewport} class="max-h-40 overflow-y-auto">
-			<div class="grid min-h-40 content-end gap-1">
-				{#each messages as message, index (message.id)}
-					<p class="m-0 flex items-center gap-2">
-						<span class="min-w-0 truncate">{lineText(message, index)}</span>
-						{#if message.cacheHit}
-							<span
-								class="shrink-0 rounded-sm bg-emerald-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-black uppercase"
-							>
-								cache hit
-							</span>
-						{/if}
-					</p>
-				{/each}
-			</div>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to scroll the log.) -->
+		<div
+			id={logId}
+			role="log"
+			aria-label="Search history"
+			tabindex="0"
+			{@attach scrollToLatest}
+			class="grid max-h-40 min-w-0 gap-1 overflow-y-auto border-t p-3 focus-visible:outline-ring"
+		>
+			{#each messages as message, index (message.id)}
+				{@render line(message, index)}
+			{/each}
 		</div>
-	{:else}
-		<p class="m-0 flex items-center gap-2">
-			<span class="min-w-0 truncate">{lineText(visibleMessage)}</span>
-			{#if visibleMessage?.cacheHit}
-				<span
-					class="shrink-0 rounded-sm bg-emerald-500 px-1.5 py-0.5 text-[10px] leading-none font-bold text-black uppercase"
-				>
-					cache hit
-				</span>
-			{/if}
-		</p>
 	{/if}
-</button>
+</div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import {
 		isSeriesKind,
@@ -52,7 +52,8 @@
 </script>
 
 <Table.Cell class="w-px align-top">
-	<SettingsSelect
+	<Choice
+		label={`Metadata provider for ${item.fileName}`}
 		value={draft.metadataProviderId}
 		options={providerOptions}
 		disabled={!providerOptions.length || locked}
@@ -60,7 +61,8 @@
 	/>
 </Table.Cell>
 <Table.Cell class="w-px align-top">
-	<SettingsSelect
+	<Choice
+		label={`Select profile for ${item.fileName}`}
 		value={draft.qualityProfileId}
 		options={qualityProfileOptions}
 		disabled={!selectionActive || !draft.matched || locked}
@@ -69,7 +71,8 @@
 	/>
 </Table.Cell>
 <Table.Cell class="w-px align-top">
-	<SettingsSelect
+	<Choice
+		label={`Monitoring for ${item.fileName}`}
 		value={draft.monitorMode}
 		options={monitorOptions}
 		disabled={!selectionActive || !draft.matched || locked}
@@ -83,7 +86,8 @@
 	{#if series}
 		<span class="text-xs text-muted-foreground">-</span>
 	{:else}
-		<SettingsSelect
+		<Choice
+			label={`Minimum availability for ${item.fileName}`}
 			value={draft.minimumAvailability}
 			options={minimumAvailabilityOptions}
 			disabled={!draft.selected || !draft.matched || locked}
@@ -93,7 +97,8 @@
 </Table.Cell>
 <Table.Cell class="w-px align-top">
 	{#if series}
-		<SettingsSelect
+		<Choice
+			label={`Series type for ${item.fileName}`}
 			value={draft.seriesType}
 			options={seriesTypeOptions}
 			disabled={!selectionActive || !draft.matched || locked}

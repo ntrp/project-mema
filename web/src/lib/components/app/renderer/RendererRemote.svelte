@@ -5,8 +5,10 @@
 	import SquareIcon from '@lucide/svelte/icons/square';
 	import Volume2Icon from '@lucide/svelte/icons/volume-2';
 	import VolumeXIcon from '@lucide/svelte/icons/volume-x';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import { Slider } from '$lib/components/ui/slider';
+	import { Card } from '$lib/components/ui/card';
 	import type { Renderer, RendererStatus, RendererTransportRequest } from './types';
 	import {
 		rendererStatus,
@@ -62,117 +64,80 @@
 		void command(() => rendererTransport(renderer.id, action));
 	}
 
-	function sliderValue(event: Event) {
-		return Number((event.currentTarget as HTMLInputElement).value);
+	let position = $derived(status?.positionSeconds ?? 0);
+	let volume = $derived(status?.volume ?? 0);
+	const duration = $derived(status?.durationSeconds ?? 0);
+
+	async function commit(field: 'position' | 'volume', value: number) {
+		await command(() =>
+			field === 'position'
+				? seekRenderer(renderer.id, value)
+				: setRendererVolume(renderer.id, value)
+		);
+		position = status?.positionSeconds ?? 0;
+		volume = status?.volume ?? 0;
 	}
 </script>
 
-<div class="grid gap-4 rounded-md border border-border p-3" aria-label={`${renderer.name} remote`}>
-	<div class="flex items-center justify-between gap-3">
+<Card class="gap-4 p-3" role="group" aria-label={`${renderer.name} remote`}>
+	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
 			<p class="font-semibold">{renderer.name}</p>
-			<p class="text-xs text-muted-foreground">
+			<p role="status" class="text-xs text-muted-foreground">
 				{status?.transportState?.replaceAll('_', ' ') ?? 'Connecting…'}
 			</p>
 		</div>
 		<div class="flex gap-1">
 			{#each [{ action: 'play', label: 'Play', icon: PlayIcon, supported: renderer.supports.play }, { action: 'pause', label: 'Pause', icon: PauseIcon, supported: renderer.supports.pause }, { action: 'stop', label: 'Stop', icon: SquareIcon, supported: renderer.supports.stop }] as control (control.action)}
-				<Tooltip.Root>
-					<Tooltip.Trigger>
-						{#snippet child({ props })}
-							<Button
-								{...props}
-								type="button"
-								size="icon-sm"
-								variant="outline"
-								aria-label={control.label}
-								disabled={busy || !control.supported}
-								onclick={() => transport(control.action as RendererTransportRequest['action'])}
-							>
-								<control.icon aria-hidden="true" />
-							</Button>
-						{/snippet}
-					</Tooltip.Trigger>
-					<Tooltip.Content
-						>{control.supported
-							? control.label
-							: `${control.label} is not supported`}</Tooltip.Content
-					>
-				</Tooltip.Root>
+				<IconButton
+					icon={control.icon}
+					label={control.label}
+					disabled={busy || !control.supported}
+					tooltip={control.supported ? control.label : `${control.label} is not supported`}
+					onclick={() => transport(control.action as RendererTransportRequest['action'])}
+				/>
 			{/each}
 		</div>
 	</div>
 
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<label {...props} class="grid gap-1 text-xs font-medium">
-					<span>Position {status?.positionSeconds ?? 0}s / {status?.durationSeconds ?? 0}s</span>
-					<input
-						type="range"
-						min="0"
-						max={Math.max(status?.durationSeconds ?? 0, 1)}
-						value={status?.positionSeconds ?? 0}
-						disabled={busy || !renderer.supports.seek || !status?.durationSeconds}
-						onchange={(event) => void command(() => seekRenderer(renderer.id, sliderValue(event)))}
-					/>
-				</label>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>
-			{renderer.supports.seek ? 'Seek playback' : 'Seek is not supported'}
-		</Tooltip.Content>
-	</Tooltip.Root>
+	<div class="grid gap-1">
+		<span class="text-xs font-medium">Position {position}s / {duration}s</span>
+		<Slider
+			ariaLabel="Position in seconds"
+			max={Math.max(duration, 1)}
+			value={[position]}
+			disabled={busy || !renderer.supports.seek || !duration}
+			onValueChange={([next]) => (position = next)}
+			onValueCommit={([next]) => void commit('position', next)}
+		/>
+		{#if !renderer.supports.seek}<span class="text-xs text-muted-foreground"
+				>Seek is not supported</span
+			>{/if}
+	</div>
 
 	<div class="flex items-end gap-2">
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<label {...props} class="grid grow gap-1 text-xs font-medium">
-						<span>Volume {status?.volume ?? 0}%</span>
-						<input
-							type="range"
-							min="0"
-							max="100"
-							value={status?.volume ?? 0}
-							disabled={busy || !renderer.supports.volume}
-							onchange={(event) =>
-								void command(() => setRendererVolume(renderer.id, sliderValue(event)))}
-						/>
-					</label>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>
-				{renderer.supports.volume ? 'Set volume' : 'Volume is not supported'}
-			</Tooltip.Content>
-		</Tooltip.Root>
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						type="button"
-						size="icon-sm"
-						variant="outline"
-						aria-label={status?.muted ? 'Unmute' : 'Mute'}
-						disabled={busy || !renderer.supports.mute}
-						onclick={() => void command(() => setRendererMute(renderer.id, !status?.muted))}
-					>
-						{#if status?.muted}<VolumeXIcon aria-hidden="true" />{:else}<Volume2Icon
-								aria-hidden="true"
-							/>{/if}
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>
-				{renderer.supports.mute ? 'Toggle mute' : 'Mute is not supported'}
-			</Tooltip.Content>
-		</Tooltip.Root>
+		<div class="grid grow gap-1">
+			<span class="text-xs font-medium">Volume {volume}%</span>
+			<Slider
+				ariaLabel="Volume in percent"
+				value={[volume]}
+				disabled={busy || !renderer.supports.volume || !status}
+				onValueChange={([next]) => (volume = next)}
+				onValueCommit={([next]) => void commit('volume', next)}
+			/>
+			{#if !renderer.supports.volume}<span class="text-xs text-muted-foreground"
+					>Volume is not supported</span
+				>{/if}
+		</div>
+		<IconButton
+			icon={status?.muted ? VolumeXIcon : Volume2Icon}
+			label={status?.muted ? 'Unmute' : 'Mute'}
+			disabled={busy || !renderer.supports.mute || !status}
+			onclick={() => void command(() => setRendererMute(renderer.id, !status?.muted))}
+		/>
 	</div>
 
 	{#if error}
-		<p class="text-sm text-destructive" role="alert">
-			{error} Try again after checking the device.
-		</p>
+		<Notice>{error} Try again after checking the device.</Notice>
 	{/if}
-</div>
+</Card>

@@ -4,7 +4,7 @@ export type SliderField = 'minimum' | 'preferred' | 'maximum';
 
 export const sliderMaxGibPerHour = 120;
 export const sliderStepGibPerHour = 0.1;
-export const sliderHandleGap = 0.1;
+export const fields = ['minimum', 'preferred', 'maximum'] as const;
 
 export function rowError(quality: QualitySizeSetting) {
 	const minimum = quality.minimumSizeMbPerMinute;
@@ -61,26 +61,29 @@ export function nextSliderQuality(
 	field: SliderField,
 	rawValue: string
 ) {
-	const nextValue = clamp(Number.parseFloat(rawValue), 0, sliderMaxGibPerHour);
-	if (!Number.isFinite(nextValue)) {
-		return quality;
-	}
-	let { minimum, preferred, maximum } = sliderValues(quality);
-	if (field === 'minimum') {
-		minimum = clamp(nextValue, 0, Math.max(0, maximum - sliderHandleGap * 2));
-		preferred = Math.max(preferred, minimum);
-	} else if (field === 'preferred') {
-		preferred = clamp(nextValue, minimum, maximum);
-	} else {
-		maximum = clamp(nextValue, minimum + sliderHandleGap * 2, sliderMaxGibPerHour);
-		preferred = Math.min(preferred, maximum);
-	}
+	const parsed = Number.parseFloat(rawValue);
+	if (!Number.isFinite(parsed)) return quality;
+	const amount = clamp(parsed, 0, sliderMaxGibPerHour);
+	const minimum = quality.minimumSizeMbPerMinute;
+	const preferred = quality.preferredSizeMbPerMinute;
+	const maximum = quality.maximumSizeMbPerMinute;
+	const converted = gibPerHourToMbPerMinute(amount);
+	// Round only the edited value. Converting the other limits through GiB/h loses precision.
+	if (field === 'minimum')
+		return {
+			...quality,
+			minimumSizeMbPerMinute: Math.min(converted, preferred ?? maximum ?? Infinity)
+		};
+	if (field === 'maximum')
+		return {
+			...quality,
+			maximumSizeMbPerMinute:
+				amount === sliderMaxGibPerHour ? null : Math.max(converted, preferred ?? minimum)
+		};
 	return {
 		...quality,
-		minimumSizeMbPerMinute: gibPerHourToMbPerMinute(minimum),
 		preferredSizeMbPerMinute:
-			preferred >= sliderMaxGibPerHour ? null : gibPerHourToMbPerMinute(preferred),
-		maximumSizeMbPerMinute: maximum >= sliderMaxGibPerHour ? null : gibPerHourToMbPerMinute(maximum)
+			amount === sliderMaxGibPerHour ? null : clamp(converted, minimum, maximum ?? Infinity)
 	};
 }
 
@@ -90,14 +93,6 @@ export function gibValue(value: number) {
 
 export function mbPerMinuteTitle(label: string, value: number) {
 	return `${label}: ${gibPerHourToMbPerMinute(value).toFixed(2)} MiB/min`;
-}
-
-export function labelOffset(value: number) {
-	return `${(value / sliderMaxGibPerHour) * 100}%`;
-}
-
-export function activeTrackStyle(values: { minimum: number; maximum: number }) {
-	return `left: ${labelOffset(values.minimum)}; width: ${(Math.max(values.maximum - values.minimum, 0) / sliderMaxGibPerHour) * 100}%`;
 }
 
 export function clamp(value: number, minimum: number, maximum: number) {

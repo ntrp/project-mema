@@ -19,13 +19,13 @@
 	function logLevelClass(level: SystemLogLevel) {
 		switch (level) {
 			case 'debug':
-				return 'text-primary';
+				return 'text-muted-foreground';
 			case 'info':
-				return 'text-primary';
+				return 'text-info';
 			case 'warn':
-				return 'text-secondary-foreground';
+				return 'text-warning';
 			case 'error':
-				return 'text-destructive';
+				return 'text-danger';
 		}
 	}
 </script>

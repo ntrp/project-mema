@@ -2,7 +2,9 @@
 	import { Card } from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { formatDateTime } from '$lib/settings/dateFormat';
-	import SettingsRowActionButton from '../shared/SettingsRowActionButton.svelte';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { LibraryFolder } from '$lib/settings/types';
 
 	interface Props {
@@ -34,19 +36,21 @@
 					<Table.Cell>{formatDateTime(folder.createdAt)}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Scan ${folder.path}`}
-								icon="sync"
+								icon={RefreshCwIcon}
 								disabled={scanningLibraryFolderId === folder.id}
 								onclick={() => onScan(folder.id)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`Delete ${folder.path}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
-								confirmTitle="Delete library folder"
-								confirmDescription={`Delete library folder "${folder.path}" from settings and remove detected media, metadata, tracks, and history for that root? Files on disk are not removed.`}
-								confirmLabel="Delete folder"
+								confirm={{
+									title: 'Delete library folder',
+									description: `Delete library folder "${folder.path}" from settings and remove detected media, metadata, tracks, and history for that root? Files on disk are not removed.`,
+									confirmLabel: 'Delete folder'
+								}}
 								onclick={() => onDelete(folder.id)}
 							/>
 						</div>

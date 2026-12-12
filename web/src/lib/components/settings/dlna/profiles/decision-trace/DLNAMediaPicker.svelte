@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui/button';
 	import { tick } from 'svelte';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { basename } from './dlnaDecisionTrace';
@@ -102,20 +103,22 @@
 
 <div class="relative min-w-0 w-full" onfocusout={handleFocusOut}>
 	{#if mediaPath}
-		<button
+		<Button
+			variant="outline"
 			type="button"
-			class="grid h-9 w-full gap-0.5 rounded-md border border-border bg-background px-3 py-1.5 text-left text-sm shadow-xs transition-colors hover:bg-muted/60"
+			class="w-full min-w-0 justify-start"
 			onclick={clearMedia}
 			aria-label="Change selected media file"
 		>
 			<span class="truncate font-medium">{selectedFileName}</span>
-		</button>
+		</Button>
 	{:else}
 		<div class="relative">
 			<Input
 				bind:ref={searchInput}
 				bind:value={query}
 				class="pr-10"
+				aria-label="Search media files"
 				placeholder="Type at least 2 characters to search media"
 				autocomplete="off"
 				onfocus={openDropdown}
@@ -127,21 +130,24 @@
 					class="absolute left-0 top-[calc(100%+6px)] z-30 grid w-full gap-1 rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
 				>
 					{#if loading}
-						<p class="m-0 px-2 py-2 text-sm text-muted-foreground">Searching media…</p>
+						<p role="status" class="m-0 px-2 py-2 text-sm text-muted-foreground">
+							Searching media…
+						</p>
 					{:else if suggestions.length > 0}
 						{#each suggestions as suggestion (suggestion.path)}
-							<button
+							<Button
+								variant="ghost"
 								type="button"
-								class="grid gap-0.5 rounded-sm px-2 py-2 text-left hover:bg-accent hover:text-accent-foreground"
+								class="grid h-auto min-w-0 grid-cols-1 gap-0.5 px-2 py-2 text-left"
 								onmousedown={(event) => event.preventDefault()}
 								onclick={() => chooseMedia(suggestion)}
 							>
 								<span class="truncate text-sm font-medium">{suggestion.title}</span>
 								<span class="truncate text-xs text-muted-foreground">{suggestion.path}</span>
-							</button>
+							</Button>
 						{/each}
 					{:else}
-						<p class="m-0 px-2 py-2 text-sm text-muted-foreground">
+						<p role="status" class="m-0 px-2 py-2 text-sm text-muted-foreground">
 							{canSearch ? 'No media matches.' : 'Type at least 2 characters to search media.'}
 						</p>
 					{/if}

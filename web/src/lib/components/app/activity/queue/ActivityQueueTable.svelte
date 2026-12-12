@@ -4,7 +4,7 @@
 	import ActivityActions from '../ActivityActions.svelte';
 	import ActivityProgressCell from '../ActivityProgressCell.svelte';
 	import TruncatedText from './TruncatedText.svelte';
-	import StatusPill from '$lib/components/shared/StatusPill.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { formatBytes } from '$lib/components/app/media/file-data/mediaFileSize';
 	import { Card } from '$lib/components/ui/card';
 	import { Checkbox } from '$lib/components/ui/checkbox';
@@ -40,6 +40,7 @@
 
 <Card class="overflow-hidden p-0">
 	<Table.Root
+		aria-label="Download activity"
 		class="min-w-[1120px] table-fixed [&_td]:px-3 [&_td]:whitespace-nowrap [&_th]:px-3 [&_th]:whitespace-nowrap"
 	>
 		<Table.Header>
@@ -53,7 +54,7 @@
 				<Table.Head class="w-18">Time left</Table.Head>
 				<Table.Head class="w-56">Progress</Table.Head>
 				<Table.Head class="w-24">Status</Table.Head>
-				<Table.Head class="w-28 text-right">Actions</Table.Head>
+				{#if canManage}<Table.Head class="w-32 text-right">Actions</Table.Head>{/if}
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
@@ -98,18 +99,14 @@
 					<Table.Cell><ActivityProgressCell {activity} /></Table.Cell>
 					<Table.Cell>
 						<Tooltip.Root>
-							<Tooltip.Trigger>
-								{#snippet child({ props })}
-									<span
-										{...props}
-										aria-label={`${activity.status} status${activity.error ? `: ${activity.error}` : ''}${activity.clientFiles?.length ? `: ${activity.clientFiles.length} client file(s)` : ''}`}
-										class="inline-grid"
-									>
-										<StatusPill tone={statusTone(activity.status)} class="capitalize">
-											{activity.status}
-										</StatusPill>
-									</span>
-								{/snippet}
+							<Tooltip.Trigger
+								type="button"
+								aria-label={`${activity.status} status${activity.error ? `: ${activity.error}` : ''}${activity.clientFiles?.length ? `: ${activity.clientFiles.length} client file(s)` : ''}`}
+								class="inline-grid min-h-6 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+							>
+								<Badge variant={statusTone(activity.status)} class="capitalize">
+									{activity.status}
+								</Badge>
 							</Tooltip.Trigger>
 							<Tooltip.Content class="max-w-100 break-words">
 								{#if activity.error}
@@ -134,19 +131,21 @@
 							</Tooltip.Content>
 						</Tooltip.Root>
 					</Table.Cell>
-					<Table.Cell class="min-w-28 text-right">
-						<ActivityActions
-							{activity}
-							{canManage}
-							{cancellingId}
-							{retryingId}
-							{deletingId}
-							{onManualImport}
-							{onCancel}
-							{onRetry}
-							{onDelete}
-						/>
-					</Table.Cell>
+					{#if canManage}<Table.Cell class="text-right"
+							><div class="flex justify-end gap-1">
+								<ActivityActions
+									{activity}
+									{canManage}
+									{cancellingId}
+									{retryingId}
+									{deletingId}
+									{onManualImport}
+									{onCancel}
+									{onRetry}
+									{onDelete}
+								/>
+							</div></Table.Cell
+						>{/if}
 				</Table.Row>
 			{/each}
 		</Table.Body>

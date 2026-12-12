@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Table from '$lib/components/ui/table';
 	import type { DLNAStatus } from '$lib/settings/types';
 
 	interface Props {
@@ -24,34 +25,43 @@
 
 	<div class="grid gap-2">
 		<h3 class="m-0 text-sm font-semibold">Recent clients</h3>
-		<div class="overflow-x-auto rounded-md border border-border">
-			<table class="w-full min-w-[720px] border-collapse text-left text-sm">
-				<thead class="bg-muted/50 text-xs text-muted-foreground uppercase">
-					<tr>
-						<th class="px-3 py-2 font-medium">Client IP</th>
-						<th class="px-3 py-2 font-medium">Profile</th>
-						<th class="px-3 py-2 font-medium">Last SOAP</th>
-						<th class="px-3 py-2 font-medium">Last seen</th>
-						<th class="px-3 py-2 font-medium">Last error</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each status?.recentClients ?? [] as client (client.ip)}
-						<tr class="border-t border-border">
-							<td class="px-3 py-2 font-medium">{client.ip}</td>
-							<td class="px-3 py-2">{client.profileId}</td>
-							<td class="px-3 py-2">{client.lastSoapAction || 'None'}</td>
-							<td class="px-3 py-2">{new Date(client.lastSeen).toLocaleString()}</td>
-							<td class="px-3 py-2">{client.lastError ?? 'None'}</td>
-						</tr>
-					{:else}
-						<tr>
-							<td class="px-3 py-4 text-muted-foreground" colspan="5">No recent clients</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table.Root
+			containerClass="overflow-x-auto rounded-md border border-border"
+			aria-label="Recent clients"
+			class="min-w-[720px]"
+		>
+			<Table.Header class="bg-muted/50 text-xs text-muted-foreground uppercase">
+				<Table.Row>
+					<Table.Head class="px-3 py-2 font-medium">Client IP</Table.Head>
+					<Table.Head class="px-3 py-2 font-medium">Profile</Table.Head>
+					<Table.Head class="px-3 py-2 font-medium">Last SOAP</Table.Head>
+					<Table.Head class="px-3 py-2 font-medium">Last seen</Table.Head>
+					<Table.Head class="px-3 py-2 font-medium">Last error</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each status?.recentClients ?? [] as client (client.ip)}
+					<Table.Row>
+						<Table.Cell class="px-3 py-2 font-medium">{client.ip}</Table.Cell>
+						<Table.Cell class="px-3 py-2 whitespace-normal">{client.profileId}</Table.Cell>
+						<Table.Cell class="px-3 py-2 whitespace-normal"
+							>{client.lastSoapAction || 'None'}</Table.Cell
+						>
+						<Table.Cell class="px-3 py-2 whitespace-normal"
+							>{new Date(client.lastSeen).toLocaleString()}</Table.Cell
+						>
+						<Table.Cell class="px-3 py-2 whitespace-normal">{client.lastError ?? 'None'}</Table.Cell
+						>
+					</Table.Row>
+				{:else}
+					<Table.Row>
+						<Table.Cell class="px-3 py-4 text-muted-foreground" colspan={5}
+							>No recent clients</Table.Cell
+						>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	</div>
 
 	<div class="grid gap-2">

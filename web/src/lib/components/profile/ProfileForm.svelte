@@ -29,14 +29,14 @@
 
 <Card.Root aria-labelledby="profile-form-title">
 	<Card.Header>
-		<Card.Title id="profile-form-title">Profile</Card.Title>
+		<Card.Title id="profile-form-title">Personal details</Card.Title>
 		<Card.Description>{profile.username} · {profile.role}</Card.Description>
 	</Card.Header>
 	<Card.Content>
 		<form class="grid gap-5" onsubmit={submit}>
 			<div class="flex flex-col gap-4 sm:flex-row sm:items-start">
 				<ProfileAvatarPreview name={displayName} {pictureUrl} username={profile.username} />
-				<div class="grid flex-1 gap-4">
+				<div class="grid min-w-0 flex-1 gap-4">
 					<div class="grid gap-1.5">
 						<Label for="profile-display-name">Name</Label>
 						<Input
@@ -58,7 +58,7 @@
 				</div>
 			</div>
 			<div class="flex justify-end">
-				<Button type="submit" disabled={saving || !changed}>
+				<Button type="submit" aria-busy={saving} disabled={saving || !changed}>
 					{saving ? 'Saving' : 'Save profile'}
 				</Button>
 			</div>

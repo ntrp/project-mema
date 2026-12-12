@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import {
@@ -79,11 +81,7 @@
 {/if}
 
 {#if error}
-	<p
-		class="m-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 font-bold text-destructive"
-	>
-		{error}
-	</p>
+	<Notice>{error}</Notice>
 {/if}
 
 <div
@@ -128,7 +126,7 @@
 				</div>
 				<div class="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))]">
 					{#each group.qualities as quality (quality.qualityId)}
-						<label
+						<Label
 							class="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 rounded-md border border-border bg-muted p-2"
 						>
 							<Checkbox
@@ -136,7 +134,7 @@
 								onclick={() => toggleQuality(quality.qualityId)}
 							/>
 							<span class="truncate">{quality.name}</span>
-						</label>
+						</Label>
 					{/each}
 				</div>
 			</section>

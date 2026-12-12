@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import LibraryScanResetImportButton from './LibraryScanResetImportButton.svelte';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import { Badge } from '$lib/components/ui/badge';
@@ -60,7 +61,7 @@
 </script>
 
 <Table.Row
-	class={['h-8 bg-muted/20 text-xs [&>td]:py-1', duplicateState?.duplicate && 'bg-amber-500/5']}
+	class={['h-8 bg-muted/20 text-xs [&>td]:py-1', duplicateState?.duplicate && 'bg-warning/5']}
 >
 	<Table.Cell class="w-px pl-8 align-middle">
 		<Checkbox
@@ -76,7 +77,7 @@
 		<div class="flex min-w-0 items-center gap-3">
 			<span class="min-w-0 flex-1 truncate text-muted-foreground">{displayPath}</span>
 			{#if canRemoveFile}
-				<label class="flex shrink-0 items-center gap-2 text-amber-500">
+				<Label class="flex shrink-0 items-center gap-2 text-warning">
 					<Checkbox
 						checked={draft.removeDuplicate}
 						disabled={Boolean(
@@ -86,12 +87,10 @@
 						onCheckedChange={(checked) => setRemoveFile(checked === true)}
 					/>
 					<span>Remove file</span>
-				</label>
+				</Label>
 			{/if}
 			{#if item.imported}
-				<Badge variant="outline" class="border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-					>Imported</Badge
-				>
+				<Badge variant="success">Imported</Badge>
 			{:else if importing}
 				<InlineSpinner label="Importing" />
 			{/if}
@@ -99,7 +98,7 @@
 	</Table.Cell>
 	<Table.Cell colspan={5} class="align-middle">
 		<div class="flex items-center justify-end gap-2">
-			<label class="flex items-center gap-1 text-muted-foreground">
+			<Label class="flex items-center gap-1 text-muted-foreground">
 				<span>Season</span>
 				<Input
 					type="number"
@@ -110,8 +109,8 @@
 					disabled={!draft.matched || locked}
 					onchange={(event) => onSeasonChange(item, numberValue(event))}
 				/>
-			</label>
-			<label class="flex items-center gap-1 text-muted-foreground">
+			</Label>
+			<Label class="flex items-center gap-1 text-muted-foreground">
 				<span>Episode</span>
 				<Input
 					type="number"
@@ -122,7 +121,7 @@
 					disabled={!draft.matched || locked}
 					onchange={(event) => onEpisodeChange(item, numberValue(event))}
 				/>
-			</label>
+			</Label>
 			{#if item.imported}
 				<LibraryScanResetImportButton {item} {resetting} {onResetImport} />
 			{/if}

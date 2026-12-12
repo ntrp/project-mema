@@ -1,8 +1,6 @@
-import * as browser from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const { page } = browser as unknown as typeof import('@vitest/browser/context');
 
 const api = vi.hoisted(() => ({
 	listRenderers: vi.fn(),
@@ -85,14 +83,16 @@ browserDescribe('renderer component interactions', () => {
 
 		button('Play').click();
 		await vi.waitFor(() => expect(api.rendererTransport).toHaveBeenCalledWith('uuid:tv', 'play'));
-		const ranges = [...document.querySelectorAll<HTMLInputElement>('input[type="range"]')];
-		ranges[0].value = '45';
-		ranges[0].dispatchEvent(new Event('change', { bubbles: true }));
-		await vi.waitFor(() => expect(api.seekRenderer).toHaveBeenCalledWith('uuid:tv', 45));
-		await vi.waitFor(() => expect(ranges[1].disabled).toBe(false));
-		ranges[1].value = '55';
-		ranges[1].dispatchEvent(new Event('change', { bubbles: true }));
-		await vi.waitFor(() => expect(api.setRendererVolume).toHaveBeenCalledWith('uuid:tv', 55));
+		const position = page.getByRole('slider', { name: 'Position in seconds' });
+		const volume = page.getByRole('slider', { name: 'Volume in percent' });
+		await expect.element(position).toHaveAttribute('aria-valuenow', '12');
+		position.element().focus();
+		await userEvent.keyboard('{ArrowRight}');
+		await vi.waitFor(() => expect(api.seekRenderer).toHaveBeenCalledWith('uuid:tv', 13));
+		await expect.element(volume).toHaveAttribute('aria-valuenow', '40');
+		volume.element().focus();
+		await userEvent.keyboard('{ArrowLeft}');
+		await vi.waitFor(() => expect(api.setRendererVolume).toHaveBeenCalledWith('uuid:tv', 39));
 		await vi.waitFor(() => expect(button('Mute').disabled).toBe(false));
 		button('Mute').click();
 		await vi.waitFor(() => expect(api.setRendererMute).toHaveBeenCalledWith('uuid:tv', true));
@@ -113,15 +113,11 @@ browserDescribe('renderer component interactions', () => {
 		await vi.waitFor(() => expect(api.rendererStatus).toHaveBeenCalled());
 		expect(button('Pause').disabled).toBe(true);
 		expect(button('Mute').disabled).toBe(true);
-		expect(
-			[...document.querySelectorAll<HTMLInputElement>('input[type="range"]')].every(
-				(input) => input.disabled
-			)
-		).toBe(true);
-		await page.getByText(/Position/).hover();
-		await vi.waitFor(() => expect(document.body.textContent).toContain('Seek is not supported'));
-		await page.getByText(/Volume/).hover();
-		await vi.waitFor(() => expect(document.body.textContent).toContain('Volume is not supported'));
+		const sliders = page.getByRole('slider').elements();
+		expect(sliders).toHaveLength(2);
+		for (const slider of sliders) expect(slider.getAttribute('aria-disabled')).toBe('true');
+		expect(document.body.textContent).toContain('Seek is not supported');
+		expect(document.body.textContent).toContain('Volume is not supported');
 		button('Play').click();
 		await vi.waitFor(() =>
 			expect(document.querySelector('[role="alert"]')?.textContent).toContain(

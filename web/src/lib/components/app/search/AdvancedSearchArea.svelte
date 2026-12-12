@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
+	import { Card } from '$lib/components/ui/card';
+	import { Label } from '$lib/components/ui/label';
+	import EmptyState from '$lib/components/shared/EmptyState.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -38,6 +42,8 @@
 		onAdd
 	}: Props = $props();
 
+	const id = $props.id();
+	let submitted = $state(false);
 	let query = $state('');
 	let target = $state<SearchTarget>('all');
 	let year = $state('');
@@ -69,6 +75,8 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		if (searching || !query.trim()) return;
+		submitted = true;
 		void submitSearch();
 	}
 
@@ -87,67 +95,69 @@
 	}
 </script>
 
-<section class="advanced-search grid min-w-0 gap-[18px]" aria-labelledby="advanced-search-title">
-	<PageHeading eyebrow="Search" title="Advanced search" titleId="advanced-search-title" />
-
-	<form
-		class="grid gap-4 rounded-md border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_180px_150px]"
-		onsubmit={submit}
-	>
-		<label class="grid gap-1.5 md:col-span-3">
-			<span class="text-sm font-bold text-muted-foreground">Title</span>
-			<Input bind:value={query} placeholder="Title or person name" autocomplete="off" />
-		</label>
-		<label class="grid gap-1.5">
-			<span class="text-sm font-bold text-muted-foreground">Search</span>
-			<SettingsSelect
-				value={target}
-				options={targetOptions}
-				onValueChange={(value) => (target = value as SearchTarget)}
-			/>
-		</label>
-		<label class="grid gap-1.5">
-			<span class="text-sm font-bold text-muted-foreground">Year</span>
-			<Input
-				bind:value={year}
-				inputmode="numeric"
-				placeholder="Optional"
-				disabled={!includeMedia}
-			/>
-		</label>
-		<fieldset class="grid gap-2.5 rounded-md border border-border p-3 md:col-span-3">
-			<legend class="px-1 text-sm font-extrabold text-muted-foreground">Metadata providers</legend>
-			{#if enabledProviders.length > 0}
-				<div class="flex flex-wrap gap-2.5">
-					{#each enabledProviders as provider (provider.id)}
-						<label
-							class="flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1.5"
-						>
-							<Checkbox
-								checked={selectedProviderIds.includes(provider.id)}
-								onCheckedChange={() => toggleProvider(provider.id)}
-							/>
-							<span>{provider.name}</span>
-						</label>
-					{/each}
-				</div>
-			{:else}
-				<p class="m-0 text-sm text-muted-foreground">
-					No enabled metadata providers are configured.
-				</p>
-			{/if}
-		</fieldset>
-		<div class="flex items-center gap-3 md:col-span-3">
-			<Button type="submit" disabled={searching || query.trim().length === 0}>
-				{#if searching}
-					<InlineSpinner label="Searching" />
+<section class="grid min-w-0 gap-5" aria-labelledby="{id}-heading">
+	<PageHeading eyebrow="Search" title="Advanced search" titleId="{id}-heading" class="mb-0" />
+	<Card class="p-5">
+		<form class="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_11rem_8rem]" onsubmit={submit}>
+			<div class="grid min-w-0 gap-2">
+				<Label for="{id}-query">Title or person name</Label>
+				<Input
+					id="{id}-query"
+					bind:value={query}
+					placeholder="Title or person name"
+					autocomplete="off"
+				/>
+			</div>
+			<div class="grid min-w-0 gap-2">
+				<Label for="{id}-target">Search in</Label>
+				<Choice
+					id="{id}-target"
+					label="Search in"
+					value={target}
+					options={targetOptions}
+					onValueChange={(value) => (target = value as SearchTarget)}
+				/>
+			</div>
+			<div class="grid min-w-0 gap-2">
+				<Label for="{id}-year">Year</Label>
+				<Input
+					id="{id}-year"
+					bind:value={year}
+					inputmode="numeric"
+					placeholder="Optional"
+					disabled={!includeMedia}
+				/>
+			</div>
+			<fieldset class="min-w-0 md:col-span-3">
+				<legend class="mb-2 font-medium">Metadata providers</legend>
+				{#if enabledProviders.length}
+					<div class="flex flex-wrap gap-4">
+						{#each enabledProviders as provider (provider.id)}
+							<Label class="min-h-7"
+								><Checkbox
+									checked={selectedProviderIds.includes(provider.id)}
+									onCheckedChange={() => toggleProvider(provider.id)}
+								/>{provider.name}</Label
+							>
+						{/each}
+					</div>
 				{:else}
-					<span>Search</span>
+					<Notice tone="info">No enabled metadata providers are configured.</Notice>
 				{/if}
-			</Button>
-			<span class="text-sm text-muted-foreground">{resultCount} results</span>
-		</div>
-	</form>
-
-	<AdvancedSearchResults {groups} {addingKey} {actionLabel} {onAdd} />
+			</fieldset>
+			<div class="flex items-center gap-3 md:col-span-3">
+				<Button type="submit" disabled={searching || !query.trim()} aria-busy={searching}>
+					{#if searching}<InlineSpinner label="Searching" />{:else}Search{/if}
+				</Button>
+				<span role="status" class="text-sm text-muted-foreground"
+					>{resultCount} {resultCount === 1 ? 'result' : 'results'}</span
+				>
+			</div>
+		</form>
+	</Card>
+	{#if submitted && !searching && !resultCount}
+		<EmptyState title="No results" description="Try a different title, year or provider." />
+	{:else}
+		<AdvancedSearchResults {groups} {addingKey} {actionLabel} {onAdd} />
+	{/if}
 </section>

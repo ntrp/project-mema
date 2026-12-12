@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
+	<defs>
+		<linearGradient id="sky" x2="0" y2="1">
+			<stop stop-color="#131335"/><stop offset=".54" stop-color="#694dad"/><stop offset=".85" stop-color="#eaa09c"/>
+		</linearGradient>
+		<linearGradient id="moon" x2="0" y2="1">
+			<stop stop-color="#fff5ce"/><stop offset="1" stop-color="#f0a89f"/>
+		</linearGradient>
+	</defs>
+	<path fill="url(#sky)" d="M0 0h300v450H0z"/>
+	<circle cx="158" cy="188" r="95" fill="url(#moon)"/>
+	<path fill="#554383" d="M0 190l58-33 113 114 87-49 42 21v207H0z"/>
+	<path fill="#312e60" d="M0 197l61 45 21-4 42 51 115-75 61-19v255H0z"/>
+	<path fill="#171830" d="M0 220l38 8 130 84 78-42 54-39v219H0z"/>
+	<path fill="#100f24" d="M0 293l83 21 94 18 123-63v181H0z"/>
+	<g text-anchor="middle" fill="#ffefdb" font-family="sans-serif">
+		<text x="155" y="376" font-size="46" font-weight="700" letter-spacing="10">MOON</text>
+		<text x="157" y="408" font-size="21" letter-spacing="13">VALLEY</text>
+	</g>
+</svg>

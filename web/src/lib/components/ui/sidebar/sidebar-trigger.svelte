@@ -21,6 +21,7 @@
 	bind:ref
 	data-sidebar="trigger"
 	data-slot="sidebar-trigger"
+	aria-expanded={sidebar.isMobile ? sidebar.openMobile : sidebar.open}
 	variant="ghost"
 	size="icon-sm"
 	class={cn('cn-sidebar-trigger', className)}
@@ -31,6 +32,6 @@
 	}}
 	{...restProps}
 >
-	<PanelLeftIcon />
+	<PanelLeftIcon aria-hidden="true" />
 	<span class="sr-only">Toggle Sidebar</span>
 </Button>

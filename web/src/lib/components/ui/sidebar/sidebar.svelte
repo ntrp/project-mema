@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Sheet from '$lib/components/ui/sheet/index.js';
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	import { cn, elementRef, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { SIDEBAR_WIDTH_MOBILE } from './constants.js';
 	import { useSidebar } from './context.svelte.js';
@@ -18,6 +18,10 @@
 		variant?: 'sidebar' | 'floating' | 'inset';
 		collapsible?: 'offcanvas' | 'icon' | 'none';
 	} = $props();
+	const setRef = elementRef(
+		() => ref,
+		(node) => (ref = node)
+	);
 
 	const sidebar = useSidebar();
 </script>
@@ -28,7 +32,7 @@
 			'bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col',
 			className
 		)}
-		bind:this={ref}
+		{@attach setRef}
 		{...restProps}
 	>
 		{@render children?.()}
@@ -40,10 +44,7 @@
 			data-sidebar="sidebar"
 			data-slot="sidebar"
 			data-mobile="true"
-			class={cn(
-				'bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0 [&>button]:hidden',
-				className
-			)}
+			class={cn('bg-sidebar text-sidebar-foreground w-(--sidebar-width) p-0', className)}
 			style="--sidebar-width: {SIDEBAR_WIDTH_MOBILE};"
 			{side}
 		>
@@ -51,14 +52,14 @@
 				<Sheet.Title>Sidebar</Sheet.Title>
 				<Sheet.Description>Displays the mobile sidebar.</Sheet.Description>
 			</Sheet.Header>
-			<div class="flex h-full w-full flex-col">
+			<div class="flex h-full min-h-0 w-full flex-col">
 				{@render children?.()}
 			</div>
 		</Sheet.Content>
 	</Sheet.Root>
 {:else}
 	<div
-		bind:this={ref}
+		{@attach setRef}
 		class="text-sidebar-foreground group peer hidden md:block"
 		data-state={sidebar.state}
 		data-collapsible={sidebar.state === 'collapsed' ? collapsible : ''}

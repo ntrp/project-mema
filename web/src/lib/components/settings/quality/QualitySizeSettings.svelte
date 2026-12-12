@@ -12,6 +12,7 @@
 	const resources = createQualitySizeResources();
 	let qualities = $derived<QualitySizeSetting[]>(resources.query.data ?? []);
 	const loading = $derived(resources.query.isFetching);
+	const queryError = $derived(resources.query.error?.message);
 	const saving = $derived(resources.update.isPending);
 	let errorMessage = $state('');
 	let message = $state('');
@@ -56,7 +57,7 @@
 
 <Card.Root aria-labelledby="quality-size-title">
 	<form class="grid gap-3.5" onsubmit={saveQualitySizes}>
-		<Card.Header>
+		<Card.Header class="max-sm:flex max-sm:flex-wrap max-sm:justify-between">
 			<div>
 				<Card.Description>Release scoring</Card.Description>
 				<Card.Title id="quality-size-title">Quality sizes</Card.Title>
@@ -79,17 +80,25 @@
 		</Card.Header>
 
 		<Card.Content class="grid gap-4">
-			<NoticeStack {message} {errorMessage} />
+			<NoticeStack {message} errorMessage={errorMessage || queryError || ''} />
 
-			<Table.Root class="min-w-[980px]">
-				<Table.Header>
+			<p class="text-sm text-muted-foreground">
+				The center handle sets the preferred size. Smaller sizes have more space on the scale. <span
+					class="sm:hidden">Values are in GiB/h.</span
+				>
+			</p>
+			<Table.Root
+				class="table-fixed max-sm:block max-sm:[&_tbody]:block max-sm:[&_tr]:grid max-sm:[&_tr]:grid-cols-1"
+				aria-label="Quality size limits"
+			>
+				<Table.Header class="max-sm:sr-only">
 					<Table.Row>
-						<Table.Head class="w-[180px] min-w-40">Quality</Table.Head>
-						<Table.Head>Size limit</Table.Head>
+						<Table.Head scope="col" class="w-[18%]">Quality</Table.Head>
+						<Table.Head scope="col">Size limits (GiB/h)</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
-					{#if loading}
+					{#if loading && qualities.length === 0}
 						<Table.Row>
 							<Table.Cell colspan={2} class="text-muted-foreground"
 								>Loading quality sizes</Table.Cell
@@ -104,7 +113,7 @@
 							<Table.Row>
 								<Table.Head
 									colspan={2}
-									class="bg-muted/60 text-xs font-black text-muted-foreground uppercase"
+									class="bg-muted/60 max-sm:flex max-sm:items-center text-xs font-black text-muted-foreground uppercase"
 								>
 									{group.label}
 								</Table.Head>

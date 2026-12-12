@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import MediaAssemblyStatusPanel from './MediaAssemblyStatusPanel.svelte';
 	import MediaComponentSourceList from './MediaComponentSourceList.svelte';
@@ -46,17 +47,15 @@
 
 {#if view.retainedSources.length > 0 || view.latestRun}
 	<section aria-labelledby="media-component-assembly-title">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h2 id="media-component-assembly-title" class="m-0 text-3xl font-semibold text-foreground">
-				Components
-			</h2>
-			<div class="flex flex-wrap gap-1.5">
-				<Badge variant="secondary">{view.retainedSources.length} retained</Badge>
-				<Badge variant={view.blockedCount > 0 ? 'destructive' : 'secondary'}>
-					{view.blockedCount} blocked
-				</Badge>
-			</div>
-		</div>
+		<SectionHeading title="Components" titleId="media-component-assembly-title" class="flex-wrap">
+			{#snippet actions()}
+				<div class="flex flex-wrap gap-1.5">
+					<Badge variant="secondary">{view.retainedSources.length} retained</Badge>
+					<Badge variant={view.blockedCount > 0 ? 'destructive' : 'secondary'}>
+						{view.blockedCount} blocked
+					</Badge>
+				</div>{/snippet}
+		</SectionHeading>
 		<div class="grid gap-3">
 			<MediaAssemblyStatusPanel
 				run={view.latestRun}

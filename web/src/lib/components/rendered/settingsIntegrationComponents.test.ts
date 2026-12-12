@@ -1,4 +1,5 @@
 import { render } from 'svelte/server';
+import { renderWithTooltip } from './renderHelpers';
 import { describe, expect, it, vi } from 'vitest';
 
 import DownloadClientForm from '$lib/components/settings/download-clients/DownloadClientForm.svelte';
@@ -14,12 +15,10 @@ import {
 
 describe('rendered download client settings components (SCN-INTEGRATIONS-003)', () => {
 	it('renders download client rows and empty state', () => {
-		const populated = render(DownloadClientTable, {
-			props: {
-				clients: [downloadClient()],
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const populated = renderWithTooltip(DownloadClientTable, {
+			clients: [downloadClient()],
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(populated.body).toContain('Local SABnzbd');
 		expect(populated.body).toContain('usenet');
@@ -27,8 +26,10 @@ describe('rendered download client settings components (SCN-INTEGRATIONS-003)', 
 		expect(populated.body).toContain('http://sabnzbd.local');
 		expect(populated.body).toContain('Delete Local SABnzbd');
 
-		const empty = render(DownloadClientTable, {
-			props: { clients: [], onEdit: vi.fn(), onDelete: vi.fn() }
+		const empty = renderWithTooltip(DownloadClientTable, {
+			clients: [],
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(empty.body).toContain('No download clients configured');
 	});
@@ -84,41 +85,41 @@ describe('rendered download client settings components (SCN-INTEGRATIONS-003)', 
 describe('rendered indexer settings components (SCN-INTEGRATIONS-001)', () => {
 	it('renders indexer health details, test state, and empty state', () => {
 		const indexer = indexerRow();
-		const populated = render(IndexerTable, {
-			props: {
-				indexers: [indexer],
-				testingId: indexer.id,
-				testResults: { [indexer.id]: integrationResult() },
-				onEdit: vi.fn(),
-				onDelete: vi.fn(),
-				onTest: vi.fn()
-			}
+		const populated = renderWithTooltip(IndexerTable, {
+			indexers: [indexer],
+			testingId: indexer.id,
+			testResults: { [indexer.id]: integrationResult() },
+			onEdit: vi.fn(),
+			onDelete: vi.fn(),
+			onTest: vi.fn()
 		});
 		expect(populated.body.indexOf('Protocol')).toBeLessThan(populated.body.indexOf('Name'));
 		expect(populated.body).toContain('Local Torznab');
 		expect(populated.body).toContain('torrent');
 		expect(populated.body).toContain('private');
 		expect(populated.body).not.toContain('en-US');
-		expect(populated.body).toContain('text-emerald-700');
+		expect(populated.body).toContain('data-variant="success"');
 		expect(populated.body).toContain('border-destructive/50');
 		expect(populated.body).toContain('5000, 2000');
 		expect(populated.body).toContain('Checking');
 		expect(populated.body).not.toContain('Base URL');
 		expect(populated.body).not.toContain('http://torznab.local');
 
-		const checked = render(IndexerTable, {
-			props: {
-				indexers: [indexer],
-				testResults: { [indexer.id]: integrationResult() },
-				onEdit: vi.fn(),
-				onDelete: vi.fn(),
-				onTest: vi.fn()
-			}
+		const checked = renderWithTooltip(IndexerTable, {
+			indexers: [indexer],
+			testResults: { [indexer.id]: integrationResult() },
+			onEdit: vi.fn(),
+			onDelete: vi.fn(),
+			onTest: vi.fn()
 		});
 		expect(checked.body).toContain('Connection ok - 42 ms');
 
-		const empty = render(IndexerTable, {
-			props: { indexers: [], testResults: {}, onEdit: vi.fn(), onDelete: vi.fn(), onTest: vi.fn() }
+		const empty = renderWithTooltip(IndexerTable, {
+			indexers: [],
+			testResults: {},
+			onEdit: vi.fn(),
+			onDelete: vi.fn(),
+			onTest: vi.fn()
 		});
 		expect(empty.body).toContain('No indexers configured');
 	});
@@ -140,7 +141,7 @@ describe('rendered indexer settings components (SCN-INTEGRATIONS-001)', () => {
 			}
 		});
 		expect(backingOff.body).toContain('Temp blocked');
-		expect(backingOff.body).toContain('text-yellow-700');
+		expect(backingOff.body).toContain('data-variant="pending"');
 		expect(backingOff.body).toContain('Next check');
 		expect(backingOff.body).toContain('HTTP 429');
 
@@ -148,6 +149,6 @@ describe('rendered indexer settings components (SCN-INTEGRATIONS-001)', () => {
 			props: { indexer: indexerRow({ healthStatus: 'disabled' }) }
 		});
 		expect(permanentlyBlocked.body).toContain('Permanently blocked');
-		expect(permanentlyBlocked.body).toContain('text-destructive');
+		expect(permanentlyBlocked.body).toContain('data-variant="destructive"');
 	});
 });

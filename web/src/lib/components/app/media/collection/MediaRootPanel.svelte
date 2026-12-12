@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { createFileNamingResource } from '$lib/features/settings/resources/filePolicies.svelte';
 	import { mediaRootWarning } from '$lib/components/app/media/collection/mediaRootPreview';
@@ -49,7 +49,7 @@
 						{#snippet child({ props })}
 							<TriangleAlertIcon
 								{...props}
-								class="mt-0.5 size-4 shrink-0 text-amber-500"
+								class="mt-0.5 size-4 shrink-0 text-warning"
 								aria-label="Media root does not match template"
 							/>
 						{/snippet}
@@ -62,24 +62,12 @@
 			{/if}
 		</span>
 	</div>
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					aria-label="Edit media root"
-					disabled={!canEdit}
-					onclick={() => (editing = true)}
-				>
-					<PencilIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Edit media root</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={PencilIcon}
+		label="Edit media root"
+		disabled={!canEdit}
+		onclick={() => (editing = true)}
+	/>
 </div>
 
 {#if editing}

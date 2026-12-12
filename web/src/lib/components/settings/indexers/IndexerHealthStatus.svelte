@@ -1,5 +1,5 @@
 <script lang="ts">
-	import StatusPill from '$lib/components/shared/StatusPill.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import { formatCompactDateTime } from '$lib/settings/dateFormat';
 	import type { Indexer, IntegrationTestResponse } from '$lib/settings/types';
 
@@ -27,27 +27,18 @@
 		return 'No query yet';
 	}
 
-	function healthTone(indexer: Indexer): 'success' | 'muted' | 'pending' | 'error' {
-		if (indexer.healthStatus === 'disabled') return 'error';
+	function healthTone(indexer: Indexer) {
+		if (indexer.healthStatus === 'disabled') return 'destructive';
 		if (!indexer.enabled) return 'muted';
 		if (indexer.healthStatus === 'temporary_disabled') return 'pending';
 		return 'success';
 	}
-
-	function healthClass(indexer: Indexer) {
-		if (indexer.healthStatus === 'disabled') return 'bg-destructive/10 text-destructive';
-		if (!indexer.enabled) return 'bg-muted text-muted-foreground';
-		if (indexer.healthStatus === 'temporary_disabled') {
-			return 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-300';
-		}
-		return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
-	}
 </script>
 
 <div class="flex w-full min-w-0 items-center gap-2 whitespace-nowrap" aria-live="polite">
-	<StatusPill tone={healthTone(indexer)} class={healthClass(indexer)}>
+	<Badge variant={healthTone(indexer)}>
 		{healthLabel(indexer)}
-	</StatusPill>
+	</Badge>
 	<span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{detail(indexer)}</span>
 	{#if indexer.lastStatusCode}
 		<span class="shrink-0 text-xs text-muted-foreground">HTTP {indexer.lastStatusCode}</span>

@@ -15,13 +15,11 @@ import { renderWithTooltip } from './renderHelpers';
 
 describe('rendered settings cards (SCN-SETTINGS-009)', () => {
 	it('renders custom format specs in required, excluded, optional order', () => {
-		const { body } = render(CustomFormatCard, {
-			props: {
-				format: customFormat(),
-				deleting: true,
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const { body } = renderWithTooltip(CustomFormatCard, {
+			format: customFormat(),
+			deleting: true,
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 
 		expect(body).toContain('Scenario Format');
@@ -32,13 +30,11 @@ describe('rendered settings cards (SCN-SETTINGS-009)', () => {
 	});
 
 	it('renders profile quality, upgrade, language, and score summaries', () => {
-		const { body } = render(MediaProfileTable, {
-			props: {
-				profiles: [mediaProfile()],
-				qualities: qualities(),
-				deletingId: 'profile-1',
-				onDelete: vi.fn()
-			}
+		const { body } = renderWithTooltip(MediaProfileTable, {
+			profiles: [mediaProfile()],
+			qualities: qualities(),
+			deletingId: 'profile-1',
+			onDelete: vi.fn()
 		});
 
 		expect(body).toContain('Scenario Profile');
@@ -51,8 +47,10 @@ describe('rendered settings cards (SCN-SETTINGS-009)', () => {
 	});
 
 	it('renders an empty profile table state', () => {
-		const { body } = render(MediaProfileTable, {
-			props: { profiles: [], qualities: [], onDelete: vi.fn() }
+		const { body } = renderWithTooltip(MediaProfileTable, {
+			profiles: [],
+			qualities: [],
+			onDelete: vi.fn()
 		});
 
 		expect(body).toContain('No profiles configured');
@@ -97,7 +95,7 @@ describe('rendered media cards (SCN-MEDIA-003)', () => {
 		});
 
 		expect(body).toContain('Release warning');
-		expect(body).toContain('text-amber-500');
+		expect(body).toContain('text-warning');
 	});
 });
 

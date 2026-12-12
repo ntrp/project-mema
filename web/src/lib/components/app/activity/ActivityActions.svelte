@@ -3,9 +3,7 @@
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import UploadIcon from '@lucide/svelte/icons/upload';
 	import XIcon from '@lucide/svelte/icons/x';
-	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { cancellable, deletable, manualImportable, retryable } from './activityDisplay';
 	import type { DownloadActivity } from '$lib/settings/types';
 
@@ -35,86 +33,45 @@
 </script>
 
 {#if canManage && retryable(activity)}
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					aria-label={`Retry ${activity.releaseTitle}`}
-					disabled={retryingId === activity.id}
-					onclick={() => onRetry(activity)}
-				>
-					<RefreshCwIcon
-						aria-hidden="true"
-						class={retryingId === activity.id ? 'animate-spin' : ''}
-					/>
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Retry</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={RefreshCwIcon}
+		label={`Retry ${activity.releaseTitle}`}
+		tooltip="Retry"
+		disabled={retryingId === activity.id}
+		aria-busy={retryingId === activity.id}
+		onclick={() => onRetry(activity)}
+	/>
 {/if}
 {#if canManage && manualImportable(activity)}
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					aria-label={`Manual import ${activity.releaseTitle}`}
-					onclick={() => onManualImport(activity)}
-				>
-					<UploadIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Manual import</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={UploadIcon}
+		label={`Manual import ${activity.releaseTitle}`}
+		tooltip="Manual import"
+		onclick={() => onManualImport(activity)}
+	/>
 {/if}
 {#if canManage && cancellable(activity)}
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="destructive"
-					size="icon-sm"
-					aria-label={`Cancel ${activity.releaseTitle}`}
-					disabled={cancellingId === activity.id}
-					onclick={() => onCancel(activity)}
-				>
-					{#if cancellingId === activity.id}
-						<RefreshCwIcon aria-hidden="true" />
-					{:else}
-						<XIcon aria-hidden="true" />
-					{/if}
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Cancel</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={cancellingId === activity.id ? RefreshCwIcon : XIcon}
+		label={`Cancel ${activity.releaseTitle}`}
+		tooltip="Cancel"
+		variant="destructive"
+		disabled={cancellingId === activity.id}
+		onclick={() => onCancel(activity)}
+	/>
 {/if}
 {#if canManage && deletable(activity)}
-	<ConfirmActionButton
+	<IconButton
+		icon={deletingId === activity.id ? RefreshCwIcon : TrashIcon}
 		label={`Delete ${activity.releaseTitle}`}
-		title="Delete activity"
-		description={`Delete download activity "${activity.releaseTitle}"?`}
-		confirmLabel="Delete activity"
-		size="icon-sm"
-		disabled={deletingId === activity.id}
 		tooltip="Delete"
-		onConfirm={() => onDelete(activity)}
-	>
-		{#if deletingId === activity.id}
-			<RefreshCwIcon aria-hidden="true" />
-		{:else}
-			<TrashIcon aria-hidden="true" />
-		{/if}
-	</ConfirmActionButton>
+		variant="destructive"
+		disabled={deletingId === activity.id}
+		confirm={{
+			title: 'Delete activity',
+			description: `Delete download activity "${activity.releaseTitle}"?`,
+			confirmLabel: 'Delete activity'
+		}}
+		onclick={() => onDelete(activity)}
+	/>
 {/if}

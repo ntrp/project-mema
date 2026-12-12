@@ -7,7 +7,7 @@
 	import type { MediaFileRow } from '$lib/components/app/media/files/mediaFiles';
 	import MediaFileInfoPanel from '$lib/components/app/media/files/preview/MediaFileInfoPanel.svelte';
 	import PlayOnDevice from '$lib/components/app/renderer/PlayOnDevice.svelte';
-	import MediaFilePlaybackError from '$lib/components/app/media/files/preview/MediaFilePlaybackError.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import MediaFileVideoPlayer from '$lib/components/app/media/files/preview/MediaFileVideoPlayer.svelte';
 	import {
 		mediaFilePreviewClientProfile,
@@ -167,7 +167,7 @@
 				{/if}
 			</div>
 			{#if playbackError}
-				<MediaFilePlaybackError message={playbackError} />
+				<Notice>{playbackError}</Notice>
 			{/if}
 		</div>
 	</Dialog.Content>

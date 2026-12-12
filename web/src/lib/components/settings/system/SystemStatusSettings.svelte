@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import { createSystemStatusQuery } from '$lib/features/system/statusQuery.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -60,7 +61,7 @@
 
 	<Card.Content class="grid gap-4 pt-5">
 		{#if errorMessage}
-			<p class="text-sm font-medium text-destructive">{errorMessage}</p>
+			<Notice>{errorMessage}</Notice>
 		{/if}
 
 		{#if loading && !status}
@@ -76,7 +77,7 @@
 							{#if detail.link}
 								<!-- eslint-disable svelte/no-navigation-without-resolve -->
 								<a
-									class="text-primary underline-offset-4 hover:underline"
+									class="text-link underline-offset-4 hover:underline"
 									href={detail.link}
 									target="_blank"
 									rel="noreferrer"

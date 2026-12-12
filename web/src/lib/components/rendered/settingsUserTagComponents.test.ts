@@ -1,4 +1,5 @@
 import { render } from 'svelte/server';
+import { renderWithTooltip } from './renderHelpers';
 import { describe, expect, it, vi } from 'vitest';
 
 import TagSettings from '$lib/components/settings/tags/TagSettings.svelte';
@@ -9,13 +10,11 @@ import type { ManagedUser, Tag, UserForm as UserFormValue, UserSummary } from '$
 
 describe('rendered user settings components (SCN-SETTINGS-024)', () => {
 	it('renders users with the current-user marker and disabled self delete', () => {
-		const { body } = render(UserTable, {
-			props: {
-				users: [managedUser({ id: 'user-1', username: 'admin', role: 'admin' })],
-				currentUserId: 'user-1',
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const { body } = renderWithTooltip(UserTable, {
+			users: [managedUser({ id: 'user-1', username: 'admin', role: 'admin' })],
+			currentUserId: 'user-1',
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 
 		expect(body).toContain('admin');
@@ -75,33 +74,29 @@ describe('rendered user settings components (SCN-SETTINGS-024)', () => {
 
 describe('rendered tag settings components (SCN-SETTINGS-002)', () => {
 	it('renders tags, deletion state, and empty fallback', () => {
-		const populated = render(TagSettings, {
-			props: {
-				tags: [tag({ id: 'tag-1', name: 'priority' })],
-				form: { name: '' },
-				saving: false,
-				deletingId: 'tag-1',
-				onSave: vi.fn(),
-				onCancel: vi.fn(),
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const populated = renderWithTooltip(TagSettings, {
+			tags: [tag({ id: 'tag-1', name: 'priority' })],
+			form: { name: '' },
+			saving: false,
+			deletingId: 'tag-1',
+			onSave: vi.fn(),
+			onCancel: vi.fn(),
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(populated.body).toContain('Add tag');
 		expect(populated.body).toContain('priority');
 		expect(populated.body).toContain('Deleting priority');
 		expect(populated.body).toContain('disabled');
 
-		const empty = render(TagSettings, {
-			props: {
-				tags: [],
-				form: { name: '' },
-				saving: false,
-				onSave: vi.fn(),
-				onCancel: vi.fn(),
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const empty = renderWithTooltip(TagSettings, {
+			tags: [],
+			form: { name: '' },
+			saving: false,
+			onSave: vi.fn(),
+			onCancel: vi.fn(),
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(empty.body).toContain('No tags configured');
 	});

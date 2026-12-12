@@ -12,9 +12,9 @@
 	let { severity }: Props = $props();
 
 	const toneClasses: Record<SystemEventSeverity, string> = {
-		error: 'text-destructive',
-		warning: 'text-yellow-600 dark:text-yellow-300',
-		info: 'text-sky-600 dark:text-sky-300'
+		error: 'text-danger',
+		warning: 'text-warning',
+		info: 'text-info'
 	};
 	const Icon = $derived(
 		severity === 'error' ? CircleAlertIcon : severity === 'warning' ? TriangleAlertIcon : InfoIcon
@@ -28,8 +28,9 @@
 		{#snippet child({ props })}
 			<span
 				class={`inline-flex size-6 items-center justify-center ${toneClass}`}
-				aria-label={label}
 				{...props}
+				role="img"
+				aria-label={label}
 			>
 				<Icon aria-hidden="true" />
 			</span>

@@ -1,8 +1,7 @@
 <script lang="ts">
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import UserIcon from '@lucide/svelte/icons/user';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 
 	interface Props {
 		canManage: boolean;
@@ -28,40 +27,16 @@
 	onclick={stopActionClick}
 	onkeydown={stopActionKeydown}
 >
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					aria-label="Automatic season search"
-					disabled={!canManage || busy}
-					onclick={onAutoSearch}
-				>
-					<SearchIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Automatic season search</Tooltip.Content>
-	</Tooltip.Root>
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					aria-label="Manual season search"
-					disabled={busy}
-					onclick={onManualSearch}
-				>
-					<UserIcon aria-hidden="true" />
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>Manual season search</Tooltip.Content>
-	</Tooltip.Root>
+	<IconButton
+		icon={SearchIcon}
+		label="Automatic season search"
+		disabled={!canManage || busy}
+		onclick={onAutoSearch}
+	/>
+	<IconButton
+		icon={UserIcon}
+		label="Manual season search"
+		disabled={busy}
+		onclick={onManualSearch}
+	/>
 </div>

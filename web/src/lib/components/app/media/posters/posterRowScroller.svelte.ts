@@ -1,3 +1,5 @@
+import { preferredScrollBehavior } from '$lib/utils';
+
 export type PosterRowEdges = {
 	canScrollLeft: boolean;
 	canScrollRight: boolean;
@@ -46,7 +48,7 @@ export function createPosterRowScroller() {
 		}
 		row.scrollBy({
 			left: direction * Math.max(row.clientWidth - itemOffset, minimum),
-			behavior: 'smooth'
+			behavior: preferredScrollBehavior()
 		});
 	}
 

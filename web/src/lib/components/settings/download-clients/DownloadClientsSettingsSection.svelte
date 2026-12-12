@@ -3,7 +3,7 @@
 	import CloudDownloadIcon from '@lucide/svelte/icons/cloud-download';
 	import DownloadClientForm from '$lib/components/settings/download-clients/DownloadClientForm.svelte';
 	import DownloadClientTable from '$lib/components/settings/download-clients/DownloadClientTable.svelte';
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -113,7 +113,7 @@
 {/if}
 <div class="space-y-4">
 	<div class="flex justify-end">
-		<SettingsAddButton label="Add download client" onclick={openModal} />
+		<AddButton label="Add download client" onclick={openModal} />
 	</div>
 	<DownloadClientTable {clients} onEdit={editClient} {onDelete} />
 	{#if modalOpen}

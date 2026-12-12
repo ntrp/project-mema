@@ -1,7 +1,7 @@
 <script lang="ts">
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { cn } from '$lib/utils';
+	import { Button } from '$lib/components/ui/button';
 	import {
 		provenanceFields,
 		type MediaFileTrackProvenance
@@ -19,17 +19,16 @@
 <Tooltip.Root>
 	<Tooltip.Trigger>
 		{#snippet child({ props })}
-			<button
+			<Button
 				{...props}
 				type="button"
-				class={cn(
-					'inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-accent',
-					hasProvenance ? 'text-sky-600 dark:text-sky-300' : 'text-muted-foreground'
-				)}
+				variant="ghost"
+				size="icon-xs"
 				aria-label="Track provenance"
+				class={hasProvenance ? 'text-info' : 'text-muted-foreground'}
 			>
 				<InfoIcon class="size-4" aria-hidden="true" />
-			</button>
+			</Button>
 		{/snippet}
 	</Tooltip.Trigger>
 	<Tooltip.Content class="max-h-[min(520px,calc(100vh-96px))] max-w-128 overflow-auto">

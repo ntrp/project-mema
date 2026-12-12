@@ -5,10 +5,9 @@
 	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check-2';
 	import CalendarRemoveIcon from '@lucide/svelte/icons/calendar-x-2';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import * as Table from '$lib/components/ui/table';
-	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { formatDateTime } from '$lib/settings/dateFormat';
 	import type { SystemJobSchedule } from '$lib/settings/types';
 	import { createRowPulse } from '../cache/rowPulse.svelte';
@@ -17,7 +16,7 @@
 		canAbortStatus,
 		formatInterval,
 		scheduleCategoryLabel,
-		statusClass
+		statusVariant
 	} from './systemJobDisplay';
 	interface Props {
 		schedules: SystemJobSchedule[];
@@ -44,9 +43,11 @@
 		onAbort
 	}: Props = $props();
 	const rowPulse = createRowPulse();
-	const rowKeys = $derived(schedules.map((schedule) => schedule.id));
+	function highlightNewRows() {
+		rowPulse.update(schedules.map((schedule) => schedule.id));
+	}
 	let intervalDrafts = $state<Record<string, number>>({});
-	$effect(() => rowPulse.update(rowKeys));
+	$effect(highlightNewRows);
 	function intervalDraft(schedule: SystemJobSchedule) {
 		return intervalDrafts[schedule.id] ?? schedule.intervalSeconds;
 	}
@@ -59,36 +60,6 @@
 		schedule.activeStatus ? schedule.activeProgressPercent : 0;
 </script>
 
-{#snippet actionButton(label: string, disabled: boolean, onclick: () => void)}
-	<Tooltip.Root>
-		<Tooltip.Trigger>
-			{#snippet child({ props })}
-				<Button
-					{...props}
-					type="button"
-					variant={label === 'Abort active run' ? 'destructive' : 'outline'}
-					size="icon-sm"
-					aria-label={label}
-					{disabled}
-					{onclick}
-				>
-					{#if label === 'Run schedule now'}
-						<PlayIcon aria-hidden="true" />
-					{:else if label === 'Enable automatic job'}
-						<CalendarCheckIcon aria-hidden="true" />
-					{:else if label === 'Save interval'}
-						<SaveIcon aria-hidden="true" />
-					{:else if label === 'Abort active run'}
-						<PauseIcon aria-hidden="true" />
-					{:else}
-						<CalendarRemoveIcon aria-hidden="true" />
-					{/if}
-				</Button>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content>{label}</Tooltip.Content>
-	</Tooltip.Root>
-{/snippet}
 <div class="overflow-auto rounded-md border border-border">
 	<Table.Root class="min-w-full table-auto border-collapse">
 		<Table.Header class="bg-card">
@@ -119,9 +90,9 @@
 					</Table.Cell>
 					<Table.Cell class="w-px">
 						<Badge
-							variant="outline"
-							class={statusClass(schedule.enabled ? schedule.activeStatus : 'cancelled')}
-							>{schedule.enabled ? schedule.activeStatus || 'idle' : 'disabled'}</Badge
+							variant={schedule.enabled && schedule.activeStatus
+								? statusVariant(schedule.activeStatus)
+								: 'muted'}>{schedule.enabled ? schedule.activeStatus || 'idle' : 'disabled'}</Badge
 						>
 					</Table.Cell>
 					<Table.Cell class="w-px">
@@ -137,12 +108,13 @@
 									oninput={(event) =>
 										updateIntervalDraft(schedule, event.currentTarget.valueAsNumber)}
 								/>
-								{@render actionButton(
-									'Save interval',
-									updatingIntervalId === schedule.id ||
-										intervalDraft(schedule) === schedule.intervalSeconds,
-									() => onSaveInterval(schedule, intervalDraft(schedule))
-								)}
+								<IconButton
+									icon={SaveIcon}
+									label="Save interval"
+									disabled={updatingIntervalId === schedule.id ||
+										intervalDraft(schedule) === schedule.intervalSeconds}
+									onclick={() => onSaveInterval(schedule, intervalDraft(schedule))}
+								/>
 							</div>
 						{:else}
 							{formatInterval(schedule.intervalSeconds)}
@@ -165,21 +137,25 @@
 					</Table.Cell>
 					<Table.Cell class="w-px text-right">
 						<div class="flex justify-end gap-1">
-							{@render actionButton(
-								'Run schedule now',
-								runningId === schedule.id || hasActiveRun(schedule),
-								() => onRun(schedule)
-							)}
-							{@render actionButton(
-								schedule.enabled ? 'Disable automatic job' : 'Enable automatic job',
-								updatingId === schedule.id,
-								() => (schedule.paused ? onResume(schedule) : onPause(schedule))
-							)}
-							{@render actionButton(
-								'Abort active run',
-								!schedule.activeRiverJobId || abortingId === schedule.activeRiverJobId,
-								() => schedule.activeRiverJobId && onAbort(schedule.activeRiverJobId)
-							)}
+							<IconButton
+								icon={PlayIcon}
+								label="Run schedule now"
+								disabled={runningId === schedule.id || hasActiveRun(schedule)}
+								onclick={() => onRun(schedule)}
+							/>
+							<IconButton
+								icon={schedule.enabled ? CalendarRemoveIcon : CalendarCheckIcon}
+								label={schedule.enabled ? 'Disable automatic job' : 'Enable automatic job'}
+								disabled={updatingId === schedule.id}
+								onclick={() => (schedule.paused ? onResume(schedule) : onPause(schedule))}
+							/>
+							<IconButton
+								icon={PauseIcon}
+								label="Abort active run"
+								variant="destructive"
+								disabled={!schedule.activeRiverJobId || abortingId === schedule.activeRiverJobId}
+								onclick={() => schedule.activeRiverJobId && onAbort(schedule.activeRiverJobId)}
+							/>
 						</div>
 					</Table.Cell>
 				</Table.Row>

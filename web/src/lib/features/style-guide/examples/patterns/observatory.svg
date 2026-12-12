@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450">
+	<defs>
+		<linearGradient id="red" x2="0" y2="1">
+			<stop stop-color="#241123"/><stop offset=".76" stop-color="#e64b37"/><stop offset="1" stop-color="#ff9957"/>
+		</linearGradient>
+		<pattern id="rings" width="300" height="14" patternUnits="userSpaceOnUse">
+			<path d="M0 1h300" stroke="#fdd59b" stroke-opacity=".15"/>
+		</pattern>
+	</defs>
+	<path fill="url(#red)" d="M0 0h300v450H0z"/>
+	<g fill="#ffc795">
+		<circle cx="56" cy="149" r="2"/><circle cx="228" cy="98" r="1.5"/><circle cx="256" cy="139" r="2"/>
+		<circle cx="90" cy="77" r="1.5"/><circle cx="127" cy="106" r="2"/>
+	</g>
+	<circle fill="url(#rings)" cx="142" cy="226" r="109" stroke="#f59968" stroke-width="2"/>
+	<circle cx="165" cy="136" r="11" fill="#ffedc5"/>
+	<path fill="#281524" d="M0 326l172-65 128 46v143H0z"/>
+	<path d="M134 174a79 79 0 0 0 103 104z" fill="#271124"/>
+	<path d="M161 213l23-26-10 42m-23 45 4-64 44 67" stroke="#281524" stroke-width="4" fill="none"/>
+	<path fill="#140f20" d="M0 302l148 34 152-29v143H0z"/>
+	<g text-anchor="middle" fill="#ffdbad" font-family="sans-serif">
+		<text x="153" y="372" font-size="14" letter-spacing="7">THE</text>
+		<text x="151" y="401" font-weight="700" font-size="25" letter-spacing="1">OBSERVATORY</text>
+	</g>
+</svg>

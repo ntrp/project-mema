@@ -6,7 +6,7 @@ import {
 	monitorHint,
 	monitorStatus,
 	runtimeText,
-	statusBadgeClass,
+	statusBadgeVariant,
 	statusLabel
 } from '$lib/components/app/media/detail/mediaHeroDisplay';
 import type { MediaMetadataDetails } from '$lib/settings/types';
@@ -32,9 +32,9 @@ describe('media hero display helpers (SCN-MEDIA-003)', () => {
 		expect(statusLabel('downloaded')).toBe('Downloaded');
 		expect(statusLabel('downloading')).toBe('Downloading');
 		expect(statusLabel('missing')).toBe('Missing');
-		expect(statusBadgeClass('downloaded')).toContain('emerald');
-		expect(statusBadgeClass('downloading')).toContain('primary');
-		expect(statusBadgeClass('missing')).toContain('destructive');
+		expect(statusBadgeVariant('downloaded')).toBe('success');
+		expect(statusBadgeVariant('downloading')).toBe('info');
+		expect(statusBadgeVariant('missing')).toBe('destructive');
 	});
 
 	it('builds monitor labels and hints by media type', () => {

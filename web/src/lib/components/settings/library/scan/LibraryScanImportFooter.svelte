@@ -1,6 +1,6 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import LibraryScanImportButton from './LibraryScanImportButton.svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import {
 		minimumAvailabilityOptions,
@@ -144,7 +144,8 @@
 			/>
 		</Table.Cell>
 		<Table.Cell class="w-px align-top">
-			<SettingsSelect
+			<Choice
+				label="Metadata provider for selected rows"
 				value={metadataProviderId}
 				options={providerOptions}
 				disabled={!checkedRowsMatched || !providerOptions.length}
@@ -153,7 +154,8 @@
 			/>
 		</Table.Cell>
 		<Table.Cell class="w-px align-top">
-			<SettingsSelect
+			<Choice
+				label="Select profile for selected rows"
 				value={qualityProfileId}
 				options={qualityProfileOptions}
 				disabled={!checkedRowsMatched}
@@ -161,7 +163,8 @@
 			/>
 		</Table.Cell>
 		<Table.Cell class="w-px align-top">
-			<SettingsSelect
+			<Choice
+				label="Monitoring for selected rows"
 				value={monitorSelection}
 				options={monitorOptions}
 				disabled={!checkedRowsMatched}
@@ -171,7 +174,8 @@
 		</Table.Cell>
 		<Table.Cell class="w-px align-top">
 			<div class="grid gap-1.5">
-				<SettingsSelect
+				<Choice
+					label="Minimum availability for selected rows"
 					value={movieMinimumAvailability}
 					options={minimumAvailabilityOptions}
 					disabled={!checkedRowsMatched || !hasMatchedMovies}
@@ -181,7 +185,8 @@
 		</Table.Cell>
 		<Table.Cell class="w-px align-top">
 			{#if showSeriesControls}
-				<SettingsSelect
+				<Choice
+					label="Series type for selected rows"
 					value={seriesType}
 					options={seriesTypeOptions}
 					disabled={!checkedRowsMatched || !hasMatchedSeries}

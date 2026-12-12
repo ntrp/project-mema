@@ -2,7 +2,9 @@
 	import { Card } from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Table from '$lib/components/ui/table';
-	import SettingsRowActionButton from '../shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { DownloadClient } from '$lib/settings/types';
 
 	interface Props {
@@ -38,18 +40,20 @@
 					<Table.Cell>{item.priority}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${item.name}`}
-								icon="edit"
+								icon={PencilIcon}
 								onclick={() => onEdit(item)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`Delete ${item.name}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
-								confirmTitle="Delete download client"
-								confirmDescription={`Delete download client "${item.name}"?`}
-								confirmLabel="Delete client"
+								confirm={{
+									title: 'Delete download client',
+									description: `Delete download client "${item.name}"?`,
+									confirmLabel: 'Delete client'
+								}}
 								onclick={() => onDelete(item.id)}
 							/>
 						</div>

@@ -9,11 +9,11 @@
 	import ReleaseTitleCell from '$lib/components/app/media/release-display/ReleaseTitleCell.svelte';
 	import {
 		ageLabel,
-		peerBadgeClass,
+		peerBadgeVariant,
 		peerLabel,
 		qualityMatch,
 		releaseSource,
-		releaseSourceBadgeClass,
+		releaseSourceBadgeVariant,
 		sizeLabel
 	} from '$lib/components/app/media/release-display/releaseCandidateDisplay';
 
@@ -42,17 +42,14 @@
 
 <Table.Row>
 	<Table.Cell class="whitespace-nowrap">
-		<Badge
-			variant="outline"
-			class={`relative overflow-visible uppercase ${releaseSourceBadgeClass(release)}`}
-		>
+		<Badge variant={releaseSourceBadgeVariant(release)} class="relative overflow-visible uppercase">
 			{source}
 			{#if source === 'torrent' && peers !== '-'}
-				<span
-					class={`absolute -right-2 -bottom-2 rounded-[3px] border px-1 text-[9px] leading-3 font-black shadow-sm ${peerBadgeClass(release)}`}
+				<Badge
+					variant={peerBadgeVariant(release)}
+					class="absolute -right-2 -bottom-2 h-4 px-1 text-[10px] leading-3 font-bold shadow-sm"
+					>{peers}</Badge
 				>
-					{peers}
-				</span>
 			{/if}
 		</Badge>
 	</Table.Cell>

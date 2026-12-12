@@ -5,7 +5,9 @@
 	import * as Table from '$lib/components/ui/table';
 	import { languageLabel } from '$lib/settings/languageOptions';
 	import { formatDate } from '$lib/settings/dateFormat';
-	import SettingsRowActionButton from '../shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { MediaProfile, QualitySizeSetting } from '$lib/settings/types';
 
 	interface Props {
@@ -84,19 +86,21 @@
 					<Table.Cell>{formatDate(profile.updatedAt)}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${profile.name}`}
-								icon="edit"
+								icon={PencilIcon}
 								href={resolve('/settings/profiles/[id]', { id: profile.id })}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`${deletingId === profile.id ? 'Deleting' : 'Delete'} ${profile.name}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
 								disabled={deletingId === profile.id}
-								confirmTitle="Delete profile"
-								confirmDescription={`Delete media profile "${profile.name}"?`}
-								confirmLabel="Delete profile"
+								confirm={{
+									title: 'Delete profile',
+									description: `Delete media profile "${profile.name}"?`,
+									confirmLabel: 'Delete profile'
+								}}
 								onclick={() => onDelete(profile.id)}
 							/>
 						</div>

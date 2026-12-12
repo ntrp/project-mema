@@ -2,13 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
-	import SeriesDiscoverFilterSheet from '$lib/components/app/discovery/series/SeriesDiscoverFilterSheet.svelte';
-	import SeriesDiscoverToolbar from '$lib/components/app/discovery/series/SeriesDiscoverToolbar.svelte';
+	import DiscoverToolbar from '$lib/components/app/discovery/filters/DiscoverToolbar.svelte';
 	import MovieDiscoverResults from '$lib/components/app/discovery/movies/MovieDiscoverResults.svelte';
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
 	import { createMediaItemsQuery } from '$lib/features/library/queries.svelte';
 	import {
-		activeSeriesFilterCount,
 		filtersFromParams,
 		seriesFilterUrl,
 		seriesQuery,
@@ -23,7 +21,6 @@
 	const app = getAppShellContext();
 	const library = createMediaItemsQuery();
 	const filters = $derived(filtersFromParams(page.url.searchParams));
-	let filtersOpen = $state(false);
 	let genreInput = $state('');
 	let studioInput = $state('');
 	let keywordInput = $state('');
@@ -32,14 +29,9 @@
 	const studios = createDiscoverFacetQuery('series', 'studios', () => studioInput);
 	const keywords = createDiscoverFacetQuery('series', 'keywords', () => keywordInput);
 	const results = $derived(search.data?.pages.flatMap((result) => result.results ?? []) ?? []);
-	const filterCount = $derived(activeSeriesFilterCount(filters));
 
 	function updateFilters(next: DiscoverSeriesFilters) {
 		void goto(seriesFilterUrl(next), { replaceState: true, noScroll: true, keepFocus: true });
-	}
-
-	function updateSort(sort: string) {
-		updateFilters({ ...filters, sort });
 	}
 
 	function setFacetInput(facet: DiscoverFacet, query: string) {
@@ -59,38 +51,27 @@
 </script>
 
 <section class="grid min-w-0 gap-[18px]" aria-labelledby="discover-series-title">
-	<PageHeading eyebrow="Discover" title="Series" titleId="discover-series-title" class="w-full">
+	<PageHeading
+		eyebrow="Discover"
+		title="Series"
+		titleId="discover-series-title"
+		class="w-full max-sm:grid-cols-1"
+	>
 		{#snippet actions()}
-			<div class="mt-5">
-				<SeriesDiscoverToolbar
-					sort={filters.sort}
-					{filterCount}
-					{filtersOpen}
-					onSortChange={updateSort}
-					onToggleFilters={() => (filtersOpen = !filtersOpen)}
+			<div class="mt-1 sm:mt-5">
+				<DiscoverToolbar
+					{filters}
+					facets={{ genres, studios, keywords }}
+					onChange={updateFilters}
+					onQuery={setFacetInput}
 				/>
 			</div>
 		{/snippet}
 	</PageHeading>
 
-	<SeriesDiscoverFilterSheet
-		open={filtersOpen}
-		{filters}
-		genreOptions={genres.data ?? []}
-		studioOptions={studios.data ?? []}
-		keywordOptions={keywords.data ?? []}
-		loadingGenres={genres.isFetching}
-		loadingStudios={studios.isFetching}
-		loadingKeywords={keywords.isFetching}
-		onOpenChange={(open) => (filtersOpen = open)}
-		onChange={updateFilters}
-		onGenreQuery={(query) => setFacetInput('genres', query)}
-		onStudioQuery={(query) => setFacetInput('studios', query)}
-		onKeywordQuery={(query) => setFacetInput('keywords', query)}
-	/>
-
 	<div class="grid min-w-0 content-start gap-4">
 		<MovieDiscoverResults
+			mediaLabel="series"
 			{results}
 			mediaItems={library.data ?? []}
 			blacklist={app.discoverBlacklist}

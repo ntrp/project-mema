@@ -22,27 +22,21 @@
 	}: Props = $props();
 </script>
 
-<div class="hidden items-center gap-2 sm:inline-flex" aria-label={ariaLabel}>
-	<Button
-		type="button"
-		variant="ghost"
-		size="icon-sm"
-		class="size-[34px] min-h-[34px] border border-border bg-card p-0 text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-primary-foreground disabled:cursor-default disabled:text-muted-foreground/30 disabled:hover:border-border disabled:hover:bg-card disabled:hover:text-muted-foreground/30"
-		aria-label={leftLabel}
-		disabled={!canScrollLeft}
-		onclick={() => onScroll(-1)}
-	>
-		<ChevronLeftIcon aria-hidden="true" />
-	</Button>
-	<Button
-		type="button"
-		variant="ghost"
-		size="icon-sm"
-		class="size-[34px] min-h-[34px] border border-border bg-card p-0 text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-primary-foreground disabled:cursor-default disabled:text-muted-foreground/30 disabled:hover:border-border disabled:hover:bg-card disabled:hover:text-muted-foreground/30"
-		aria-label={rightLabel}
-		disabled={!canScrollRight}
-		onclick={() => onScroll(1)}
-	>
-		<ChevronRightIcon aria-hidden="true" />
-	</Button>
+<div role="group" class="hidden items-center gap-2 sm:inline-flex" aria-label={ariaLabel}>
+	{#each [-1, 1] as const as direction (direction)}
+		{@const Icon = direction === -1 ? ChevronLeftIcon : ChevronRightIcon}
+		{@const label = direction === -1 ? leftLabel : rightLabel}
+		{@const enabled = direction === -1 ? canScrollLeft : canScrollRight}
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon-sm"
+			class="size-[34px] min-h-[34px] border border-border bg-card p-0 text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-primary-foreground disabled:cursor-default disabled:text-muted-foreground/30 disabled:hover:border-border disabled:hover:bg-card disabled:hover:text-muted-foreground/30"
+			aria-label={label}
+			disabled={!enabled}
+			onclick={() => onScroll(direction)}
+		>
+			<Icon aria-hidden="true" />
+		</Button>
+	{/each}
 </div>

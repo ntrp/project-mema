@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	activeTrackStyle,
 	gibPerHourToMbPerMinute,
 	mbPerMinuteToGibPerHour,
 	mbPerMinuteTitle,
@@ -43,10 +42,27 @@ describe('quality size controls', () => {
 		expect(mbPerMinuteTitle('Min', 1.17)).toBe('Min: 19.97 MiB/min');
 		expect(sliderValues(baseQuality)).toEqual({ minimum: 0.59, preferred: 1.17, maximum: 1.76 });
 		expect(qualityRequest(baseQuality)).toMatchObject({ qualityId: 'bluray-1080p' });
-		expect(activeTrackStyle({ minimum: 12, maximum: 24 })).toBe('left: 10%; width: 10%');
 
 		const next = nextSliderQuality(baseQuality, 'preferred', '1.5');
 		expect(next.preferredSizeMbPerMinute).toBe(25.6);
 		expect(next.minimumSizeMbPerMinute).toBeLessThanOrEqual(next.preferredSizeMbPerMinute ?? 0);
+	});
+	it('does not round untouched values or replace missing limits when another field changes', () => {
+		const quality = { ...baseQuality, preferredSizeMbPerMinute: null, maximumSizeMbPerMinute: 25 };
+		expect(nextSliderQuality(quality, 'minimum', '0.25')).toEqual({
+			...quality,
+			minimumSizeMbPerMinute: 4.27
+		});
+		expect(nextSliderQuality(quality, 'maximum', '120')).toEqual({
+			...quality,
+			maximumSizeMbPerMinute: null
+		});
+		expect(nextSliderQuality(quality, 'minimum', '')).toBe(quality);
+		expect(nextSliderQuality(baseQuality, 'preferred', '120').preferredSizeMbPerMinute).toBeNull();
+	});
+	it('keeps exact original bounds when handles meet between steps', () => {
+		expect(nextSliderQuality(baseQuality, 'maximum', '0.1').maximumSizeMbPerMinute).toBe(20);
+		expect(nextSliderQuality(baseQuality, 'minimum', '55').minimumSizeMbPerMinute).toBe(20);
+		expect(nextSliderQuality(baseQuality, 'preferred', '0').preferredSizeMbPerMinute).toBe(10);
 	});
 });

@@ -2,8 +2,8 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import { Card } from '$lib/components/ui/card';
 	import type {
 		MediaComponentCompatibilityReviewState,
 		MediaComponentSource
@@ -31,7 +31,7 @@
 
 <div class="grid gap-2.5">
 	{#each sources as source (source.id)}
-		<div class="grid gap-3 rounded-md border p-4">
+		<Card class="gap-3 p-4">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="grid min-w-0 gap-1">
 					<strong class="truncate">{sourceDisplayName(source)}</strong>
@@ -64,40 +64,28 @@
 							</span>
 							{#if canManage && decision.reviewState === 'pending'}
 								<div class="flex gap-1">
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											<Button
-												size="icon"
-												variant="ghost"
-												disabled={reviewingDecisionId === decision.id}
-												aria-label="Approve compatibility"
-												onclick={() => onReview(source, decision.id, 'approved')}
-											>
-												<CheckIcon aria-hidden="true" />
-											</Button>
-										</Tooltip.Trigger>
-										<Tooltip.Content>Approve compatibility</Tooltip.Content>
-									</Tooltip.Root>
-									<Tooltip.Root>
-										<Tooltip.Trigger>
-											<Button
-												size="icon"
-												variant="ghost"
-												disabled={reviewingDecisionId === decision.id}
-												aria-label="Reject compatibility"
-												onclick={() => onReview(source, decision.id, 'rejected')}
-											>
-												<XIcon aria-hidden="true" />
-											</Button>
-										</Tooltip.Trigger>
-										<Tooltip.Content>Reject compatibility</Tooltip.Content>
-									</Tooltip.Root>
+									<IconButton
+										icon={CheckIcon}
+										variant="ghost"
+										size="icon"
+										label="Approve compatibility"
+										disabled={reviewingDecisionId === decision.id}
+										onclick={() => onReview(source, decision.id, 'approved')}
+									/>
+									<IconButton
+										icon={XIcon}
+										variant="ghost"
+										size="icon"
+										label="Reject compatibility"
+										disabled={reviewingDecisionId === decision.id}
+										onclick={() => onReview(source, decision.id, 'rejected')}
+									/>
 								</div>
 							{/if}
 						</div>
 					{/each}
 				</div>
-			{/if}
-		</div>
+			{/if}</Card
+		>
 	{/each}
 </div>

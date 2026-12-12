@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
 	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
 	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
 	import IntegrationTestStatus from '$lib/components/settings/shared/IntegrationTestStatus.svelte';
@@ -70,7 +71,7 @@
 	}
 </script>
 
-<div class="min-w-0 rounded-md border border-border bg-card p-5" aria-labelledby={titleId}>
+<Card class="min-w-0 p-5" aria-labelledby={titleId}>
 	<form class="grid gap-3.5" onsubmit={save}>
 		<SectionHeading {title} {titleId} kicker="Subtitle provider">
 			{#snippet actions()}
@@ -91,8 +92,8 @@
 				/>
 				<Label for={`${form.type}-enabled`}>Enabled</Label>
 			</div>
-			<label class="grid gap-1.5">
-				<span class="text-sm font-bold text-muted-foreground">Priority</span>
+			<Label class="grid gap-1.5">
+				<span>Priority</span>
 				<Input
 					value={form.priority}
 					min="0"
@@ -100,50 +101,46 @@
 					type="number"
 					oninput={(event) => updatePriority(event.currentTarget.valueAsNumber)}
 				/>
-			</label>
-			<label class="grid gap-1.5">
-				<span class="text-sm font-bold text-muted-foreground">Name</span>
+			</Label>
+			<Label class="grid gap-1.5">
+				<span>Name</span>
 				<Input
 					value={form.name}
 					required
 					maxlength={120}
 					oninput={(event) => updateText('name', event.currentTarget.value)}
 				/>
-			</label>
+			</Label>
 			{#if form.type === 'opensubtitles'}
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">Username</span>
+				<Label class="grid gap-1.5">
+					<span>Username</span>
 					<Input
 						value={form.username ?? ''}
 						autocomplete="username"
 						oninput={(event) => updateText('username', event.currentTarget.value)}
 					/>
-				</label>
-				<label class="grid gap-1.5 md:col-span-2">
-					<span class="text-sm font-bold text-muted-foreground">Base URL</span>
+				</Label>
+				<Label class="grid gap-1.5 md:col-span-2">
+					<span>Base URL</span>
 					<Input
 						value={form.baseUrl}
 						required
 						maxlength={2000}
 						oninput={(event) => updateText('baseUrl', event.currentTarget.value)}
 					/>
-				</label>
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">API key</span>
-					<SecretInput
-						value={form.apiKey ?? ''}
-						autocomplete="off"
-						onValueChange={(value) => updateText('apiKey', value)}
-					/>
-				</label>
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">Password</span>
-					<SecretInput
-						value={form.password ?? ''}
-						autocomplete="current-password"
-						onValueChange={(value) => updateText('password', value)}
-					/>
-				</label>
+				</Label>
+				<SecretInput
+					label="API key"
+					value={form.apiKey ?? ''}
+					autocomplete="off"
+					onValueChange={(value) => updateText('apiKey', value)}
+				/>
+				<SecretInput
+					label="Password"
+					value={form.password ?? ''}
+					autocomplete="current-password"
+					onValueChange={(value) => updateText('password', value)}
+				/>
 			{:else}
 				<div class="md:col-span-2">
 					<MockSubtitleRows rows={form.mockSubtitles ?? []} onChange={updateMockSubtitles} />
@@ -180,4 +177,4 @@
 			</Button>
 		</div>
 	</form>
-</div>
+</Card>

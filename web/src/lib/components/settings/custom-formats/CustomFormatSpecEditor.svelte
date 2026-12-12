@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
-	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
 	import { cn } from '$lib/utils';
 	import type { CustomFormatSpec, CustomFormatSpecType } from '$lib/settings/types';
 
@@ -29,16 +30,12 @@
 	];
 
 	let { spec, labelPrefix, tone, onChange, onRemove }: Props = $props();
-
-	function typeLabel() {
-		return specTypes.find((type) => type.value === spec.type)?.label ?? 'Release title regex';
-	}
 </script>
 
 <div
 	class={cn(
 		'grid gap-2 rounded-md border bg-muted/20 p-3',
-		tone === 'include' ? 'border-primary/40' : 'border-destructive/40'
+		tone === 'include' ? 'border-success/40' : 'border-danger/40'
 	)}
 >
 	<div class="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
@@ -49,18 +46,12 @@
 			aria-label={`${labelPrefix} condition label`}
 			oninput={(event) => onChange({ name: event.currentTarget.value })}
 		/>
-		<Select.Root
-			type="single"
+		<Choice
+			label={`${labelPrefix} condition type`}
+			options={specTypes}
 			value={spec.type}
 			onValueChange={(value: string) => onChange({ type: value as CustomFormatSpecType })}
-		>
-			<Select.Trigger class="w-full">{typeLabel()}</Select.Trigger>
-			<Select.Content>
-				{#each specTypes as type (type.value)}
-					<Select.Item value={type.value} label={type.label} />
-				{/each}
-			</Select.Content>
-		</Select.Root>
+		/>
 	</div>
 
 	<Input
@@ -72,21 +63,18 @@
 	/>
 
 	<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-		<label class="flex items-center gap-2 text-sm text-muted-foreground">
+		<Label class="flex items-center gap-2 text-sm text-muted-foreground">
 			<Checkbox
 				checked={spec.required}
 				onCheckedChange={(checked) => onChange({ required: checked === true })}
 			/>
 			<span>Required</span>
-		</label>
-		<Button
-			type="button"
+		</Label>
+		<IconButton
 			variant="destructive"
-			size="icon-sm"
-			aria-label={`Remove ${labelPrefix.toLowerCase()} condition`}
+			icon={TrashIcon}
+			label={`Remove ${labelPrefix.toLowerCase()} condition`}
 			onclick={onRemove}
-		>
-			<TrashIcon aria-hidden="true" />
-		</Button>
+		/>
 	</div>
 </div>

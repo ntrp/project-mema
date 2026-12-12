@@ -18,10 +18,10 @@
 		return JSON.stringify(log.data, null, 2);
 	}
 
-	function severityClass(severity: string) {
-		if (severity === 'error') return 'border-destructive/50 bg-destructive/10 text-destructive';
-		if (severity === 'warning') return 'border-amber-500/50 bg-amber-500/10 text-amber-300';
-		return 'border-sky-500/50 bg-sky-500/10 text-sky-300';
+	function severityVariant(severity: string) {
+		if (severity === 'error') return 'destructive';
+		if (severity === 'warning') return 'pending';
+		return 'info';
 	}
 </script>
 
@@ -49,7 +49,7 @@
 								<span class="font-mono text-xs text-muted-foreground">
 									{formatDateTimeWithSeconds(log.createdAt)}
 								</span>
-								<Badge variant="outline" class={severityClass(log.severity)}>{log.severity}</Badge>
+								<Badge variant={severityVariant(log.severity)}>{log.severity}</Badge>
 								<strong class="min-w-0 truncate text-sm">{log.message}</strong>
 							</div>
 							{#if dataText(log)}

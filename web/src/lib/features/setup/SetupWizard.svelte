@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import PageHeading from '$lib/components/shared/PageHeading.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Button, buttonVariants } from '$lib/components/ui/button';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { getAppShellContext } from '$lib/features/app/appShellContext';
@@ -46,9 +48,10 @@
 	const rootReason = $derived(needsRoot ? 'Add a root path to continue.' : stepError);
 	const defaultUrl = $derived(!selected && !app.setupStatus?.completed ? setupStepUrl(step) : '');
 
-	$effect(() => {
+	$effect(syncStepUrl);
+	function syncStepUrl() {
 		if (defaultUrl) void goto(defaultUrl, { replaceState: true, keepFocus: true, noScroll: true });
-	});
+	}
 
 	async function advance(skip: boolean) {
 		if (app.setupBusy || needsRoot || (!skip && needsMetadataTest)) return;
@@ -76,19 +79,20 @@
 <main
 	class="mx-auto grid min-h-screen w-full max-w-5xl content-start gap-6 bg-background p-4 sm:p-8 lg:max-w-6xl"
 >
-	<header class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<h1 class="text-3xl font-semibold">Set up Mema</h1>
-			<p class="mt-2 text-muted-foreground">
-				Configure and validate the essentials before using Mema.
-			</p>
-		</div>
-		<Button variant="outline" disabled={app.setupBusy} onclick={app.logout}>Log out</Button>
-	</header>
+	<PageHeading
+		class="mb-0"
+		eyebrow="Getting started"
+		title="Set up Mema"
+		description="Configure and validate the essentials before using Mema."
+	>
+		{#snippet actions()}
+			<Button variant="outline" disabled={app.setupBusy} onclick={app.logout}>Log out</Button>
+		{/snippet}
+	</PageHeading>
 
 	{#if app.setupStatus?.completed}
 		<div class="grid gap-4">
-			<p>Setup is complete.</p>
+			<Notice tone="success">Setup is complete.</Notice>
 			<div class="flex flex-wrap gap-2">
 				<Button href={resolve('/discover')}>Open Mema</Button>
 				<Button variant="outline" onclick={() => (confirmReset = true)}>Reset setup</Button>
@@ -140,11 +144,9 @@
 						</Button>
 					{/if}
 				</div>
-				<p>{step.description}</p>
+				<p class="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
 				{#if stepError}
-					<p role="alert" class="rounded-md border border-destructive p-3 text-destructive">
-						{stepError}
-					</p>
+					<Notice>{stepError}</Notice>
 				{:else if step.id === 'roots'}
 					<p class="sr-only" role="status">{rootReason}</p>
 				{/if}
@@ -166,7 +168,7 @@
 	<SettingsFormModal title="Reset setup?" onClose={() => (confirmReset = false)}>
 		<div class="grid gap-4">
 			<p>This reopens the setup wizard without removing your users or settings.</p>
-			{#if app.setupError}<p role="alert" class="text-destructive">{app.setupError}</p>{/if}
+			{#if app.setupError}<Notice>{app.setupError}</Notice>{/if}
 			<div class="flex justify-end gap-2">
 				<Button variant="outline" onclick={() => (confirmReset = false)}>Cancel</Button>
 				<Button variant="destructive" disabled={app.setupBusy} onclick={reset}>Reset setup</Button>

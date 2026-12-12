@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import MediaAssemblyProvenanceTable from './MediaAssemblyProvenanceTable.svelte';
@@ -38,7 +39,7 @@
 		</div>
 	</div>
 	{#if run?.errorMessage}
-		<p class="m-0 text-sm text-destructive">{run.errorMessage}</p>
+		<Notice>{run.errorMessage}</Notice>
 	{/if}
 	{#if run?.status === 'running' || run?.status === 'queued'}
 		<p class="m-0 text-sm text-muted-foreground">

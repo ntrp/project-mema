@@ -1,5 +1,7 @@
 <script lang="ts">
-	import ActivityManualImportModal from './ActivityManualImportModal.svelte';
+	import ActivityManualImportForm from './ActivityManualImportForm.svelte';
+	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import ActivityBlocklistTable from './ActivityBlocklistTable.svelte';
 	import ActivityQueueTable from './queue/ActivityQueueTable.svelte';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
@@ -65,6 +67,9 @@
 	const heading = $derived(activitySectionHeading(section));
 	const sectionDescription = $derived(activitySectionDescription(section));
 
+	function closeManualImport() {
+		manualImportActivity = undefined;
+	}
 	function openManualImport(activity: DownloadActivity) {
 		manualImportActivity = activity;
 		importError = undefined;
@@ -89,28 +94,20 @@
 <PageHeading eyebrow="Activity" title={heading.title} titleId="home-title">
 	{#snippet actions()}
 		<Button type="button" variant="outline" disabled={loading} onclick={onRefresh}>
-			{loading ? 'Refreshing' : 'Refresh'}
+			{#if loading}<InlineSpinner label="Refreshing" />{:else}Refresh{/if}
 		</Button>
 	{/snippet}
 </PageHeading>
 
-{#if section === 'blocklist'}
-	{#if releaseBlocklist.length > 0}
-		<ActivityBlocklistTable
-			items={releaseBlocklist}
-			{canManage}
-			deletingId={deletingBlocklistId}
-			clearing={clearingReleaseBlocklist}
-			onDelete={onDeleteReleaseBlocklistItem}
-			onClear={onClearReleaseBlocklist}
-		/>
-	{:else}
-		<EmptyState
-			class="my-[18px] grid min-h-60 w-full place-items-center content-center gap-[18px] text-center"
-			title={heading.empty}
-			description={sectionDescription}
-		/>
-	{/if}
+{#if section === 'blocklist' && releaseBlocklist.length}
+	<ActivityBlocklistTable
+		items={releaseBlocklist}
+		{canManage}
+		deletingId={deletingBlocklistId}
+		clearing={clearingReleaseBlocklist}
+		onDelete={onDeleteReleaseBlocklistItem}
+		onClear={onClearReleaseBlocklist}
+	/>
 {:else if visibleActivities.length > 0}
 	<ActivityQueueTable
 		activities={visibleActivities}
@@ -124,19 +121,23 @@
 		{onDelete}
 	/>
 {:else}
-	<EmptyState
-		class="my-[18px] grid min-h-60 w-full place-items-center content-center gap-[18px] text-center"
-		title={heading.empty}
-		description={sectionDescription}
-	/>
+	<EmptyState title={heading.empty} description={sectionDescription} />
 {/if}
 
 {#if manualImportActivity}
-	<ActivityManualImportModal
-		activity={manualImportActivity}
-		importing={importingId === manualImportActivity.id}
-		error={importError}
-		onImport={submitManualImport}
-		onClose={() => (manualImportActivity = undefined)}
-	/>
+	{#key manualImportActivity.id}
+		<SettingsFormModal
+			title={manualImportActivity.mediaTitle}
+			modalClass="w-[min(760px,calc(100vw-32px))]"
+			onClose={closeManualImport}
+		>
+			<ActivityManualImportForm
+				activity={manualImportActivity}
+				importing={importingId === manualImportActivity.id}
+				error={importError}
+				onImport={submitManualImport}
+				onClose={closeManualImport}
+			/>
+		</SettingsFormModal>
+	{/key}
 {/if}

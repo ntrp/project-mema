@@ -12,7 +12,10 @@
 </script>
 
 {#if app.isAdmin}
-	<section class="grid min-w-0 gap-[18px]" aria-labelledby={setup ? undefined : 'settings-title'}>
+	<section
+		class="grid min-w-0 grid-cols-1 gap-4"
+		aria-labelledby={setup ? undefined : 'settings-title'}
+	>
 		{@render children()}
 	</section>
 {/if}

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	import AppDocumentHead from './AppDocumentHead.svelte';
+	import ViewFrame from './ViewFrame.svelte';
 	import AppNav from '../navigation/AppNav.svelte';
 	import { routeStateFromPath } from '$lib/components/app/shell/controller/routeState';
 	import { createAppShellController } from '$lib/components/app/shell/controller/index.svelte';
@@ -59,26 +61,31 @@
 		void app.initialise();
 	});
 
-	$effect(() => {
+	$effect(syncEvents);
+	$effect(syncRoute);
+	$effect(rotateBackdrops);
+
+	function syncEvents() {
 		if (app.authenticated && app.setupStatus?.completed === true) {
 			app.connectEvents();
 			return app.disconnectEvents;
 		}
-	});
+	}
 
-	$effect(() => {
+	function syncRoute() {
 		void app.applyRoute(activeRoute);
-	});
+	}
 
-	$effect(() => {
+	function rotateBackdrops() {
 		const paths = personBackdropPaths;
 		personBackdropIndex = 0;
-		if (app.activeView !== 'person-detail' || paths.length < 2) return;
+		if (app.activeView !== 'person-detail' || paths.length < 2 || prefersReducedMotion.current)
+			return;
 		const interval = window.setInterval(() => {
 			personBackdropIndex = (personBackdropIndex + 1) % paths.length;
 		}, 6000);
 		return () => window.clearInterval(interval);
-	});
+	}
 
 	function personAppearanceBackdrops(): string[] {
 		const appearances: PersonAppearance[] = person.data?.appearances ?? [];
@@ -116,6 +123,7 @@
 		{#snippet setup()}
 			{@render children?.()}
 		{/snippet}
+		<a class="skip-link" href="#main-content">Skip to content</a>
 		<Sidebar.Provider>
 			<SidebarMenu
 				title="mema"
@@ -125,7 +133,7 @@
 				onSelect={app.selectPrimarySection}
 				onSubmenuSelect={app.selectSubmenuSection}
 			/>
-			<Sidebar.Inset>
+			<Sidebar.Inset class="min-w-0">
 				<AppNav
 					bind:searchQuery={app.searchQuery}
 					currentUser={app.currentUser}
@@ -138,17 +146,15 @@
 					onLogout={app.logout}
 					showNotifications={app.isAdmin}
 				/>
-				<main
-					class="relative isolate min-h-[calc(100vh-76px)] overflow-hidden bg-background px-3.5 py-3.5 min-[641px]:px-4.5 min-[641px]:py-6 min-[641px]:pb-10"
-				>
+				<ViewFrame>
 					{#if mainBackdropUrl}
 						{#key mainBackdropUrl}
 							<div
 								class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(620px,64vh)] mask-[linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
-								transition:fade={{ duration: 650 }}
+								transition:fade={{ duration: prefersReducedMotion.current ? 0 : 650 }}
 							>
 								<img
-									class="absolute inset-x-0 top-0 h-full w-full object-cover opacity-45"
+									class="absolute inset-x-0 top-0 h-full w-full object-cover opacity-30"
 									src={mainBackdropUrl}
 									alt=""
 								/>
@@ -158,10 +164,10 @@
 							</div>
 						{/key}
 					{/if}
-					<div class="relative z-1">
+					<div class="relative z-1 min-w-0">
 						{@render children?.()}
 					</div>
-				</main>
+				</ViewFrame>
 			</Sidebar.Inset>
 		</Sidebar.Provider>
 		{#if app.activeMediaCandidate}

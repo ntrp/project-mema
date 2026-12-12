@@ -59,8 +59,8 @@
 				/>
 				<Label for="subtitle-provider-enabled">Enabled</Label>
 			</div>
-			<label class="grid gap-1.5">
-				<span class="text-sm font-bold text-muted-foreground">Priority</span>
+			<Label class="grid gap-1.5">
+				<span>Priority</span>
 				<Input
 					value={form.priority}
 					min="0"
@@ -68,16 +68,16 @@
 					type="number"
 					oninput={(event) => update({ priority: event.currentTarget.valueAsNumber || 0 })}
 				/>
-			</label>
-			<label class="grid gap-1.5 md:col-span-2">
-				<span class="text-sm font-bold text-muted-foreground">Name</span>
+			</Label>
+			<Label class="grid gap-1.5 md:col-span-2">
+				<span>Name</span>
 				<Input
 					value={form.name}
 					required
 					maxlength={120}
 					oninput={(event) => update({ name: event.currentTarget.value })}
 				/>
-			</label>
+			</Label>
 			{#each entry?.fields ?? [] as field (field.key)}
 				<SubtitleProviderDynamicField {field} {form} onChange={(next) => (form = next)} />
 			{/each}

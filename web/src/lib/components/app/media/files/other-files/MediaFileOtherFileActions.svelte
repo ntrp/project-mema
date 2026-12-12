@@ -4,8 +4,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 	import UserIcon from '@lucide/svelte/icons/user';
-	import { Button } from '$lib/components/ui/button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import MediaFileFulfillmentActions from '$lib/components/app/media/files/MediaFileFulfillmentActions.svelte';
 	import type { MediaFileDetailRow } from '$lib/components/app/media/files/mediaFileDetails';
 	import type { MediaFileRow } from '$lib/components/app/media/files/mediaFiles';
@@ -88,102 +87,43 @@
 			/>
 		{/if}
 		{#if canSearchSubtitle}
-			<Tooltip.Root>
-				<Tooltip.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							aria-label="Auto search subtitle"
-							disabled={!canManage || !canSearch}
-							onclick={() => onSearch(languageId)}
-						>
-							<SearchIcon aria-hidden="true" />
-						</Button>
-					{/snippet}
-				</Tooltip.Trigger>
-				<Tooltip.Content>Auto search subtitle</Tooltip.Content>
-			</Tooltip.Root>
+			<IconButton
+				icon={SearchIcon}
+				label="Auto search subtitle"
+				disabled={!canManage || !canSearch}
+				onclick={() => onSearch(languageId)}
+			/>
 		{/if}
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						aria-label="Manual search subtitle"
-						disabled={!canManage || !canSearch}
-						onclick={() => onManualSearch(languageId)}
-					>
-						<UserIcon aria-hidden="true" />
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>Manual search subtitle</Tooltip.Content>
-		</Tooltip.Root>
+		<IconButton
+			icon={UserIcon}
+			label="Manual search subtitle"
+			disabled={!canManage || !canSearch}
+			onclick={() => onManualSearch(languageId)}
+		/>
 		{#if subtitle && subtitleMode !== 'external' && subtitle.retentionMode !== 'mux'}
-			<Tooltip.Root>
-				<Tooltip.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							aria-label="Embed subtitle"
-							disabled={!canManage}
-							onclick={() => updateRetention('mux')}
-						>
-							<CaptionsIcon aria-hidden="true" />
-						</Button>
-					{/snippet}
-				</Tooltip.Trigger>
-				<Tooltip.Content>Embed subtitle</Tooltip.Content>
-			</Tooltip.Root>
+			<IconButton
+				icon={CaptionsIcon}
+				label="Embed subtitle"
+				disabled={!canManage}
+				onclick={() => updateRetention('mux')}
+			/>
 		{/if}
 		{#if subtitle && subtitleMode === 'external' && subtitle.retentionMode !== 'external'}
-			<Tooltip.Root>
-				<Tooltip.Trigger>
-					{#snippet child({ props })}
-						<Button
-							{...props}
-							type="button"
-							variant="outline"
-							size="icon-sm"
-							aria-label="Move subtitle out"
-							disabled={!canManage}
-							onclick={() => updateRetention('external')}
-						>
-							<FileOutputIcon aria-hidden="true" />
-						</Button>
-					{/snippet}
-				</Tooltip.Trigger>
-				<Tooltip.Content>Move subtitle out</Tooltip.Content>
-			</Tooltip.Root>
+			<IconButton
+				icon={FileOutputIcon}
+				label="Move subtitle out"
+				disabled={!canManage}
+				onclick={() => updateRetention('external')}
+			/>
 		{/if}
 	{/if}
 	{#if file.status === 'available'}
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button
-						{...props}
-						type="button"
-						variant="destructive"
-						size="icon-sm"
-						aria-label="Delete other file"
-						disabled={!canManage}
-						onclick={onDelete}
-					>
-						<TrashIcon aria-hidden="true" />
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>Delete other file</Tooltip.Content>
-		</Tooltip.Root>
+		<IconButton
+			icon={TrashIcon}
+			variant="destructive"
+			label="Delete other file"
+			disabled={!canManage}
+			onclick={onDelete}
+		/>
 	{/if}
 </span>

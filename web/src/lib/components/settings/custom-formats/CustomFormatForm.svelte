@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import CustomFormatSpecEditor from '$lib/components/settings/custom-formats/CustomFormatSpecEditor.svelte';
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
@@ -51,24 +52,24 @@
 </script>
 
 <form class="grid gap-5" onsubmit={onSave}>
-	<label class="grid gap-2 text-sm">
+	<Label class="grid gap-2 text-sm">
 		<span class="font-medium">Name</span>
 		<Input bind:value={form.name} type="text" maxlength={200} required />
-	</label>
+	</Label>
 
-	<label class="flex items-center gap-2 text-sm text-muted-foreground">
+	<Label class="flex items-center gap-2 text-sm text-muted-foreground">
 		<Checkbox
 			checked={form.includeInRenameTemplate}
 			onCheckedChange={(checked) => (form = { ...form, includeInRenameTemplate: checked === true })}
 		/>
 		<span>Include in rename template custom_formats</span>
-	</label>
+	</Label>
 
 	<div class="grid gap-6">
 		<section class="grid gap-3">
 			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 				<strong>Conditions</strong>
-				<SettingsAddButton label="Add condition" onclick={() => addSpec('includeSpecs')} />
+				<AddButton label="Add condition" onclick={() => addSpec('includeSpecs')} />
 			</div>
 			<div class="grid gap-3 min-[860px]:grid-cols-2 min-[1240px]:grid-cols-3">
 				{#each form.includeSpecs as spec, index (spec.id)}
@@ -86,7 +87,7 @@
 		<section class="grid gap-3">
 			<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 				<strong>Negated conditions</strong>
-				<SettingsAddButton label="Add condition" onclick={() => addSpec('excludeSpecs')} />
+				<AddButton label="Add negated condition" onclick={() => addSpec('excludeSpecs')} />
 			</div>
 			<div class="grid gap-3 min-[860px]:grid-cols-2 min-[1240px]:grid-cols-3">
 				{#each form.excludeSpecs as spec, index (spec.id)}

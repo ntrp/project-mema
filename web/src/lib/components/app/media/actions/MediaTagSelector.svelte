@@ -1,4 +1,5 @@
 <script lang="ts">
+	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -11,20 +12,21 @@
 
 	let { tags, selectedTags = $bindable() }: Props = $props();
 	let tagInput = $state('');
+	const uid = $props.id();
+
+	function isSelected(name: string) {
+		return selectedTags.some((tag) => tag.toLowerCase() === name.toLowerCase());
+	}
 
 	function toggleTag(name: string) {
-		selectedTags = selectedTags.some((tag) => tag.toLowerCase() === name.toLowerCase())
+		selectedTags = isSelected(name)
 			? selectedTags.filter((tag) => tag.toLowerCase() !== name.toLowerCase())
 			: [...selectedTags, name];
 	}
 
-	function removeTag(name: string) {
-		selectedTags = selectedTags.filter((tag) => tag.toLowerCase() !== name.toLowerCase());
-	}
-
 	function commitTagInput() {
 		const name = tagInput.trim().replace(/\s+/g, ' ');
-		if (!name || selectedTags.some((tag) => tag.toLowerCase() === name.toLowerCase())) {
+		if (!name || isSelected(name)) {
 			tagInput = '';
 			return;
 		}
@@ -43,18 +45,24 @@
 
 <div class="grid gap-2">
 	<div class="grid gap-2">
-		<Label>Tags</Label>
+		<Label for={uid}>Tags</Label>
 		<div class="flex min-h-10 flex-wrap items-center gap-2 rounded-md bg-muted/30 p-2">
 			{#each selectedTags as tag (tag.toLowerCase())}
-				<Button type="button" variant="secondary" size="xs" onclick={() => removeTag(tag)}>
-					{tag}
+				<Button
+					variant="secondary"
+					size="xs"
+					aria-label={`Remove ${tag}`}
+					onclick={() => toggleTag(tag)}
+				>
+					{tag}<XIcon aria-hidden="true" />
 				</Button>
 			{/each}
 			<Input
+				id={uid}
 				bind:value={tagInput}
-				class="h-7 min-w-32 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+				class="h-7 min-w-32 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-2"
 				type="text"
-				list="media-action-tag-options"
+				list={`${uid}-options`}
 				maxlength={80}
 				placeholder={selectedTags.length === 0 ? 'Add tag' : ''}
 				autocomplete="off"
@@ -62,24 +70,21 @@
 				onblur={commitTagInput}
 			/>
 		</div>
-		<datalist id="media-action-tag-options">
+		<datalist id={`${uid}-options`}>
 			{#each tags as tag (tag.id)}
-				{#if !selectedTags.some((selected) => selected.toLowerCase() === tag.name.toLowerCase())}
+				{#if !isSelected(tag.name)}
 					<option value={tag.name}></option>
 				{/if}
 			{/each}
 		</datalist>
 	</div>
 	{#if tags.length > 0}
-		<div class="flex flex-wrap gap-2" aria-label="Existing tags">
+		<div class="flex flex-wrap gap-2" role="group" aria-label="Existing tags">
 			{#each tags as tag (tag.id)}
 				<Button
 					type="button"
-					variant={selectedTags.some(
-						(selected) => selected.toLowerCase() === tag.name.toLowerCase()
-					)
-						? 'default'
-						: 'outline'}
+					aria-pressed={isSelected(tag.name)}
+					variant={isSelected(tag.name) ? 'default' : 'outline'}
 					size="xs"
 					onclick={() => toggleTag(tag.name)}
 				>

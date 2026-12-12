@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
@@ -80,7 +82,7 @@
 			<Button type="button" variant="outline" onclick={sampleJson}>Use sample</Button>
 		</div>
 
-		<label class="grid gap-2 text-sm">
+		<Label class="grid gap-2 text-sm">
 			<span class="font-medium">Custom format JSON</span>
 			<Textarea
 				bind:value={rawJson}
@@ -90,14 +92,10 @@
 				oninput={parseImport}
 				required
 			/>
-		</label>
+		</Label>
 
 		{#if error}
-			<p
-				class="m-0 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-			>
-				{error}
-			</p>
+			<Notice>{error}</Notice>
 		{:else if parsed.length}
 			<Card class="grid gap-1 p-3 text-sm">
 				<strong>{parsed.length === 1 ? parsed[0].name : `${parsed.length} custom formats`}</strong>

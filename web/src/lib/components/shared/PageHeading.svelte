@@ -25,8 +25,8 @@
 
 <div
 	class={cn(
-		'relative mb-5 grid gap-1',
-		actions && 'grid-cols-[minmax(0,1fr)_auto] items-start gap-3',
+		'relative mb-5 grid min-w-0 gap-1',
+		actions && 'items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]',
 		className
 	)}
 >
@@ -34,8 +34,13 @@
 		<p class="m-0 text-xs font-extrabold tracking-normal text-muted-foreground uppercase">
 			{eyebrow}
 		</p>
-		<div class="flex items-center gap-2">
-			<h1 id={titleId} class="text-4xl leading-tight font-semibold text-foreground">{title}</h1>
+		<div class="flex flex-wrap items-center gap-2">
+			<h1
+				id={titleId}
+				class="text-3xl leading-tight font-semibold tracking-tight wrap-anywhere text-foreground sm:text-4xl"
+			>
+				{title}
+			</h1>
 			{@render children?.()}
 		</div>
 		{#if description}
@@ -47,7 +52,7 @@
 		{/if}
 	</div>
 	{#if actions}
-		<div class="relative z-20 justify-self-end">
+		<div class="relative flex min-w-0 flex-wrap items-center gap-2 sm:justify-self-end">
 			{@render actions()}
 		</div>
 	{/if}

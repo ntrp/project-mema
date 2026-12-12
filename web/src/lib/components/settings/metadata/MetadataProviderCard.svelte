@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
@@ -71,10 +72,7 @@
 	}
 </script>
 
-<div
-	class="min-w-0 rounded-md border border-border bg-card p-5"
-	aria-labelledby={`${definition.type}-metadata-title`}
->
+<Card class="min-w-0 p-5" aria-labelledby={`${definition.type}-metadata-title`}>
 	<form class="grid gap-3.5" onsubmit={save}>
 		<SectionHeading
 			title={definition.name}
@@ -110,31 +108,31 @@
 					<Label for="tmdb-metadata-fallback">Fill missing metadata</Label>
 				</div>
 			{/if}
-			<label class="grid gap-1.5 md:col-span-2">
-				<span class="text-sm font-bold text-muted-foreground">Base URL</span>
+			<Label class="grid gap-1.5 md:col-span-2">
+				<span>Base URL</span>
 				<Input
 					value={form.baseUrl}
 					required
 					maxlength={2000}
 					oninput={(event) => updateText('baseUrl', event.currentTarget.value)}
 				/>
-			</label>
+			</Label>
 			{#if definition.fields === 'anilist'}
 				<p class="text-sm text-muted-foreground md:col-span-2">
 					No credentials required. AniList uses its public GraphQL API.
 				</p>
 			{:else if definition.fields === 'anidb'}
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">Registered client name</span>
+				<Label class="grid gap-1.5">
+					<span>Registered client name</span>
 					<Input
 						value={form.apiKey}
 						required
 						pattern="[a-z0-9]+"
 						oninput={(event) => updateText('apiKey', event.currentTarget.value)}
 					/>
-				</label>
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">Client version</span>
+				</Label>
+				<Label class="grid gap-1.5">
+					<span>Client version</span>
 					<Input
 						value={form.pin}
 						required
@@ -142,37 +140,31 @@
 						type="number"
 						oninput={(event) => updateText('pin', event.currentTarget.value)}
 					/>
-				</label>
+				</Label>
 			{:else}
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">API key</span>
-					<SecretInput
-						value={form.apiKey}
-						autocomplete="off"
-						onValueChange={(value) => updateText('apiKey', value)}
-					/>
-				</label>
+				<SecretInput
+					label="API key"
+					value={form.apiKey}
+					autocomplete="off"
+					onValueChange={(value) => updateText('apiKey', value)}
+				/>
 				{#if definition.fields === 'tvdb'}
-					<label class="grid gap-1.5">
-						<span class="text-sm font-bold text-muted-foreground">PIN</span>
-						<SecretInput
-							value={form.pin}
-							autocomplete="off"
-							onValueChange={(value) => updateText('pin', value)}
-						/>
-					</label>
-				{/if}
-				<label class="grid gap-1.5">
-					<span class="text-sm font-bold text-muted-foreground">Access token</span>
 					<SecretInput
-						value={form.accessToken}
+						label="PIN"
+						value={form.pin}
 						autocomplete="off"
-						onValueChange={(value) => updateText('accessToken', value)}
+						onValueChange={(value) => updateText('pin', value)}
 					/>
-				</label>
+				{/if}
+				<SecretInput
+					label="Access token"
+					value={form.accessToken}
+					autocomplete="off"
+					onValueChange={(value) => updateText('accessToken', value)}
+				/>
 			{/if}
-			<label class="grid gap-1.5">
-				<span class="text-sm font-bold text-muted-foreground">Priority</span>
+			<Label class="grid gap-1.5">
+				<span>Priority</span>
 				<Input
 					value={form.priority}
 					min="0"
@@ -180,7 +172,7 @@
 					type="number"
 					oninput={(event) => updatePriority(event.currentTarget.valueAsNumber)}
 				/>
-			</label>
+			</Label>
 		</div>
 
 		<div class="flex flex-wrap justify-end gap-2.5">
@@ -197,4 +189,4 @@
 			</Button>
 		</div>
 	</form>
-</div>
+</Card>

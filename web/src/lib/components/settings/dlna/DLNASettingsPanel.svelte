@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
 	import { Button } from '$lib/components/ui/button';
@@ -10,9 +11,6 @@
 	import DLNADeviceProfilesPanel from './profiles/DLNADeviceProfilesPanel.svelte';
 	import DLNASettingsForm from './DLNASettingsForm.svelte';
 
-	const initialForm = createDLNASettingsForm();
-	let form = $state(initialForm);
-	let allowedText = $state(allowedCidrsText(initialForm.allowedCidrs));
 	let errorMessage = $state('');
 	const resources = createDLNAResources();
 	let message = $state('');
@@ -21,10 +19,13 @@
 	const saving = $derived(resources.updateSettings.isPending);
 	const status = $derived(resources.settings.data?.status);
 
-	$effect(() => {
-		const settings = resources.settings.data;
-		if (settings) syncSettings(settings);
-	});
+	let form = $derived(createDraft(resources.settings.data));
+	let allowedText = $derived(allowedCidrsText(form.allowedCidrs));
+
+	function createDraft(settings?: DLNASettingsRequest) {
+		const draft = $state(createDLNASettingsForm(settings));
+		return draft;
+	}
 
 	async function load() {
 		errorMessage = '';
@@ -75,9 +76,8 @@
 	}
 
 	function syncSettings(settings?: DLNASettingsRequest) {
-		const next = createDLNASettingsForm(settings);
-		form = next;
-		allowedText = allowedCidrsText(next.allowedCidrs);
+		form = createDraft(settings);
+		allowedText = allowedCidrsText(form.allowedCidrs);
 	}
 
 	function normalizedForm(): DLNASettingsRequest {
@@ -124,10 +124,10 @@
 		</Card.Header>
 		<Card.Content class="grid gap-5 pt-5">
 			{#if errorMessage}
-				<p class="text-sm font-medium text-destructive">{errorMessage}</p>
+				<Notice>{errorMessage}</Notice>
 			{/if}
 			{#if message}
-				<p class="text-sm text-muted-foreground">{message}</p>
+				<Notice tone="success">{message}</Notice>
 			{/if}
 			<DLNASettingsForm
 				bind:form
@@ -140,9 +140,9 @@
 			/>
 		</Card.Content>
 	</Card.Root>
-	<Card.Root aria-label="DLNA server configuration">
-		<Card.Header class="border-b border-border">
-			<Card.Title>Device Profiles</Card.Title>
+	<Card.Root aria-label="DLNA device profiles"
+		><Card.Header class="border-b border-border"
+			><Card.Title>Device Profiles</Card.Title>
 		</Card.Header>
 		<Card.Content class="grid gap-5 pt-5">
 			<DLNADeviceProfilesPanel />

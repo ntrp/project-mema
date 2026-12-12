@@ -24,14 +24,12 @@
 		{ label: 'Failures', value: search.historyStats.failures }
 	]);
 
-	$effect(() => rowPulse.update(rowKeys));
-
 	function historyEntryKey(entry: IndexerSearchResponse['historyEntries'][number]) {
 		return `${entry.createdAt}:${entry.indexerName}:${entry.query}`;
 	}
 </script>
 
-<div class="grid gap-4">
+<div class="grid gap-4" {@attach () => rowPulse.update(rowKeys)}>
 	<dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indexer history stats">
 		{#each stats as stat (stat.label)}
 			<div class="grid gap-1 px-3 py-2.5">
@@ -43,7 +41,7 @@
 
 	<InfiniteTableFrame {hasMore} {loading} {onLoadMore}>
 		{#if search.historyEntries.length > 0}
-			<Table.Root class="min-w-full table-auto border-collapse">
+			<Table.Root aria-label="Indexer search history" containerClass="overflow-visible">
 				<Table.Header class="sticky top-0 bg-card">
 					<Table.Row>
 						<Table.Head class="w-px">Time</Table.Head>
@@ -68,12 +66,7 @@
 								<code class="block truncate text-xs">{entry.query}</code>
 							</Table.Cell>
 							<Table.Cell class="w-px text-right">
-								<Badge
-									variant="outline"
-									class={entry.cacheHit
-										? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-										: 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'}
-								>
+								<Badge variant={entry.cacheHit ? 'success' : 'pending'}>
 									{entry.cacheHit ? 'Hit' : 'Miss'}
 								</Badge>
 							</Table.Cell>

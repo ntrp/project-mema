@@ -6,6 +6,7 @@
 		preselectLibraryFolderId,
 		preselectQualityProfileId
 	} from '$lib/components/app/media/actions/mediaActionDefaults';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Label } from '$lib/components/ui/label';
@@ -32,6 +33,7 @@
 	let { request, libraryFolders, qualityProfiles, tags, approvingRequestId, onApprove }: Props =
 		$props();
 
+	const id = $props.id();
 	let qualityProfileId = $derived(preselectQualityProfileId(request, qualityProfiles));
 	let libraryFolderId = $derived(preselectLibraryFolderId(request, libraryFolders));
 	let selectedMonitorMode = $state<MediaMonitorMode | undefined>();
@@ -64,7 +66,12 @@
 	}
 </script>
 
-<form class="grid gap-4" onsubmit={approve}>
+<form class="grid gap-4 border-t pt-5" onsubmit={approve}>
+	{#if !matchingFolders.length || !qualityProfiles.length}
+		<Notice tone="warning"
+			>Set up a matching library folder and a quality profile before approving this request.</Notice
+		>
+	{/if}
 	<MediaActionOptions
 		isAdmin={true}
 		mediaType={request.type}
@@ -81,12 +88,13 @@
 	<MediaTagSelector {tags} bind:selectedTags />
 	<div class="flex flex-wrap items-center gap-3">
 		<div class="mr-auto flex items-center gap-2">
-			<Checkbox id="request-start-search" bind:checked={startSearch} />
-			<Label for="request-start-search">Start searching</Label>
+			<Checkbox id="{id}-start-search" bind:checked={startSearch} />
+			<Label for="{id}-start-search">Start searching</Label>
 		</div>
 		<Button
 			type="submit"
-			disabled={approvingRequestId === request.id || matchingFolders.length === 0}
+			aria-busy={approvingRequestId === request.id}
+			disabled={approvingRequestId === request.id || !qualityProfileId || !libraryFolderId}
 		>
 			{approvingRequestId === request.id ? 'Approving' : 'Approve'}
 		</Button>

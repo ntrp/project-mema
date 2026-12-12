@@ -1,9 +1,10 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
+	import SecretInput from '$lib/components/settings/shared/SecretInput.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import type { UserForm, UserRole } from '$lib/settings/types';
 
 	interface Props {
@@ -43,8 +44,9 @@
 				/>
 			</div>
 			<div class="space-y-2">
-				<Label>Role</Label>
-				<SettingsSelect
+				<Label for="user-role">Role</Label>
+				<Choice
+					id="user-role"
 					value={form.role}
 					options={roles}
 					onValueChange={(value) => (form.role = value as UserRole)}
@@ -52,14 +54,13 @@
 			</div>
 			<div class="space-y-2 sm:col-span-2">
 				<Label for="user-password">{form.id ? 'New password' : 'Password'}</Label>
-				<Input
+				<SecretInput
 					id="user-password"
 					bind:value={form.password}
 					required={!form.id}
 					minlength={8}
 					maxlength={1024}
-					autocomplete={form.id ? 'new-password' : 'new-password'}
-					type="password"
+					autocomplete="new-password"
 					placeholder={form.id ? 'Leave blank to keep current password' : ''}
 				/>
 			</div>

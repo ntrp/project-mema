@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui/button';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleXIcon from '@lucide/svelte/icons/circle-x';
 	import InfoIcon from '@lucide/svelte/icons/info';
@@ -25,10 +26,10 @@
 	);
 	const iconClass = $derived(
 		info.severity === 'error'
-			? 'text-destructive'
+			? 'text-danger'
 			: info.severity === 'warning'
-				? 'text-amber-500'
-				: 'text-sky-500'
+				? 'text-warning'
+				: 'text-info'
 	);
 	const parsedSections = $derived(parsedTooltipSections(info, mediaType));
 	const matchedFormats = $derived(
@@ -41,12 +42,7 @@
 <Tooltip.Root bind:open>
 	<Tooltip.Trigger>
 		{#snippet child({ props })}
-			<button
-				{...props}
-				type="button"
-				class="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-accent"
-				aria-label={label}
-			>
+			<Button {...props} variant="ghost" size="icon-sm" aria-label={label}>
 				{#if info.severity === 'error'}
 					<CircleXIcon class={iconClass} aria-hidden="true" />
 				{:else if info.severity === 'warning'}
@@ -54,7 +50,7 @@
 				{:else}
 					<InfoIcon class={iconClass} aria-hidden="true" />
 				{/if}
-			</button>
+			</Button>
 		{/snippet}
 	</Tooltip.Trigger>
 	{#if open}
@@ -84,10 +80,7 @@
 						<span class="font-bold">Matched formats</span>
 						<span class="flex flex-wrap gap-1">
 							{#each matchedFormats as format (format)}
-								<Badge
-									variant="outline"
-									class="border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"
-								>
+								<Badge variant="info">
 									{format}
 								</Badge>
 							{/each}

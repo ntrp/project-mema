@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-	import { cn, type WithElementRef } from '$lib/utils.js';
+	import { cn, elementRef, type WithElementRef } from '$lib/utils.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import {
 		SIDEBAR_COOKIE_MAX_AGE,
@@ -22,6 +22,10 @@
 		open?: boolean;
 		onOpenChange?: (open: boolean) => void;
 	} = $props();
+	const setRef = elementRef(
+		() => ref,
+		(node) => (ref = node)
+	);
 
 	const sidebar = setSidebar({
 		open: () => open,
@@ -37,7 +41,7 @@
 
 <svelte:window onkeydown={sidebar.handleShortcutKeydown} />
 
-<Tooltip.Provider delayDuration={0}>
+<Tooltip.Provider delayDuration={350}>
 	<div
 		data-slot="sidebar-wrapper"
 		style="--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON}; {style}"
@@ -45,7 +49,7 @@
 			'group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full',
 			className
 		)}
-		bind:this={ref}
+		{@attach setRef}
 		{...restProps}
 	>
 		{@render children?.()}

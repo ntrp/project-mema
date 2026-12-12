@@ -1,11 +1,13 @@
 <script lang="ts">
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
-	import { Button } from '$lib/components/ui/button';
+	import { Badge } from '$lib/components/ui/badge';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
+	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
 	import { Card } from '$lib/components/ui/card';
-	import * as Dialog from '$lib/components/ui/dialog';
+
 	import * as Table from '$lib/components/ui/table';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+
 	import type { ReleaseBlocklistItem } from '$lib/settings/types';
 
 	interface Props {
@@ -18,61 +20,43 @@
 	}
 
 	let { items, canManage, deletingId, clearing = false, onDelete, onClear }: Props = $props();
-	let deleteTarget = $state<ReleaseBlocklistItem | undefined>();
-	let clearOpen = $state(false);
-
 	function protocolLabel(protocol: string) {
 		if (protocol === 'usenet') return 'Usenet';
 		if (protocol === 'torrent') return 'Torrent';
 		return '-';
 	}
 
-	function protocolBadgeClass(protocol: string) {
-		const base =
-			'inline-flex min-w-18 justify-center rounded-md border px-2 py-1 text-xs font-black uppercase tracking-normal';
-		if (protocol === 'usenet') return `${base} border-sky-300 bg-sky-50 text-sky-700`;
-		if (protocol === 'torrent') return `${base} border-emerald-300 bg-emerald-50 text-emerald-700`;
-		return `${base} border-border bg-muted text-muted-foreground`;
-	}
-
 	function displayText(value?: string) {
 		const trimmed = value?.trim();
 		return trimmed ? trimmed : '-';
-	}
-
-	function confirmDelete() {
-		const item = deleteTarget;
-		if (!item) return;
-		deleteTarget = undefined;
-		onDelete(item);
-	}
-
-	function confirmClear() {
-		clearOpen = false;
-		onClear();
 	}
 </script>
 
 <Card class="overflow-hidden p-0">
 	{#if canManage}
 		<div class="flex justify-end border-b border-border px-3 py-2.5">
-			<Button
-				type="button"
-				variant="destructive"
+			<ConfirmActionButton
+				label={clearing ? 'Clearing' : 'Clear all'}
+				title="Clear blocklist"
+				description="Remove every release from the blocklist?"
 				size="sm"
+				confirmLabel="Clear all"
+				confirmingLabel="Clearing"
 				disabled={clearing}
-				onclick={() => (clearOpen = true)}
+				onConfirm={onClear}
 			>
-				{#if clearing}
-					<RefreshCwIcon class="size-4 animate-spin" aria-hidden="true" />
-				{:else}
-					<TrashIcon class="size-4" aria-hidden="true" />
-				{/if}
-				<span>{clearing ? 'Clearing' : 'Clear all'}</span>
-			</Button>
+				{#if clearing}<RefreshCwIcon
+						class="motion-safe:animate-spin"
+						aria-hidden="true"
+					/>{:else}<TrashIcon aria-hidden="true" />{/if}
+				{clearing ? 'Clearing' : 'Clear all'}
+			</ConfirmActionButton>
 		</div>
 	{/if}
-	<Table.Root class="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
+	<Table.Root
+		aria-label="Release blocklist"
+		class="[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
+	>
 		<Table.Header>
 			<Table.Row>
 				<Table.Head>Protocol</Table.Head>
@@ -91,9 +75,15 @@
 			{#each items as block (block.id)}
 				<Table.Row>
 					<Table.Cell>
-						<span class={protocolBadgeClass(block.indexerProtocol)}>
+						<Badge
+							variant={block.indexerProtocol === 'usenet'
+								? 'info'
+								: block.indexerProtocol === 'torrent'
+									? 'success'
+									: 'muted'}
+						>
 							{protocolLabel(block.indexerProtocol)}
-						</span>
+						</Badge>
 					</Table.Cell>
 					<Table.Cell class="max-w-120 whitespace-normal">
 						<strong>{block.releaseTitle}</strong>
@@ -107,28 +97,20 @@
 					>
 					{#if canManage}
 						<Table.Cell class="text-right">
-							<Tooltip.Root>
-								<Tooltip.Trigger>
-									{#snippet child({ props })}
-										<Button
-											{...props}
-											type="button"
-											variant="destructive"
-											size="icon-sm"
-											aria-label={`Remove ${block.releaseTitle} from blocklist`}
-											disabled={deletingId === block.id || clearing}
-											onclick={() => (deleteTarget = block)}
-										>
-											{#if deletingId === block.id}
-												<RefreshCwIcon class="animate-spin" aria-hidden="true" />
-											{:else}
-												<TrashIcon aria-hidden="true" />
-											{/if}
-										</Button>
-									{/snippet}
-								</Tooltip.Trigger>
-								<Tooltip.Content>Remove blocklist entry</Tooltip.Content>
-							</Tooltip.Root>
+							<IconButton
+								icon={deletingId === block.id ? RefreshCwIcon : TrashIcon}
+								variant="destructive"
+								label={`Remove ${block.releaseTitle} from blocklist`}
+								tooltip="Remove blocklist entry"
+								disabled={deletingId === block.id || clearing}
+								confirm={{
+									title: 'Remove blocklist entry',
+									description: `Remove ${block.releaseTitle} from the release blocklist?`,
+									confirmLabel: 'Remove',
+									confirmingLabel: 'Removing'
+								}}
+								onclick={() => onDelete(block)}
+							/>
 						</Table.Cell>
 					{/if}
 				</Table.Row>
@@ -136,42 +118,3 @@
 		</Table.Body>
 	</Table.Root>
 </Card>
-
-<Dialog.Root open={!!deleteTarget} onOpenChange={(open) => !open && (deleteTarget = undefined)}>
-	<Dialog.Content>
-		<Dialog.Header>
-			<Dialog.Title>Remove blocklist entry</Dialog.Title>
-			<Dialog.Description>
-				Remove {deleteTarget?.releaseTitle} from the release blocklist?
-			</Dialog.Description>
-		</Dialog.Header>
-		<Dialog.Footer>
-			<Button type="button" variant="outline" onclick={() => (deleteTarget = undefined)}
-				>Cancel</Button
-			>
-			<Button type="button" variant="destructive" onclick={confirmDelete}>Remove</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
-
-<Dialog.Root open={clearOpen} onOpenChange={(open) => (clearOpen = open)}>
-	<Dialog.Content>
-		<Dialog.Header>
-			<Dialog.Title>Clear blocklist</Dialog.Title>
-			<Dialog.Description>Remove every release from the blocklist?</Dialog.Description>
-		</Dialog.Header>
-		<Dialog.Footer>
-			<Button
-				type="button"
-				variant="outline"
-				disabled={clearing}
-				onclick={() => (clearOpen = false)}
-			>
-				Cancel
-			</Button>
-			<Button type="button" variant="destructive" disabled={clearing} onclick={confirmClear}>
-				{clearing ? 'Clearing' : 'Clear all'}
-			</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>

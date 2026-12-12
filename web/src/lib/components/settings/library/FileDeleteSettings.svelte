@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { onMount } from 'svelte';
 	import NoticeStack from '$lib/components/settings/shared/NoticeStack.svelte';
 	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
@@ -6,7 +8,6 @@
 	import { Card } from '$lib/components/ui/card';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
 	import { createFileDeleteResource } from '$lib/features/settings/resources/filePolicies.svelte';
 	import type { FileDeleteMode, FileDeleteSettingsRequest } from '$lib/settings/types';
 
@@ -100,20 +101,13 @@
 		<div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 			<div class="space-y-2">
 				<Label for="file-delete-mode">Mode</Label>
-				<Select.Root
-					type="single"
+				<Choice
+					id="file-delete-mode"
+					options={modeOptions}
+					placeholder="Select mode"
 					value={form.mode}
 					onValueChange={(value) => (form = { ...form, mode: value as FileDeleteMode })}
-				>
-					<Select.Trigger id="file-delete-mode" class="w-full">
-						{selectedMode?.label ?? 'Select mode'}
-					</Select.Trigger>
-					<Select.Content>
-						{#each modeOptions as option (option.value)}
-							<Select.Item value={option.value} label={option.label} />
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				/>
 				<p class="m-0 text-sm text-muted-foreground">{selectedMode?.description}</p>
 			</div>
 			<div class="space-y-2">
@@ -122,10 +116,14 @@
 					id="file-recycle-folder"
 					bind:value={form.recycleFolder}
 					aria-invalid={recycleInvalid}
+					aria-describedby="recycle-hint"
 				/>
-				<p class="m-0 text-sm text-muted-foreground">
-					Relative hidden folder under each library root.
-				</p>
+				<div id="recycle-hint">
+					{#if recycleInvalid}<Notice>Use a hidden relative folder such as .recycle.</Notice
+						>{:else}<p class="text-sm text-muted-foreground">
+							Relative hidden folder under each library root.
+						</p>{/if}
+				</div>
 			</div>
 		</div>
 	</form>

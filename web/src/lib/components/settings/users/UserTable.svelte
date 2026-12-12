@@ -3,7 +3,9 @@
 	import { Card } from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
 	import { formatDate } from '$lib/settings/dateFormat';
-	import SettingsRowActionButton from '../shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { ManagedUser } from '$lib/settings/types';
 
 	interface Props {
@@ -41,19 +43,21 @@
 					<Table.Cell>{formatDate(user.createdAt)}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${user.username}`}
-								icon="edit"
+								icon={PencilIcon}
 								onclick={() => onEdit(user)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`Delete ${user.username}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
 								disabled={user.id === currentUserId}
-								confirmTitle="Delete user"
-								confirmDescription={`Delete user "${user.username}"?`}
-								confirmLabel="Delete user"
+								confirm={{
+									title: 'Delete user',
+									description: `Delete user "${user.username}"?`,
+									confirmLabel: 'Delete user'
+								}}
 								onclick={() => onDelete(user.id)}
 							/>
 						</div>

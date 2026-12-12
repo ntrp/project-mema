@@ -8,7 +8,10 @@
 	let { label }: Props = $props();
 </script>
 
-<span class="inline-flex items-center gap-2 text-[13px] font-extrabold text-muted-foreground">
-	<LoaderCircleIcon class="size-3.5 animate-spin text-primary" aria-hidden="true" />
+<span
+	role="status"
+	class="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground"
+>
+	<LoaderCircleIcon class="size-4 text-link motion-safe:animate-spin" aria-hidden="true" />
 	{label}
 </span>

@@ -89,12 +89,14 @@ func (s *Server) GetMediaDiscover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := MediaDiscoverResponse{Sections: make([]MediaDiscoverSection, 0, len(discoverSections))}
-	for _, section := range discoverSections {
-		response.Sections = append(response.Sections, s.discoverSectionResponse(r.Context(), providers, section, 20, 1, blacklist))
+	ctx := r.Context()
+	sections := loadDiscoverSections(ctx, func(section discoverSection) MediaDiscoverSection {
+		return s.discoverSectionResponse(ctx, providers, section, 20, 1, blacklist)
+	})
+	if ctx.Err() != nil {
+		return
 	}
-
-	writeJSON(w, http.StatusOK, response)
+	writeJSON(w, http.StatusOK, MediaDiscoverResponse{Sections: sections})
 }
 
 func (s *Server) GetMediaDiscoverSection(w http.ResponseWriter, r *http.Request, sectionId string, params GetMediaDiscoverSectionParams) {

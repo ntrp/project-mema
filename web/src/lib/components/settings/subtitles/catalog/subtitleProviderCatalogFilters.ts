@@ -14,6 +14,12 @@ export function dependencyLabels(entry: SubtitleProviderCatalogEntry) {
 		.map(([key]) => key.replaceAll('_', ' '));
 }
 
+export function runtimeVariant(status: SubtitleProviderCatalogEntry['runtimeStatus']) {
+	if (status === 'supported') return 'success';
+	if (status === 'catalog_only') return 'pending';
+	return 'destructive';
+}
+
 export function runtimeLabel(status: SubtitleProviderCatalogEntry['runtimeStatus']) {
 	if (status === 'supported') return 'Supported';
 	if (status === 'catalog_only') return 'Catalog only';

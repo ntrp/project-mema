@@ -23,6 +23,7 @@
 		onClearPattern
 	}: Props = $props();
 
+	const id = $props.id();
 	let patternConfirmOpen = $state(false);
 	let pendingPattern = $state('');
 	let clearingPattern = $state(false);
@@ -55,8 +56,8 @@
 
 <form class="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]" onsubmit={requestClearPattern}>
 	<div class="grid gap-1.5">
-		<Label>Evict by regex</Label>
-		<Input bind:value={pattern} {placeholder} autocomplete="off" />
+		<Label for={id}>Evict by regex</Label>
+		<Input {id} bind:value={pattern} {placeholder} autocomplete="off" />
 	</div>
 	<div class="flex flex-wrap justify-end gap-2">
 		<Button

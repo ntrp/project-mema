@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
@@ -60,7 +61,7 @@
 	</SectionHeading>
 
 	{#if errorMessage}
-		<p class="m-0 font-bold text-destructive">{errorMessage}</p>
+		<Notice>{errorMessage}</Notice>
 	{/if}
 	{#if message}
 		<p class="m-0 text-sm leading-6 text-muted-foreground">{message}</p>

@@ -1,6 +1,6 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import ConfirmActionButton from '$lib/components/shared/ConfirmActionButton.svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import type { SystemLogLevel } from '$lib/settings/types';
@@ -44,15 +44,16 @@
 		type="button"
 		variant="outline"
 		size="sm"
-		class={followLogs ? 'border-primary text-primary' : undefined}
+		class={followLogs ? 'border-ring text-ring' : undefined}
 		aria-pressed={followLogs}
 		onclick={onEnableFollow}
 	>
 		Follow logs
 	</Button>
 	<div class="grid min-w-40 gap-2">
-		<Label>Verbosity</Label>
-		<SettingsSelect
+		<Label for="log-verbosity">Verbosity</Label>
+		<Choice
+			id="log-verbosity"
 			value={level}
 			options={levelOptions}
 			disabled={loading || saving}

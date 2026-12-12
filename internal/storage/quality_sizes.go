@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -29,29 +30,41 @@ type QualitySizeSetting struct {
 }
 
 type QualitySizeSettingInput struct {
-	QualityID                string
-	MinimumSizeMBPerMinute   float64
-	PreferredSizeMBPerMinute *float64
-	MaximumSizeMBPerMinute   *float64
+	QualityID                string   `json:"quality_id"`
+	MinimumSizeMBPerMinute   float64  `json:"minimum_size_mb_per_minute"`
+	PreferredSizeMBPerMinute *float64 `json:"preferred_size_mb_per_minute"`
+	MaximumSizeMBPerMinute   *float64 `json:"maximum_size_mb_per_minute"`
 }
 
 func (s *SettingsStore) ListQualitySizeSettings(ctx context.Context) ([]QualitySizeSetting, error) {
-	if err := s.ensureQualitySizeSettings(ctx); err != nil {
-		return nil, err
-	}
-
-	rows, err := storagegen.New(s.pool).ListQualitySizeSettings(ctx)
+	settingsByID, err := s.qualitySizesByID(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	settingsByID := map[string]QualitySizeSetting{}
-	for _, row := range rows {
-		setting := qualitySizeSettingFromRow(row)
-		settingsByID[setting.ID] = setting
+	definitions := QualitySizeDefinitions()
+	var missing []QualitySizeSettingInput
+	for _, definition := range definitions {
+		if _, ok := settingsByID[definition.ID]; !ok {
+			missing = append(missing, QualitySizeSettingInput{
+				QualityID:                definition.ID,
+				MinimumSizeMBPerMinute:   definition.DefaultMinimumSizeMBPerMinute,
+				PreferredSizeMBPerMinute: definition.DefaultPreferredSizeMBPerMinute,
+				MaximumSizeMBPerMinute:   definition.DefaultMaximumSizeMBPerMinute,
+			})
+		}
+	}
+	if len(missing) > 0 {
+		if err := s.writeQualitySizeSettings(ctx, missing, false); err != nil {
+			return nil, err
+		}
+		// A concurrent save may have supplied one of the missing rows.
+		settingsByID, err = s.qualitySizesByID(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	definitions := QualitySizeDefinitions()
 	settings := make([]QualitySizeSetting, 0, len(definitions))
 	for _, definition := range definitions {
 		setting := settingsByID[definition.ID]
@@ -61,11 +74,24 @@ func (s *SettingsStore) ListQualitySizeSettings(ctx context.Context) ([]QualityS
 	return settings, nil
 }
 
+func (s *SettingsStore) qualitySizesByID(ctx context.Context) (map[string]QualitySizeSetting, error) {
+	rows, err := s.queries.ListQualitySizeSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings := make(map[string]QualitySizeSetting, len(rows))
+	for _, row := range rows {
+		settings[row.QualityID] = qualitySizeSettingFromRow(row)
+	}
+	return settings, nil
+}
+
 func (s *SettingsStore) SaveQualitySizeSettings(
 	ctx context.Context,
 	inputs []QualitySizeSettingInput,
 ) ([]QualitySizeSetting, error) {
 	definitions := QualitySizeDefinitionMap()
+	updates := make(map[string]QualitySizeSettingInput)
 	for _, input := range inputs {
 		if _, ok := definitions[input.QualityID]; !ok {
 			return nil, ErrInvalidInput
@@ -83,30 +109,30 @@ func (s *SettingsStore) SaveQualitySizeSettings(
 			*input.PreferredSizeMBPerMinute > *input.MaximumSizeMBPerMinute {
 			return nil, ErrInvalidInput
 		}
+		updates[input.QualityID] = input
 	}
 
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
+	// A bulk upsert accepts each ID once. Keep the last value and a consistent lock order.
+	ordered := make([]QualitySizeSettingInput, 0, len(updates))
+	for _, definition := range QualitySizeDefinitions() {
+		if input, ok := updates[definition.ID]; ok {
+			ordered = append(ordered, input)
+		}
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	queries := storagegen.New(s.pool).WithTx(tx)
-	for _, input := range inputs {
-		if err := queries.UpsertQualitySizeSetting(ctx, storagegen.UpsertQualitySizeSettingParams{
-			QualityID:                input.QualityID,
-			MinimumSizeMbPerMinute:   input.MinimumSizeMBPerMinute,
-			PreferredSizeMbPerMinute: input.PreferredSizeMBPerMinute,
-			MaximumSizeMbPerMinute:   input.MaximumSizeMBPerMinute,
-		}); err != nil {
+	if len(ordered) > 0 {
+		if err := s.writeQualitySizeSettings(ctx, ordered, true); err != nil {
 			return nil, normalizeQualitySizeWriteError(err)
 		}
 	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return nil, normalizeQualitySizeWriteError(err)
-	}
 	return s.ListQualitySizeSettings(ctx)
+}
+
+func (s *SettingsStore) writeQualitySizeSettings(ctx context.Context, inputs []QualitySizeSettingInput, overwrite bool) error {
+	data, err := json.Marshal(inputs)
+	if err != nil {
+		return err
+	}
+	return s.queries.UpsertQualitySizeSettings(ctx, storagegen.UpsertQualitySizeSettingsParams{Settings: data, Overwrite: overwrite})
 }
 
 func QualitySizeDefinitions() []QualitySizeDefinition {
@@ -162,21 +188,6 @@ func QualitySizeDefinitionMap() map[string]QualitySizeDefinition {
 		byID[definition.ID] = definition
 	}
 	return byID
-}
-
-func (s *SettingsStore) ensureQualitySizeSettings(ctx context.Context) error {
-	queries := storagegen.New(s.pool)
-	for _, definition := range QualitySizeDefinitions() {
-		if err := queries.EnsureQualitySizeSetting(ctx, storagegen.EnsureQualitySizeSettingParams{
-			QualityID:                definition.ID,
-			MinimumSizeMbPerMinute:   definition.DefaultMinimumSizeMBPerMinute,
-			PreferredSizeMbPerMinute: definition.DefaultPreferredSizeMBPerMinute,
-			MaximumSizeMbPerMinute:   definition.DefaultMaximumSizeMBPerMinute,
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func qualitySizeSettingFromRow(row storagegen.AppQualitySizeSetting) QualitySizeSetting {

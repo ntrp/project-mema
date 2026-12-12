@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import BracesIcon from '@lucide/svelte/icons/braces';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import CheckIcon from '@lucide/svelte/icons/check';
@@ -33,16 +34,13 @@
 </script>
 
 <div class="flex items-center justify-end gap-1">
-	<Button
-		type="button"
+	<IconButton
 		variant="ghost"
-		size="icon-sm"
-		aria-label="Show response JSON"
-		class={success ? '' : 'text-destructive'}
+		label="Show response JSON"
+		icon={BracesIcon}
+		class={success ? '' : 'text-danger'}
 		onclick={() => (open = true)}
-	>
-		<BracesIcon aria-hidden="true" />
-	</Button>
+	/>
 </div>
 
 <Dialog.Root bind:open>

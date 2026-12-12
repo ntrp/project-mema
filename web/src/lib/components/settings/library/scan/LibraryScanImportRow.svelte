@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
+	import { Button } from '$lib/components/ui/button';
 	import LibraryScanMatchCell from '$lib/components/settings/library/scan/LibraryScanMatchCell.svelte';
 	import LibraryScanResetImportButton from '$lib/components/settings/library/scan/LibraryScanResetImportButton.svelte';
 	import LibraryScanRowSettings from './row/LibraryScanRowSettings.svelte';
@@ -91,7 +93,7 @@
 </script>
 
 <Table.Row
-	class={duplicateState?.duplicate && !series ? 'bg-amber-500/5' : undefined}
+	class={duplicateState?.duplicate && !series ? 'bg-warning/5' : undefined}
 	onclick={handleRowClick}
 >
 	<Table.Cell class="w-px align-middle">
@@ -99,7 +101,9 @@
 			checked={series ? selectionChecked : draft.selected}
 			indeterminate={series && selectionIndeterminate}
 			disabled={series ? selectionDisabled : !importable || locked}
-			aria-label={series ? `Select all episodes in ${item.detectedTitle}` : undefined}
+			aria-label={series
+				? `Select all episodes in ${item.detectedTitle}`
+				: `Select ${item.fileName}`}
 			onCheckedChange={(checked) =>
 				series ? onSelectionChange?.(checked === true) : (draft.selected = checked === true)}
 		/>
@@ -112,12 +116,7 @@
 						<LibraryScanMatchCell {item} bind:draft disabled={locked} {onSearch} {onSelect} />
 					</div>
 					{#if !series && item.imported}
-						<Badge
-							variant="outline"
-							class="mt-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-						>
-							Imported
-						</Badge>
+						<Badge variant="success" class="mt-1">Imported</Badge>
 					{:else if !series && importing}
 						<span class="mt-1 shrink-0">
 							<InlineSpinner label="Importing" />
@@ -125,15 +124,17 @@
 					{/if}
 				</div>
 				<div class="flex ml-3 min-w-0 items-start gap-3">
-					{#if series}<button
+					{#if series}<Button
+							variant="ghost"
 							type="button"
-							class="block truncate text-xs text-muted-foreground hover:text-foreground"
+							size="xs"
+							class="block shrink truncate text-muted-foreground"
 							aria-expanded={!collapsed}
-							onclick={onToggleSeries}>{collapsed ? '▸' : '▾'} {displayPath}</button
+							onclick={onToggleSeries}>{collapsed ? '▸' : '▾'} {displayPath}</Button
 						>{:else}<span class="block truncate text-xs text-muted-foreground">{displayPath}</span
 						>{/if}
 					{#if !series && canRemoveFile}
-						<label class="flex shrink-0 items-center gap-2 text-xs text-amber-500">
+						<Label class="flex shrink-0 items-center gap-2 text-xs text-warning">
 							<Checkbox
 								checked={draft.removeDuplicate}
 								disabled={Boolean(
@@ -143,7 +144,7 @@
 								onCheckedChange={(checked) => setRemoveFile(checked === true)}
 							/>
 							<span>Remove file</span>
-						</label>
+						</Label>
 					{/if}
 				</div>
 			</div>

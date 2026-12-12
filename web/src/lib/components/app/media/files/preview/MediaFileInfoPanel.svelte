@@ -1,11 +1,10 @@
 <script lang="ts">
 	import InfoIcon from '@lucide/svelte/icons/info';
-	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import { Badge } from '$lib/components/ui/badge';
-	import { cn } from '$lib/utils';
 	import {
 		mediaFileInfoSections,
-		mediaTrackActionClass,
 		type MediaFilePlaybackStats,
 		type MediaFilePreviewInfo
 	} from '$lib/components/app/media/files/preview/mediaFilePreviewInfo';
@@ -22,8 +21,8 @@
 </script>
 
 <section
-	class="pointer-events-auto grid w-[min(18rem,calc(100vw-3rem))] gap-2 rounded-md border border-white/15 bg-black/75 p-2 font-mono text-[10px] leading-tight text-white shadow-2xl backdrop-blur-sm"
-	aria-live="polite"
+	class="pointer-events-auto grid w-[min(18rem,calc(100vw-3rem))] gap-2 rounded-md border border-white/15 bg-black/75 p-2 font-mono text-xs leading-snug text-white shadow-2xl backdrop-blur-sm"
+	aria-label="Media information"
 >
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h3 class="m-0 inline-flex items-center gap-1.5 text-[10px] font-semibold text-white uppercase">
@@ -31,18 +30,11 @@
 			Media info
 		</h3>
 		{#if loading}
-			<span class="inline-flex items-center gap-1 text-[9px] text-white/70">
-				<LoaderCircleIcon class="size-2.5 animate-spin" aria-hidden="true" />
-				Refreshing
-			</span>
+			<InlineSpinner label="Refreshing" />
 		{/if}
 	</div>
 	{#if error}
-		<p
-			class="m-0 rounded border border-red-300/30 bg-red-500/20 px-2 py-1.5 text-[10px] text-red-100"
-		>
-			{error}
-		</p>
+		<Notice class="p-2 text-xs">{error}</Notice>
 	{/if}
 	<div class="grid gap-2">
 		{#each sections as section (section.key)}
@@ -53,11 +45,8 @@
 					{section.title}
 					{#if section.action}
 						<Badge
-							variant="outline"
-							class={cn(
-								'h-4 rounded px-1 font-mono text-[9px] uppercase',
-								mediaTrackActionClass(section.action)
-							)}
+							variant={section.action === 'transcode' ? 'pending' : 'success'}
+							class="h-4 px-1 font-mono text-[10px] uppercase"
 						>
 							{section.action}
 						</Badge>
@@ -66,7 +55,7 @@
 				<dl class="m-0 grid gap-1">
 					{#each section.rows as row (row.label)}
 						<div class="grid grid-cols-[4.6rem_minmax(0,1fr)] gap-1.5">
-							<dt class="text-white/55">{row.label}</dt>
+							<dt class="text-white/75">{row.label}</dt>
 							<dd class="m-0 break-anywhere font-medium text-white">{row.value}</dd>
 						</div>
 					{/each}

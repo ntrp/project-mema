@@ -1,5 +1,7 @@
 <script lang="ts">
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import DLNADiagnosticsTables from '$lib/components/settings/dlna/DLNADiagnosticsTables.svelte';
@@ -23,7 +25,7 @@
 	}
 </script>
 
-<Card.Root aria-label="DLNA runtime diagnostics">
+<Card.Root role="region" aria-label="DLNA runtime diagnostics">
 	<Card.Header class="border-b border-border">
 		<Card.Title>DLNA</Card.Title>
 		<Card.Action>
@@ -34,26 +36,26 @@
 				disabled={loading}
 				onclick={() => void statusQuery.refetch()}
 			>
-				<RefreshCwIcon class={loading ? 'animate-spin' : ''} />
+				<RefreshCwIcon aria-hidden="true" class={loading ? 'motion-safe:animate-spin' : ''} />
 				Refresh
 			</Button>
 		</Card.Action>
 	</Card.Header>
 	<Card.Content class="grid gap-5 pt-5">
 		{#if errorMessage}
-			<p class="text-sm font-medium text-destructive">{errorMessage}</p>
+			<Notice>{errorMessage}</Notice>
 		{/if}
 		{#if loading && !status}
-			<p class="text-sm text-muted-foreground">Loading DLNA status...</p>
+			<div role="status"><InlineSpinner label="Loading DLNA status" /></div>
 		{:else if status}
-			<div class="grid gap-3 sm:grid-cols-4">
+			<dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{#each statusCells as cell (cell.label)}
-					<div class="grid gap-1 rounded-md border border-border p-3">
-						<span class="text-xs font-medium uppercase text-muted-foreground">{cell.label}</span>
-						<span class="break-words text-sm font-medium text-foreground">{cell.value}</span>
+					<div class="grid content-start gap-1">
+						<dt class="text-sm text-muted-foreground">{cell.label}</dt>
+						<dd class="font-medium wrap-anywhere">{cell.value}</dd>
 					</div>
 				{/each}
-			</div>
+			</dl>
 			<DLNADiagnosticsTables {status} />
 		{/if}
 	</Card.Content>

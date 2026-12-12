@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import type { SeasonOption } from '$lib/components/app/media/release-override/releaseOverrideSeriesOptions';
 
 	interface Props {
@@ -17,16 +17,13 @@
 <div class="grid gap-1.5">
 	<Label for="override-season">Season</Label>
 	{#if seasons.length > 0}
-		<Select.Root type="single" {value} onValueChange={onChange}>
-			<Select.Trigger id="override-season" class="w-full">
-				{label || 'Season'}
-			</Select.Trigger>
-			<Select.Content>
-				{#each seasons as option (option.value)}
-					<Select.Item value={option.value} label={option.label} />
-				{/each}
-			</Select.Content>
-		</Select.Root>
+		<Choice
+			id="override-season"
+			placeholder={label || 'Season'}
+			options={seasons}
+			{value}
+			onValueChange={onChange}
+		/>
 	{:else}
 		<Input
 			id="override-season"

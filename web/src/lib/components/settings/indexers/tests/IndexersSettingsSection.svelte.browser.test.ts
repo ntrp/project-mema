@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$lib/settings/api', () => mocks);
 
 import RenderWithTooltip from '$lib/components/rendered/RenderWithTooltip.svelte';
+import { page, userEvent } from 'vitest/browser';
+import IndexerCatalogPicker from '../IndexerCatalogPicker.svelte';
 import IndexersSettingsSection from '../IndexersSettingsSection.svelte';
 import { emptyIndexerForm } from '$lib/settings/forms';
 
@@ -35,11 +37,13 @@ describe('IndexersSettingsSection catalog', () => {
 		mocks.listIndexerAppProfiles.mockResolvedValue([]);
 		mocks.listIndexerProxies.mockResolvedValue([]);
 		document.body.append(target);
+		const props = sectionProps();
+		props.onTestConfig.mockResolvedValue({ success: true, message: 'Connected', latencyMs: 42 });
 		component = mount(RenderWithTooltip, {
 			target,
 			props: {
 				component: IndexersSettingsSection as unknown as Component<Record<string, unknown>>,
-				componentProps: sectionProps()
+				componentProps: props
 			}
 		});
 		await tick();
@@ -51,7 +55,53 @@ describe('IndexersSettingsSection catalog', () => {
 		});
 		button('All protocols', document.body).click();
 		await tick();
-		expect(document.body.textContent).toContain('torrent');
+		expect(page.getByRole('menuitemcheckbox', { name: 'torrent' }).element()).toBeTruthy();
+		await userEvent.keyboard('{Escape}');
+		await page.getByText('Test Indexer', { exact: true }).click();
+		await page.getByRole('textbox', { name: 'Base URL' }).fill('https://example.test');
+		await page.getByRole('button', { name: 'Show secret' }).click();
+		await expect.element(page.getByRole('button', { name: 'Hide secret' })).toBeVisible();
+		await page.getByRole('button', { name: 'Save indexer' }).click();
+		await vi.waitFor(() => expect(props.onSave).toHaveBeenCalledOnce());
+		expect(props.onTestConfig).toHaveBeenCalledWith(
+			expect.objectContaining({ name: 'Test Indexer' })
+		);
+		await userEvent.keyboard('{Escape}');
+		await vi.waitFor(() => expect(props.onCancel).toHaveBeenCalledOnce());
+	});
+
+	it('starts at the first page after changing filters even when the result count is unchanged', async () => {
+		const onSelect = vi.fn();
+		const catalog = Array.from({ length: 65 }, (_, index) => ({
+			...catalogEntry(),
+			supportsRss: false,
+			supportsSearch: false,
+			definitionId: String(index),
+			name: `Test Indexer ${index}`
+		}));
+		document.body.append(target);
+		component = mount(RenderWithTooltip, {
+			target,
+			props: {
+				component: IndexerCatalogPicker as unknown as Component<Record<string, unknown>>,
+				componentProps: { catalog, onSelect }
+			}
+		});
+		const table = page.getByTestId('indexer-catalog-table').element();
+		table.style.cssText = 'height: 150px; overflow: auto';
+		table.scrollTop = table.scrollHeight;
+		await vi.waitFor(() => expect(target.textContent).toContain('Showing 50 of 65'));
+		table.scrollTop = 0;
+		await page.getByRole('button', { name: 'Protocol', exact: true }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'torrent' }).click();
+		await userEvent.keyboard('{Escape}');
+		expect(target.textContent).toContain('Showing 25 of 65');
+		await page.getByPlaceholder('Search catalog by name').fill('Indexer 1');
+		expect(target.textContent).toContain('Test Indexer 10');
+		expect(target.textContent).not.toContain('Test Indexer 20');
+		page.getByRole('button', { name: 'Test Indexer 10', exact: true }).element().focus();
+		await userEvent.keyboard('{Enter}');
+		expect(onSelect).toHaveBeenCalledExactlyOnceWith(catalog[10]);
 	});
 });
 
@@ -64,6 +114,7 @@ function button(label: string, scope: Pick<typeof document.body, 'querySelectorA
 }
 
 function sectionProps() {
+	let form = $state(emptyIndexerForm());
 	return {
 		indexers: [],
 		indexerSearch: {
@@ -79,7 +130,12 @@ function sectionProps() {
 			historyStats: { totalEntries: 0, cacheHits: 0, cacheMisses: 0, failures: 0 }
 		},
 		tags: [],
-		form: emptyIndexerForm(),
+		get form() {
+			return form;
+		},
+		set form(next) {
+			form = next;
+		},
 		saving: false,
 		clearingIndexerSearchCache: false,
 		savingIndexerSearchSettings: false,

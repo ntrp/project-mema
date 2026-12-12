@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { mergeProps } from 'bits-ui';
+	import { Button } from '$lib/components/ui/button';
 	import { onDestroy, tick } from 'svelte';
 
 	import { Input } from '$lib/components/ui/input';
@@ -144,20 +146,20 @@
 				<Tooltip.Root open={tooltipOpenIndex === index}>
 					<Tooltip.Trigger>
 						{#snippet child({ props })}
-							<button
+							<Button
+								variant="ghost"
 								type="button"
-								class="grid min-w-0 grid-cols-[minmax(8rem,12rem)_minmax(10rem,1fr)] items-baseline gap-3 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground data-[active=true]:bg-accent data-[active=true]:text-accent-foreground"
+								class="grid h-auto min-w-0 grid-cols-[minmax(8rem,12rem)_minmax(10rem,1fr)] items-baseline gap-3 rounded-sm px-2 py-1.5 text-left text-sm data-[active=true]:bg-accent data-[active=true]:text-accent-foreground"
 								data-active={index === activeIndex}
 								onmousedown={(event) => event.preventDefault()}
 								onmousemove={clearDescriptionTooltip}
-								onclick={() => insertParameter(parameter.param)}
-								{...props}
+								{...mergeProps(props, { onclick: () => insertParameter(parameter.param) })}
 							>
 								<span class="truncate font-mono font-bold">{parameter.param}</span>
 								<span class="truncate font-mono text-xs text-muted-foreground"
 									>{parameter.example}</span
 								>
-							</button>
+							</Button>
 						{/snippet}
 					</Tooltip.Trigger>
 					<Tooltip.Content>{parameter.description}</Tooltip.Content>

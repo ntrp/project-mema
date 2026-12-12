@@ -4,6 +4,6 @@ export const coverageSources = {
 		'src/lib/api/generated/**',
 		'src/**/*.d.ts',
 		'src/**/*.test.ts',
-		'src/lib/components/ui/**'
+		'src/lib/components/ui/!(slider)/**'
 	]
 };

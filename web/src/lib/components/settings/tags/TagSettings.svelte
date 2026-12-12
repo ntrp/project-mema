@@ -1,7 +1,9 @@
 <script lang="ts">
-	import PlusIcon from '@lucide/svelte/icons/plus';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
@@ -60,10 +62,7 @@
 
 <Card class="gap-0 p-0" aria-label="Tags">
 	<div class="flex justify-end border-b px-4 py-3">
-		<Button type="button" onclick={openTagModal}>
-			<PlusIcon aria-hidden="true" />
-			<span>Add tag</span>
-		</Button>
+		<AddButton label="Add tag" onclick={openTagModal} />
 	</div>
 
 	<Table.Root>
@@ -81,19 +80,21 @@
 					<Table.Cell>{formatDate(tag.updatedAt)}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${tag.name}`}
-								icon="edit"
+								icon={PencilIcon}
 								onclick={() => editTag(tag)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`${deletingId === tag.id ? 'Deleting' : 'Delete'} ${tag.name}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
 								disabled={deletingId === tag.id}
-								confirmTitle="Delete tag"
-								confirmDescription={`Delete tag "${tag.name}"?`}
-								confirmLabel="Delete tag"
+								confirm={{
+									title: 'Delete tag',
+									description: `Delete tag "${tag.name}"?`,
+									confirmLabel: 'Delete tag'
+								}}
 								onclick={() => onDelete(tag.id)}
 							/>
 						</div>

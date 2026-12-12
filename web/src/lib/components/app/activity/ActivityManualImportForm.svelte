@@ -2,8 +2,10 @@
 	import { untrack } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
-	import * as Select from '$lib/components/ui/select';
-	import type { DownloadActivity, ManualImportRequest } from '$lib/settings/types';
+	import { Label } from '$lib/components/ui/label';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import type { DownloadActivity, ManualImportRequest, ImportMode } from '$lib/settings/types';
 	import { initialManualImportForm, manualImportRequestFromForm } from './activityManualImportForm';
 
 	interface Props {
@@ -13,98 +15,95 @@
 		onImport: (_request: ManualImportRequest) => void;
 		onClose: () => void;
 	}
-
 	let { activity, importing, error, onImport, onClose }: Props = $props();
-	let initializedActivityId = $state(untrack(() => activity.id));
+	const id = $props.id();
 	let form = $state(untrack(() => initialManualImportForm(activity)));
+	const modes = [
+		{ value: 'hardlink', label: 'Hardlink' },
+		{ value: 'copy', label: 'Copy' },
+		{ value: 'move', label: 'Move' }
+	];
+	const details = [
+		['releaseGroup', 'Release group'],
+		['edition', 'Edition'],
+		['quality', 'Quality'],
+		['languagesText', 'Languages']
+	] as const;
 
-	$effect(() => {
-		if (initializedActivityId === activity.id) return;
-		initializedActivityId = activity.id;
-		form = initialManualImportForm(activity);
-	});
-
-	function submit() {
-		onImport(manualImportRequestFromForm(form));
+	function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (!importing) onImport(manualImportRequestFromForm(form));
 	}
 </script>
 
 <div class="mb-4 grid gap-1">
-	<p class="m-0 mb-1.5 text-xs font-extrabold text-muted-foreground uppercase">Manual import</p>
-	<p class="m-0 text-sm leading-6 text-muted-foreground">{activity.releaseTitle}</p>
+	<p class="text-xs font-semibold uppercase text-muted-foreground">Manual import</p>
+	<p class="text-sm wrap-anywhere text-muted-foreground">{activity.releaseTitle}</p>
 </div>
 
-<form class="grid gap-4 md:grid-cols-2" onsubmit={(event) => (event.preventDefault(), submit())}>
-	<label class="grid gap-1.5 md:col-span-2">
-		<span class="text-sm font-bold text-muted-foreground">Source path</span>
-		<Input bind:value={form.sourcePath} required placeholder="/downloads/release/file.mkv" />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Import mode</span>
-		<Select.Root type="single" bind:value={form.importMode}>
-			<Select.Trigger class="w-full">
-				{form.importMode === 'hardlink' ? 'Hardlink' : form.importMode === 'copy' ? 'Copy' : 'Move'}
-			</Select.Trigger>
-			<Select.Content>
-				<Select.Item value="hardlink" label="Hardlink" />
-				<Select.Item value="copy" label="Copy" />
-				<Select.Item value="move" label="Move" />
-			</Select.Content>
-		</Select.Root>
-	</label>
-	<label class="grid gap-1.5 md:col-span-2">
-		<span class="text-sm font-bold text-muted-foreground">Target filename override</span>
-		<Input bind:value={form.targetFileName} placeholder="Leave empty to build from params" />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">
-			{activity.mediaType === 'serie' ? 'Series' : 'Movie'}
-		</span>
-		<Input bind:value={form.movieTitle} />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Year</span>
-		<Input bind:value={form.year} min="0" type="number" />
-	</label>
+<form class="grid min-w-0 gap-4 md:grid-cols-2" onsubmit={submit} aria-busy={importing}>
+	<div class="grid min-w-0 gap-2 md:col-span-2">
+		<Label for="{id}-source">Source path</Label>
+		<Input
+			id="{id}-source"
+			bind:value={form.sourcePath}
+			required
+			placeholder="/downloads/release/file.mkv"
+		/>
+	</div>
+	<div class="grid min-w-0 gap-2">
+		<Label for="{id}-mode">Import mode</Label>
+		<Choice
+			id="{id}-mode"
+			label="Import mode"
+			options={modes}
+			value={form.importMode}
+			onValueChange={(value) => (form.importMode = value as ImportMode)}
+		/>
+	</div>
+	<div class="grid min-w-0 gap-2">
+		<Label for="{id}-target">Target filename override</Label>
+		<Input
+			id="{id}-target"
+			bind:value={form.targetFileName}
+			placeholder="Leave empty to build from params"
+		/>
+	</div>
+	<div class="grid min-w-0 gap-2">
+		<Label for="{id}-title">{activity.mediaType === 'serie' ? 'Series' : 'Movie'}</Label>
+		<Input id="{id}-title" bind:value={form.movieTitle} />
+	</div>
+	<div class="grid min-w-0 gap-2">
+		<Label for="{id}-year">Year</Label>
+		<Input id="{id}-year" bind:value={form.year} min="0" type="number" />
+	</div>
 	{#if activity.mediaType === 'serie'}
-		<label class="grid gap-1.5">
-			<span class="text-sm font-bold text-muted-foreground">Season</span>
-			<Input bind:value={form.seasonNumber} min="0" type="number" required />
-		</label>
-		<label class="grid gap-1.5">
-			<span class="text-sm font-bold text-muted-foreground">Episode</span>
-			<Input bind:value={form.episodeNumber} min="0" type="number" required />
-		</label>
-		<label class="grid gap-1.5 md:col-span-2">
-			<span class="text-sm font-bold text-muted-foreground">Episode title</span>
-			<Input bind:value={form.episodeTitle} />
-		</label>
+		<div class="grid min-w-0 gap-2">
+			<Label for="{id}-season">Season</Label>
+			<Input id="{id}-season" bind:value={form.seasonNumber} min="0" type="number" required />
+		</div>
+		<div class="grid min-w-0 gap-2">
+			<Label for="{id}-episode">Episode</Label>
+			<Input id="{id}-episode" bind:value={form.episodeNumber} min="0" type="number" required />
+		</div>
+		<div class="grid min-w-0 gap-2 md:col-span-2">
+			<Label for="{id}-episode-title">Episode title</Label>
+			<Input id="{id}-episode-title" bind:value={form.episodeTitle} />
+		</div>
 	{/if}
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Release group</span>
-		<Input bind:value={form.releaseGroup} />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Edition</span>
-		<Input bind:value={form.edition} />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Quality</span>
-		<Input bind:value={form.quality} />
-	</label>
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">Languages</span>
-		<Input bind:value={form.languagesText} placeholder="English, German" />
-	</label>
-	{#if error}
-		<p
-			class="m-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 font-bold text-destructive md:col-span-2"
-		>
-			{error}
-		</p>
-	{/if}
-	<div class="flex items-center gap-3 md:col-span-2">
-		<Button type="button" variant="outline" onclick={onClose}>Cancel</Button>
+	{#each details as [key, label] (key)}
+		<div class="grid min-w-0 gap-2">
+			<Label for="{id}-{key}">{label}</Label>
+			<Input
+				id="{id}-{key}"
+				bind:value={form[key]}
+				placeholder={key === 'languagesText' ? 'English, German' : undefined}
+			/>
+		</div>
+	{/each}
+	{#if error}<Notice class="md:col-span-2">{error}</Notice>{/if}
+	<div class="flex flex-wrap justify-end gap-3 md:col-span-2">
+		<Button variant="outline" onclick={onClose}>Cancel</Button>
 		<Button type="submit" disabled={importing}>{importing ? 'Importing' : 'Import'}</Button>
 	</div>
 </form>

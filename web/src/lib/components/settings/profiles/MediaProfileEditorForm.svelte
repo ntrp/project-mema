@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import MediaProfileCustomFormatScores from '$lib/components/settings/profiles/MediaProfileCustomFormatScores.svelte';
 	import MediaProfileLanguageSelector from '$lib/components/settings/profiles/MediaProfileLanguageSelector.svelte';
 	import MediaProfileRules from '$lib/components/settings/profiles/MediaProfileRules.svelte';
@@ -52,11 +53,7 @@
 <Card class="p-5">
 	<form class="grid gap-4" onsubmit={onSubmit}>
 		{#if saveError}
-			<p
-				class="m-0 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm font-bold text-destructive"
-			>
-				{saveError}
-			</p>
+			<Notice>{saveError}</Notice>
 		{/if}
 		<div class="grid min-w-0 grid-cols-1 gap-3.5">
 			<div class="col-span-full min-w-0">

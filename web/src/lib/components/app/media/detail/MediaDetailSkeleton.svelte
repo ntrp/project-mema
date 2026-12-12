@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import MediaMetadataShell from '$lib/components/app/media/metadata/MediaMetadataShell.svelte';
 </script>
@@ -25,7 +26,7 @@
 			</div>
 		</div>
 
-		<main class="grid min-w-0 gap-6">
+		<div class="grid min-w-0 gap-6">
 			<section
 				class="mt-4 grid items-start gap-5.5 min-[981px]:grid-cols-[minmax(0,1fr)_minmax(280px,390px)]"
 				aria-hidden="true"
@@ -42,11 +43,11 @@
 						{/each}
 					</div>
 				</div>
-				<div class="grid gap-2 rounded-md border border-border bg-card p-4">
+				<Card class="grid gap-2 p-4">
 					{#each Array.from({ length: 6 }) as _, index (index)}
 						<Skeleton class="h-5 w-full" />
 					{/each}
-				</div>
+				</Card>
 			</section>
 
 			<section class="grid min-w-0 gap-2.5" aria-hidden="true">
@@ -59,6 +60,6 @@
 					{/each}
 				</div>
 			</section>
-		</main>
+		</div>
 	</div>
 </MediaMetadataShell>

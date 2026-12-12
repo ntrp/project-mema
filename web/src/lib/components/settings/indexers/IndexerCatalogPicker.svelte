@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
-	import IndexerCatalogFilterMultiSelect from './IndexerCatalogFilterMultiSelect.svelte';
+	import MultiSelect from '$lib/components/shared/filters/MultiSelect.svelte';
 	import IndexerCatalogTable from './IndexerCatalogTable.svelte';
 	import {
 		entryHasCategory,
@@ -25,8 +26,6 @@
 	let privacyFilter = $state<string[]>([]);
 	let categoryFilter = $state<string[]>([]);
 	let textFilter = $state('');
-	let visibleCount = $state(25);
-	let previousFilterKey = $state('');
 
 	const pageSize = 25;
 	const protocols = $derived(
@@ -54,21 +53,12 @@
 		uniqueCategories(catalog).map((category) => ({
 			value: String(category.id),
 			label: category.name,
-			class: 'border-sky-500/50 bg-sky-500/10 text-sky-300'
+			class: 'border-info/50 bg-info/10 text-info'
 		}))
 	);
 	const filteredCatalog = $derived(filterCatalog());
+	let visibleCount = $derived(Math.min(pageSize, filteredCatalog.length));
 	const visibleCatalog = $derived(filteredCatalog.slice(0, visibleCount));
-	const filterKey = $derived(
-		JSON.stringify([textFilter, protocolFilter, languageFilter, privacyFilter, categoryFilter])
-	);
-
-	$effect(() => {
-		if (previousFilterKey && previousFilterKey !== filterKey) {
-			visibleCount = pageSize;
-		}
-		previousFilterKey = filterKey;
-	});
 
 	function filterCatalog() {
 		const query = textFilter.trim();
@@ -101,7 +91,7 @@
 
 <div class="grid gap-4">
 	<div class="grid gap-3 sm:grid-cols-4">
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="indexer-catalog-protocol-filter"
 			label="Protocol"
 			values={protocolFilter}
@@ -109,7 +99,7 @@
 			placeholder="All protocols"
 			onChange={(values) => (protocolFilter = values)}
 		/>
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="indexer-catalog-language-filter"
 			label="Language"
 			values={languageFilter}
@@ -117,7 +107,7 @@
 			placeholder="All languages"
 			onChange={(values) => (languageFilter = values)}
 		/>
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="indexer-catalog-privacy-filter"
 			label="Privacy"
 			values={privacyFilter}
@@ -125,7 +115,7 @@
 			placeholder="All privacy"
 			onChange={(values) => (privacyFilter = values)}
 		/>
-		<IndexerCatalogFilterMultiSelect
+		<MultiSelect
 			id="indexer-catalog-category-filter"
 			label="Category"
 			values={categoryFilter}
@@ -135,10 +125,10 @@
 		/>
 	</div>
 
-	<label class="grid gap-1 text-sm font-bold text-muted-foreground">
+	<Label class="grid gap-1.5">
 		Filter
 		<Input bind:value={textFilter} placeholder="Search catalog by name" />
-	</label>
+	</Label>
 
 	<IndexerCatalogTable
 		entries={visibleCatalog}

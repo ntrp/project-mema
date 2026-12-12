@@ -1,5 +1,6 @@
 <script lang="ts">
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import * as Card from '$lib/components/ui/card';
 	import { onMount } from 'svelte';
@@ -122,12 +123,12 @@
 
 <div class="space-y-4">
 	<div class="flex justify-end">
-		<SettingsAddButton label="Add subtitle provider" onclick={openPicker} />
+		<AddButton label="Add subtitle provider" onclick={openPicker} />
 	</div>
 	{#if catalogError}
 		<Card.Root>
 			<Card.Content class="pt-6">
-				<p class="m-0 text-sm text-destructive">{catalogError}</p>
+				<Notice>{catalogError}</Notice>
 			</Card.Content>
 		</Card.Root>
 	{/if}

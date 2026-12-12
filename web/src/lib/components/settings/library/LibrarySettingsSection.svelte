@@ -4,7 +4,7 @@
 	import FileDeleteSettings from '$lib/components/settings/library/FileDeleteSettings.svelte';
 	import FileNamingSettings from '$lib/components/settings/library/FileNamingSettings.svelte';
 	import PathMappingSettings from '$lib/components/settings/library/PathMappingSettings.svelte';
-	import SettingsAddButton from '$lib/components/settings/shared/SettingsAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
 	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
@@ -111,7 +111,7 @@
 				<div class="flex items-center justify-between gap-3">
 					<h3 id="root-paths-paths-title" class="m-0 text-lg text-foreground">Paths</h3>
 					<div class="inline-flex items-center gap-2 text-xs font-black text-muted-foreground">
-						<SettingsAddButton label="Add library folder" onclick={openModal} />
+						<AddButton label="Add library folder" onclick={openModal} />
 					</div>
 				</div>
 				<Separator />

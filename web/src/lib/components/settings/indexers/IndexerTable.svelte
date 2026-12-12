@@ -9,7 +9,9 @@
 		protocolBadgeClass
 	} from '$lib/components/settings/indexers/indexerCatalogPresentation';
 	import { privacyLabel } from '$lib/components/settings/indexers/indexerCatalogFilters';
-	import SettingsRowActionButton from '../shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { Indexer, IntegrationTestResults } from '$lib/settings/types';
 
 	interface Props {
@@ -71,18 +73,20 @@
 							>
 								{testingId === item.id ? 'Checking' : 'Check'}
 							</Button>
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${item.name}`}
-								icon="edit"
+								icon={PencilIcon}
 								onclick={() => onEdit(item)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`Delete ${item.name}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
-								confirmTitle="Delete indexer"
-								confirmDescription={`Delete indexer "${item.name}"?`}
-								confirmLabel="Delete indexer"
+								confirm={{
+									title: 'Delete indexer',
+									description: `Delete indexer "${item.name}"?`,
+									confirmLabel: 'Delete indexer'
+								}}
 								onclick={() => onDelete(item.id)}
 							/>
 						</div>

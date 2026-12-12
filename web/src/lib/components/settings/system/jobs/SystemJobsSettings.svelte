@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
 	import { onMount } from 'svelte';
 	import SystemJobAbortDialog from './SystemJobAbortDialog.svelte';
 	import SystemJobHistorySection from './SystemJobHistorySection.svelte';
@@ -25,21 +26,26 @@
 		return controller.start();
 	});
 
-	$effect(() => {
+	$effect(scheduleHistoryReload);
+
+	function requestAbort(
+		id: number,
+		kind = controller.history.find((job) => job.riverJobId === id)?.kind ?? 'job'
+	) {
+		controller.abortCandidate = { id, kind };
+	}
+
+	function scheduleHistoryReload() {
 		filterKey;
 		if (!mounted) return;
 		const timeout = window.setTimeout(() => void controller.loadHistory(true), reloadDelayMs);
 		return () => window.clearTimeout(timeout);
-	});
+	}
 </script>
 
 <div class="grid gap-4">
 	{#if controller.errorMessage}
-		<p
-			class="m-0 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
-		>
-			{controller.errorMessage}
-		</p>
+		<Notice>{controller.errorMessage}</Notice>
 	{/if}
 
 	<SystemJobsLiveSections
@@ -57,7 +63,7 @@
 		onRun={(schedule) => void controller.runSchedule(schedule)}
 		onSaveInterval={(schedule, intervalSeconds) =>
 			void controller.saveScheduleInterval(schedule, intervalSeconds)}
-		onAbort={(id, kind) => (controller.abortCandidate = { id, kind })}
+		onAbort={requestAbort}
 		onLogs={(execution) => void controller.openLogs(execution)}
 	/>
 
@@ -79,11 +85,7 @@
 		abortingId={controller.abortingId}
 		loadingLogsId={controller.loadingLogsId}
 		onSaveRetention={() => void controller.saveRetention()}
-		onAbort={(id) =>
-			(controller.abortCandidate = {
-				id,
-				kind: controller.history.find((job) => job.riverJobId === id)?.kind ?? 'job'
-			})}
+		onAbort={requestAbort}
 		onLogs={(execution) => void controller.openLogs(execution)}
 		onLoadMore={() => void controller.loadHistory(false)}
 	/>

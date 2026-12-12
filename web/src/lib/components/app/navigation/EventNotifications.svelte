@@ -6,7 +6,9 @@
 	import { createEventNotificationsResource } from '$lib/features/settings/resources/eventNotifications.svelte';
 	import { formatCompactDateTime } from '$lib/settings/dateFormat';
 	import type { SystemEvent } from '$lib/settings/types';
-	import SystemEventSeverityIcon from '$lib/components/settings/system/events/SystemEventSeverityIcon.svelte';
+
+	import { Badge } from '$lib/components/ui/badge';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 
@@ -65,16 +67,20 @@
 				variant="outline"
 				size="icon"
 				class="relative"
-				aria-label="Warning and error events"
+				aria-label={errorTotal
+					? 'Warning and error events, ' + errorTotal + (errorTotal === 1 ? ' error' : ' errors')
+					: 'Warning and error events'}
 				{...props}
 			>
 				<BellIcon aria-hidden="true" />
 				{#if errorTotal > 0}
-					<span
-						class="absolute -top-1 -right-1 h-4 min-w-4 rounded-full border border-background bg-destructive px-1 text-[10px] leading-3.5 font-black text-destructive-foreground"
+					<Badge
+						aria-hidden="true"
+						variant="destructive"
+						class="absolute -top-1 -right-1 min-w-5 rounded-full border-background px-1"
 					>
 						{errorTotal}
-					</span>
+					</Badge>
 				{/if}
 			</Button>
 		{/snippet}
@@ -86,23 +92,33 @@
 		{#if open}
 			{#if visibleEvents.length > 0}
 				{#each visibleEvents as event (event.id)}
-					<a
-						class="grid gap-1 rounded-sm p-2 text-popover-foreground no-underline hover:bg-accent hover:text-accent-foreground"
-						href={resolve('/system/events')}
-						role="menuitem"
-						onclick={() => (open = false)}
+					<DropdownMenu.Item
+						class="grid min-w-0 grid-cols-[auto_1fr] items-start gap-2 p-2"
+						onSelect={() => (open = false)}
 					>
-						<SystemEventSeverityIcon severity={event.severity} />
-						<strong>{event.message}</strong>
-						<small class="text-xs text-muted-foreground">
-							{event.category} - {formatCompactDateTime(event.createdAt)}
-						</small>
-					</a>
+						{#snippet child({ props })}
+							<a {...props} href={resolve('/system/events')}>
+								<Badge variant={event.severity === 'error' ? 'destructive' : 'pending'}>
+									{event.severity === 'error' ? 'Error' : 'Warning'}
+								</Badge>
+								<span class="grid min-w-0 gap-1">
+									<strong class="font-medium wrap-anywhere">{event.message}</strong>
+									<span class="text-xs text-muted-foreground"
+										>{event.category} · {formatCompactDateTime(event.createdAt)}</span
+									>
+								</span>
+							</a>
+						{/snippet}
+					</DropdownMenu.Item>
 				{/each}
 			{:else}
-				<p class="m-0 p-2 text-sm text-muted-foreground">
-					{loaded ? 'No warning or error events.' : 'Loading events'}
-				</p>
+				<DropdownMenu.Item disabled>
+					{#if loaded}
+						No warning or error events.
+					{:else}
+						<InlineSpinner label="Loading events" />
+					{/if}
+				</DropdownMenu.Item>
 			{/if}
 		{/if}
 	</DropdownMenu.Content>

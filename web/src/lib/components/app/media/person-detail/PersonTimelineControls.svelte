@@ -3,7 +3,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ChevronsLeftIcon from '@lucide/svelte/icons/chevrons-left';
 	import ChevronsRightIcon from '@lucide/svelte/icons/chevrons-right';
-	import { Button } from '$lib/components/ui/button';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 
 	interface Props {
 		onStep: (_direction: -1 | 1) => void;
@@ -14,40 +14,12 @@
 </script>
 
 <div class="flex justify-center gap-2">
-	<Button
-		type="button"
-		variant="outline"
-		size="icon-sm"
-		aria-label="Scroll timeline to beginning"
+	<IconButton
+		icon={ChevronsLeftIcon}
+		label="Scroll timeline to beginning"
 		onclick={() => onEdge(-1)}
-	>
-		<ChevronsLeftIcon aria-hidden="true" />
-	</Button>
-	<Button
-		type="button"
-		variant="outline"
-		size="icon-sm"
-		aria-label="Scroll timeline left"
-		onclick={() => onStep(-1)}
-	>
-		<ChevronLeftIcon aria-hidden="true" />
-	</Button>
-	<Button
-		type="button"
-		variant="outline"
-		size="icon-sm"
-		aria-label="Scroll timeline right"
-		onclick={() => onStep(1)}
-	>
-		<ChevronRightIcon aria-hidden="true" />
-	</Button>
-	<Button
-		type="button"
-		variant="outline"
-		size="icon-sm"
-		aria-label="Scroll timeline to end"
-		onclick={() => onEdge(1)}
-	>
-		<ChevronsRightIcon aria-hidden="true" />
-	</Button>
+	/>
+	<IconButton icon={ChevronLeftIcon} label="Scroll timeline left" onclick={() => onStep(-1)} />
+	<IconButton icon={ChevronRightIcon} label="Scroll timeline right" onclick={() => onStep(1)} />
+	<IconButton icon={ChevronsRightIcon} label="Scroll timeline to end" onclick={() => onEdge(1)} />
 </div>

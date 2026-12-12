@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import { Input } from '$lib/components/ui/input';
 	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { gibValue, mbPerMinuteTitle, type SliderField } from './qualitySize';
@@ -8,62 +9,47 @@
 		label: string;
 		qualityName: string;
 		value: number;
-		min?: number;
-		max?: number;
+		min: number;
+		max: number;
 		validationError: string;
 		onChange: (_field: SliderField, _rawValue: string) => void;
-		onScroll: (_event: globalThis.WheelEvent, _field: SliderField, _value: number) => void;
-		onFocus: (_event: globalThis.PointerEvent) => void;
 	}
-
-	let {
-		field,
-		label,
-		qualityName,
-		value,
-		min,
-		max,
-		validationError,
-		onChange,
-		onScroll,
-		onFocus
-	}: Props = $props();
-	const fieldClass = $derived(
-		validationError ? 'min-w-0 border-destructive pr-12' : 'min-w-0 pr-12'
-	);
+	let { field, label, qualityName, value, min, max, validationError, onChange }: Props = $props();
+	const id = $props.id();
+	// Keep the text being entered until blur. Formatting "1" as "1.00" here breaks typing "1.25".
+	let editing = $state(false);
 </script>
 
-<label class="relative block w-[124px]">
-	<span class="absolute -top-2 left-2 z-10 bg-card px-1 text-xs font-black text-muted-foreground">
-		{label}
-	</span>
-	<span class="relative block" onwheel={(event) => onScroll(event, field, value)}>
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Input
-						{...props}
-						type="number"
-						{min}
-						{max}
-						step={0.01}
-						required={field === 'minimum'}
-						aria-label={`${qualityName} ${field} size GiB per hour`}
-						class={fieldClass}
-						value={gibValue(value)}
-						oninput={(event) => onChange(field, event.currentTarget.value)}
-						onpointerenter={onFocus}
-						onwheelcapture={(event) => onScroll(event, field, value)}
-						onwheel={(event) => onScroll(event, field, value)}
-					/>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>{mbPerMinuteTitle(label, value)}</Tooltip.Content>
-		</Tooltip.Root>
-		<span
-			class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-xs font-black text-muted-foreground"
-		>
-			GiB/h
-		</span>
-	</span>
-</label>
+<div class="grid min-w-0 gap-1">
+	<Label for={id} class="text-xs font-medium text-muted-foreground">{label}</Label>
+	<Tooltip.Root>
+		<Tooltip.Trigger>
+			{#snippet child({ props })}
+				<Input
+					{...props}
+					{id}
+					type="number"
+					{min}
+					{max}
+					step={0.01}
+					required
+					aria-invalid={Boolean(validationError)}
+					aria-label={`${qualityName} ${field} size GiB per hour`}
+					class="min-w-0 px-1.5 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+					value={editing ? value : gibValue(value)}
+					onfocusin={() => {
+						editing = true;
+					}}
+					onfocusout={(event) => {
+						if (event.currentTarget.validity.valid) editing = false;
+					}}
+					oninput={(event) => {
+						const input = event.currentTarget;
+						if (input.validity.valid) onChange(field, input.value);
+					}}
+				/>
+			{/snippet}
+		</Tooltip.Trigger>
+		<Tooltip.Content>{mbPerMinuteTitle(label, value)}</Tooltip.Content>
+	</Tooltip.Root>
+</div>

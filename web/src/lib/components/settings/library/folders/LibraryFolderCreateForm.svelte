@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import { Input } from '$lib/components/ui/input';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import FolderIcon from '@lucide/svelte/icons/folder';
 	import { Button } from '$lib/components/ui/button';
@@ -36,13 +38,10 @@
 	}}
 >
 	<div class="flex min-w-0 items-center gap-2">
-		<FolderIcon
-			class="size-4 shrink-0 fill-amber-400/25 text-amber-600 dark:text-amber-400"
-			aria-hidden="true"
-		/>
-		<input
+		<FolderIcon class="size-4 shrink-0 fill-warning/25 text-warning" aria-hidden="true" />
+		<Input
 			{@attach editName}
-			class="h-7 w-full min-w-0 rounded-sm border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+			class="h-8 rounded-sm px-2"
 			aria-label="New folder name"
 			aria-invalid={!!error}
 			aria-describedby={error ? errorId : undefined}
@@ -61,5 +60,5 @@
 			<CheckIcon aria-hidden="true" />
 		</Button>
 	</div>
-	{#if error}<p id={errorId} role="alert" class="mt-1 text-xs text-destructive">{error}</p>{/if}
+	{#if error}<div id={errorId}><Notice class="mt-1 p-2 text-xs">{error}</Notice></div>{/if}
 </form>

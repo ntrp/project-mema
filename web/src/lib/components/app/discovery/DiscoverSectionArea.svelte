@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mediaMembership, discoveryResultKey as resultKey } from './mediaMembership';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
@@ -10,7 +11,7 @@
 		MediaSearchResult
 	} from '$lib/settings/types';
 	import MediaPosterCard from '$lib/components/app/media/posters/MediaPosterCard.svelte';
-	import { Skeleton } from '$lib/components/ui/skeleton';
+	import PosterGrid from './PosterGrid.svelte';
 
 	interface Props {
 		section?: MediaDiscoverSection;
@@ -44,22 +45,8 @@
 		onLoadMore
 	}: Props = $props();
 
-	const libraryExternalKeys = $derived(
-		new Set(
-			(mediaItems ?? [])
-				.map((item) => externalKey(item))
-				.filter((key): key is string => Boolean(key))
-		)
-	);
-	const libraryTitleKeys = $derived(new Set((mediaItems ?? []).map((item) => titleKey(item))));
-	const blacklistExternalKeys = $derived(
-		new Set(
-			(blacklist ?? [])
-				.map((item) => externalKey(item))
-				.filter((key): key is string => Boolean(key))
-		)
-	);
-	const blacklistTitleKeys = $derived(new Set((blacklist ?? []).map((item) => titleKey(item))));
+	const isInLibrary = $derived(mediaMembership(mediaItems));
+	const isBlacklisted = $derived(mediaMembership(blacklist));
 	const results = $derived((section?.results ?? []).filter((result) => !isBlacklisted(result)));
 
 	onMount(() => {
@@ -74,50 +61,11 @@
 		handleScroll();
 		return () => window.removeEventListener('scroll', handleScroll);
 	});
-
-	function resultKey(result: MediaSearchResult) {
-		return `${result.type}:${result.externalProvider ?? ''}:${result.externalId ?? ''}:${result.title}:${result.year ?? ''}`;
-	}
-
-	function isInLibrary(result: MediaSearchResult) {
-		const key = externalKey(result);
-		return Boolean(key && libraryExternalKeys.has(key)) || libraryTitleKeys.has(titleKey(result));
-	}
-
-	function isBlacklisted(result: MediaSearchResult) {
-		const key = externalKey(result);
-		return (
-			Boolean(key && blacklistExternalKeys.has(key)) || blacklistTitleKeys.has(titleKey(result))
-		);
-	}
-
-	function externalKey(item: MediaItem | MediaSearchResult | DiscoverBlacklistItem) {
-		if (!item.externalProvider || !item.externalId) {
-			return undefined;
-		}
-		return `${item.type}:${clean(item.externalProvider)}:${clean(item.externalId)}`;
-	}
-
-	function titleKey(item: MediaItem | MediaSearchResult | DiscoverBlacklistItem) {
-		return `${item.type}:${clean(item.title)}:${item.year ?? ''}`;
-	}
-
-	function clean(value: string) {
-		return value.trim().toLowerCase();
-	}
 </script>
 
 {#if loading}
 	<PageHeading eyebrow="Discover" title="Loading section" />
-	<div
-		aria-busy="true"
-		aria-live="polite"
-		class="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-5"
-	>
-		{#each Array.from({ length: 12 }) as _, index (index)}
-			<Skeleton class="min-w-0 snap-start aspect-2/3" aria-hidden="true" />
-		{/each}
-	</div>
+	<PosterGrid loading loadingLabel="Loading section" />
 {:else if !section}
 	<EmptyState
 		title="Discovery section not available"
@@ -127,9 +75,7 @@
 	<PageHeading eyebrow="Discover" title={section.title} />
 
 	{#if results.length > 0}
-		<div
-			class="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] items-start gap-3 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:gap-5"
-		>
+		<PosterGrid>
 			{#each results as result (resultKey(result))}
 				<MediaPosterCard
 					{result}
@@ -142,7 +88,7 @@
 					{onBlacklist}
 				/>
 			{/each}
-		</div>
+		</PosterGrid>
 		{#if loadingMore}
 			<div class="flex justify-center pt-6 pb-2">
 				<InlineSpinner label="Loading more" />

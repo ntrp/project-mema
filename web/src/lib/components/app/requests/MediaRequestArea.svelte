@@ -2,8 +2,11 @@
 	import { resolve } from '$app/paths';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
 	import PageHeading from '$lib/components/shared/PageHeading.svelte';
-	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
-	import StatusPill from '$lib/components/shared/StatusPill.svelte';
+	import { Card } from '$lib/components/ui/card';
+	import { Button } from '$lib/components/ui/button';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { requestStatusVariant } from './requestStatus';
+	import { Badge } from '$lib/components/ui/badge';
 	import MediaRequestApprovalForm from './MediaRequestApprovalForm.svelte';
 	import MediaRequestCard from './MediaRequestCard.svelte';
 	import type {
@@ -67,35 +70,34 @@
 </script>
 
 {#if selectedRequestId}
-	<a
-		class="w-fit font-extrabold text-primary no-underline hover:underline focus-visible:underline focus-visible:outline-none"
-		href={resolve('/requests')}>Back to requests</a
+	<Button variant="link" href={resolve('/requests')} class="mb-3 px-0"
+		><ArrowLeftIcon aria-hidden="true" />Back to requests</Button
 	>
 	{#if selectedRequest}
-		<section
-			class="grid gap-[18px] rounded-md border border-border bg-card p-5"
-			aria-label={selectedRequest.title}
-		>
-			<SectionHeading title={selectedRequest.title} kicker={selectedRequest.status}>
-				{#snippet actions()}
-					<StatusPill>{selectedRequest.type}</StatusPill>
-				{/snippet}
-			</SectionHeading>
-			<div class="grid gap-3 md:grid-cols-4">
+		<PageHeading eyebrow="Requests" title={selectedRequest.title} class="max-sm:grid-cols-1">
+			{#snippet actions()}
+				<Badge variant="muted">{selectedRequest.type}</Badge>
+				<Badge variant={requestStatusVariant(selectedRequest.status)}
+					>{selectedRequest.status}</Badge
+				>
+			{/snippet}
+		</PageHeading>
+		<Card class="gap-5 p-5">
+			<dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{#each requestFacts as fact (fact.label)}
-					<div class="grid gap-1 rounded-md border border-border bg-muted p-2.5">
-						<strong>{fact.label}</strong>
-						<span class="break-words text-muted-foreground">{fact.value}</span>
+					<div class="grid content-start gap-1">
+						<dt class="text-sm text-muted-foreground">{fact.label}</dt>
+						<dd class="font-medium wrap-anywhere">{fact.value}</dd>
 					</div>
 				{/each}
-			</div>
+			</dl>
 			{#if selectedRequest.overview}
 				<p>{selectedRequest.overview}</p>
 			{/if}
 			{#if selectedRequest.tags?.length}
-				<div class="flex flex-wrap gap-2" aria-label="Tags">
+				<div class="flex flex-wrap gap-2">
 					{#each selectedRequest.tags as tag (tag)}
-						<StatusPill>{tag}</StatusPill>
+						<Badge variant="muted">{tag}</Badge>
 					{/each}
 				</div>
 			{/if}
@@ -112,7 +114,7 @@
 					/>
 				{/key}
 			{/if}
-		</section>
+		</Card>
 	{:else}
 		<EmptyState
 			title="Request not found"

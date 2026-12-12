@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { Button } from '$lib/components/ui/button';
 	import CustomFormatSpecChip from '$lib/components/settings/custom-formats/CustomFormatSpecChip.svelte';
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import type { CustomFormat, CustomFormatSpec } from '$lib/settings/types';
 
 	type PreviewSpec = {
@@ -42,19 +45,17 @@
 			<h3 class="m-0 break-words text-2xl font-bold text-muted-foreground">{format.name}</h3>
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
-			<SettingsRowActionButton
-				label={`Edit ${format.name}`}
-				icon="edit"
-				onclick={() => onEdit(format)}
-			/>
-			<SettingsRowActionButton
+			<IconButton label={`Edit ${format.name}`} icon={PencilIcon} onclick={() => onEdit(format)} />
+			<IconButton
 				label={`${deleting ? 'Deleting' : 'Delete'} ${format.name}`}
-				icon="delete"
+				icon={TrashIcon}
 				variant="destructive"
 				disabled={deleting}
-				confirmTitle="Delete custom format"
-				confirmDescription={`Delete custom format "${format.name}"?`}
-				confirmLabel="Delete format"
+				confirm={{
+					title: 'Delete custom format',
+					description: `Delete custom format "${format.name}"?`,
+					confirmLabel: 'Delete format'
+				}}
 				onclick={() => onDelete(format.id)}
 			/>
 		</div>
@@ -64,17 +65,18 @@
 		{#each previewSpecs as item (item.spec.id)}
 			<CustomFormatSpecChip spec={item.spec} negated={item.negated} />
 		{/each}
-		{#if hiddenPreviewCount > 0 && !expanded}
-			<button
+		{#if hiddenPreviewCount > 0}
+			<Button
+				variant="secondary"
+				size="xs"
 				type="button"
-				class="inline-flex min-h-5 items-start rounded-md bg-secondary px-1.5 text-[11px] font-extrabold text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none"
 				aria-expanded={expanded}
-				aria-controls={hiddenSpecIds || undefined}
-				aria-label={`Show ${hiddenPreviewCount} more specs for ${format.name}`}
+				aria-controls={expanded ? hiddenSpecIds : undefined}
+				aria-label={`${expanded ? 'Hide' : 'Show'} ${hiddenPreviewCount} more specs for ${format.name}`}
 				onclick={() => (expanded = !expanded)}
 			>
-				+{hiddenPreviewCount}
-			</button>
+				{expanded ? 'Show less' : `+${hiddenPreviewCount}`}
+			</Button>
 		{/if}
 		{#if expanded}
 			{#each remainingSpecs as item (item.spec.id)}

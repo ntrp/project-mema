@@ -22,7 +22,7 @@
 	let { item, draft = $bindable(), disabled = false, onSearch, onSelect }: Props = $props();
 	let editing = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
-	let containerEl = $state<HTMLDivElement | null>(null);
+
 	let dropdownStyle = $state('');
 	let queryBeforeEdit = '';
 
@@ -83,6 +83,7 @@
 	}
 
 	function updateDropdownPosition() {
+		const containerEl = inputEl?.closest('[data-match-search]');
 		if (!containerEl || typeof window === 'undefined') return;
 		const rect = containerEl.getBoundingClientRect();
 		const margin = 16;
@@ -104,7 +105,7 @@
 	<Button
 		type="button"
 		variant="secondary"
-		class={`${draft.matched ? '' : 'border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/15 hover:text-amber-500 '}h-9 max-w-96 justify-start truncate`}
+		class={`${draft.matched ? '' : 'border-warning/40 bg-warning/10 text-warning hover:bg-warning/15 hover:text-warning '}h-9 max-w-96 justify-start truncate`}
 		onclick={openSearch}
 		{disabled}
 	>
@@ -115,11 +116,12 @@
 		{/if}
 	</Button>
 {:else}
-	<div bind:this={containerEl} class="relative inline-block align-top" onfocusout={handleFocusOut}>
+	<div data-match-search class="relative inline-block align-top" onfocusout={handleFocusOut}>
 		<div class="flex max-w-96 items-center gap-2">
 			<Input
 				bind:ref={inputEl}
 				bind:value={draft.query}
+				aria-label={`Search manually for ${item.fileName}`}
 				placeholder="Search manually"
 				oninput={handleInput}
 			/>

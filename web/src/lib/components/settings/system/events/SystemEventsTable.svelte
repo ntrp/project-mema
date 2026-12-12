@@ -1,5 +1,6 @@
 <script lang="ts">
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import * as Table from '$lib/components/ui/table';
 	import { formatDateTimeWithSeconds } from '$lib/settings/dateFormat';
 	import type { SystemEvent } from '$lib/settings/types';
@@ -19,9 +20,10 @@
 
 	let { events, loading, hasMore, loadingMore, deletingId, onDelete, onLoadMore }: Props = $props();
 	const rowPulse = createRowPulse();
-	const rowKeys = $derived(events.map((event) => event.id));
-
-	$effect(() => rowPulse.update(rowKeys));
+	function highlightNewRows() {
+		rowPulse.update(events.map((event) => event.id));
+	}
+	$effect(highlightNewRows);
 
 	function hasData(event: SystemEvent) {
 		return Object.keys(event.data ?? {}).length > 0;
@@ -58,7 +60,7 @@
 				<Table.Head class="w-px whitespace-nowrap">Category</Table.Head>
 				<Table.Head>Message</Table.Head>
 				<Table.Head>Error</Table.Head>
-				<Table.Head class="w-px"></Table.Head>
+				<Table.Head class="w-px"><span class="sr-only">Actions</span></Table.Head>
 			</Table.Row>
 		</Table.Header>
 		<Table.Body>
@@ -82,14 +84,16 @@
 							{#if hasData(event)}
 								<SystemLogAttributesButton attributes={event.data} />
 							{/if}
-							<SettingsRowActionButton
+							<IconButton
 								label={`Delete event ${event.message}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
 								disabled={deletingId === event.id}
-								confirmTitle="Delete system event"
-								confirmDescription={`Delete system event "${event.message}"?`}
-								confirmLabel="Delete event"
+								confirm={{
+									title: 'Delete system event',
+									description: `Delete system event "${event.message}"?`,
+									confirmLabel: 'Delete event'
+								}}
 								onclick={() => onDelete(event.id)}
 							/>
 						</div>

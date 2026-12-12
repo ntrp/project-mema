@@ -45,5 +45,5 @@ export function targetLanguageChoices(
 			displayLabel: targetLanguageDisplayLabel(currentLanguageId, languages)
 		});
 	}
-	return choices;
+	return choices.map(({ id, displayLabel }) => ({ value: id, label: displayLabel }));
 }

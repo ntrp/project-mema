@@ -69,7 +69,7 @@ export function statusTone(status: DownloadActivity['status']) {
 		: status === 'queued' || status === 'downloading'
 			? 'pending'
 			: status === 'failed' || status === 'cancelled'
-				? 'error'
+				? 'destructive'
 				: 'muted';
 }
 

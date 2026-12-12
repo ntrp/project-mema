@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { matchingLibraryFolders } from '$lib/components/app/media/actions/mediaActionDefaults';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Label } from '$lib/components/ui/label';
 	import type {
 		LibraryFolder,
@@ -73,21 +73,24 @@
 		{ value: 'in_cinema', label: 'In cinema' },
 		{ value: 'announced', label: 'Announced' }
 	];
+	const uid = $props.id();
 </script>
 
 <div class="grid gap-4">
 	{#if isAdmin}
 		<div class="grid gap-2">
-			<Label>Library folder</Label>
-			<SettingsSelect
+			<Label for={`${uid}-0`}>Library folder</Label>
+			<Choice
+				id={`${uid}-0`}
 				value={libraryFolderId}
 				options={libraryFolderOptions}
 				onValueChange={(value) => (libraryFolderId = value)}
 			/>
 		</div>
 		<div class="grid gap-2">
-			<Label>Quality profile</Label>
-			<SettingsSelect
+			<Label for={`${uid}-1`}>Quality profile</Label>
+			<Choice
+				id={`${uid}-1`}
 				value={qualityProfileId}
 				options={qualityProfileOptions}
 				onValueChange={(value) => (qualityProfileId = value)}
@@ -96,8 +99,9 @@
 	{/if}
 
 	<div class="grid gap-2">
-		<Label>Monitor</Label>
-		<SettingsSelect
+		<Label for={`${uid}-2`}>Monitor</Label>
+		<Choice
+			id={`${uid}-2`}
 			value={monitorMode}
 			options={monitorModeOptions}
 			onValueChange={(value) => onMonitorModeChange(value as MediaMonitorMode)}
@@ -106,8 +110,9 @@
 
 	{#if mediaType === 'serie'}
 		<div class="grid gap-2">
-			<Label>Series type</Label>
-			<SettingsSelect
+			<Label for={`${uid}-3`}>Series type</Label>
+			<Choice
+				id={`${uid}-3`}
 				value={seriesType}
 				options={seriesTypeOptions}
 				onValueChange={(value) => onSeriesTypeChange(value as SeriesType)}
@@ -116,8 +121,9 @@
 	{/if}
 
 	<div class="grid gap-2">
-		<Label>Minimum availability</Label>
-		<SettingsSelect
+		<Label for={`${uid}-4`}>Minimum availability</Label>
+		<Choice
+			id={`${uid}-4`}
 			value={minimumAvailability}
 			options={availabilityOptions}
 			onValueChange={(value) => (minimumAvailability = value as MinimumAvailability)}

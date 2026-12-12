@@ -50,9 +50,9 @@
 				aria-label={title}
 				aria-describedby={`setup-step-${id}-status`}
 				class={[
-					'relative flex min-h-6 w-full items-center gap-1.5 rounded-sm pr-1 text-left text-muted-foreground aria-[current=step]:font-semibold aria-[current=step]:text-primary sm:gap-2',
+					'relative flex min-h-8 w-full items-center gap-1.5 rounded-sm pr-1 text-left text-muted-foreground aria-[current=step]:font-semibold aria-[current=step]:text-link sm:gap-2',
 					canRevisit
-						? 'hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+						? 'hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 						: 'cursor-default'
 				]}
 			>

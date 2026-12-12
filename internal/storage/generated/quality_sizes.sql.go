@@ -9,39 +9,6 @@ import (
 	"context"
 )
 
-const ensureQualitySizeSetting = `-- name: EnsureQualitySizeSetting :exec
-insert into app.quality_size_settings (
-    quality_id,
-    minimum_size_mb_per_minute,
-    preferred_size_mb_per_minute,
-    maximum_size_mb_per_minute
-)
-values (
-    $1,
-    $2,
-    $3,
-    $4
-)
-on conflict (quality_id) do nothing
-`
-
-type EnsureQualitySizeSettingParams struct {
-	QualityID                string
-	MinimumSizeMbPerMinute   float64
-	PreferredSizeMbPerMinute *float64
-	MaximumSizeMbPerMinute   *float64
-}
-
-func (q *Queries) EnsureQualitySizeSetting(ctx context.Context, arg EnsureQualitySizeSettingParams) error {
-	_, err := q.db.Exec(ctx, ensureQualitySizeSetting,
-		arg.QualityID,
-		arg.MinimumSizeMbPerMinute,
-		arg.PreferredSizeMbPerMinute,
-		arg.MaximumSizeMbPerMinute,
-	)
-	return err
-}
-
 const listQualitySizeSettings = `-- name: ListQualitySizeSettings :many
 select
     quality_id,
@@ -80,39 +47,38 @@ func (q *Queries) ListQualitySizeSettings(ctx context.Context) ([]AppQualitySize
 	return items, nil
 }
 
-const upsertQualitySizeSetting = `-- name: UpsertQualitySizeSetting :exec
+const upsertQualitySizeSettings = `-- name: UpsertQualitySizeSettings :exec
 insert into app.quality_size_settings (
     quality_id,
     minimum_size_mb_per_minute,
     preferred_size_mb_per_minute,
     maximum_size_mb_per_minute
 )
-values (
-    $1,
-    $2,
-    $3,
-    $4
+select
+    incoming.quality_id,
+    incoming.minimum_size_mb_per_minute,
+    incoming.preferred_size_mb_per_minute,
+    incoming.maximum_size_mb_per_minute
+from jsonb_to_recordset($1::jsonb) as incoming(
+    quality_id text,
+    minimum_size_mb_per_minute numeric,
+    preferred_size_mb_per_minute numeric,
+    maximum_size_mb_per_minute numeric
 )
 on conflict (quality_id) do update
 set minimum_size_mb_per_minute = excluded.minimum_size_mb_per_minute,
     preferred_size_mb_per_minute = excluded.preferred_size_mb_per_minute,
     maximum_size_mb_per_minute = excluded.maximum_size_mb_per_minute,
     updated_at = now()
+where $2::boolean
 `
 
-type UpsertQualitySizeSettingParams struct {
-	QualityID                string
-	MinimumSizeMbPerMinute   float64
-	PreferredSizeMbPerMinute *float64
-	MaximumSizeMbPerMinute   *float64
+type UpsertQualitySizeSettingsParams struct {
+	Settings  []byte
+	Overwrite bool
 }
 
-func (q *Queries) UpsertQualitySizeSetting(ctx context.Context, arg UpsertQualitySizeSettingParams) error {
-	_, err := q.db.Exec(ctx, upsertQualitySizeSetting,
-		arg.QualityID,
-		arg.MinimumSizeMbPerMinute,
-		arg.PreferredSizeMbPerMinute,
-		arg.MaximumSizeMbPerMinute,
-	)
+func (q *Queries) UpsertQualitySizeSettings(ctx context.Context, arg UpsertQualitySizeSettingsParams) error {
+	_, err := q.db.Exec(ctx, upsertQualitySizeSettings, arg.Settings, arg.Overwrite)
 	return err
 }

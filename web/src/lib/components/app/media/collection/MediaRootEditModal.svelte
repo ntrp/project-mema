@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Label } from '$lib/components/ui/label';
@@ -43,8 +43,9 @@
 		</Dialog.Header>
 		<div class="grid gap-3">
 			<div class="grid gap-2">
-				<Label>Library root</Label>
-				<SettingsSelect
+				<Label for="media-library-root">Library root</Label>
+				<Choice
+					id="media-library-root"
 					value={libraryFolderId}
 					options={folderOptions}
 					placeholder="Select root"

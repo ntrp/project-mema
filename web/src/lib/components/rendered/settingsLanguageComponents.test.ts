@@ -1,19 +1,19 @@
 import { render } from 'svelte/server';
+import { renderWithTooltip } from './renderHelpers';
 import { describe, expect, it, vi } from 'vitest';
 
 import LanguageForm from '$lib/components/settings/languages/LanguageForm.svelte';
 import LanguageTable from '$lib/components/settings/languages/LanguageTable.svelte';
-import type { Language, LanguageForm as LanguageFormValue } from '$lib/settings/types';
+import { language } from './appShellTestValues';
+import type { LanguageForm as LanguageFormValue } from '$lib/settings/types';
 
 describe('rendered language settings components (SCN-SETTINGS-003)', () => {
 	it('renders language rows, aliases, deletion state, and empty state', () => {
-		const populated = render(LanguageTable, {
-			props: {
-				languages: [language()],
-				deletingCode: 'deu',
-				onEdit: vi.fn(),
-				onDelete: vi.fn()
-			}
+		const populated = renderWithTooltip(LanguageTable, {
+			languages: [language()],
+			deletingCode: 'deu',
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(populated.body).toContain('deu');
 		expect(populated.body).toContain('German');
@@ -21,8 +21,10 @@ describe('rendered language settings components (SCN-SETTINGS-003)', () => {
 		expect(populated.body).toContain('Deleting German');
 		expect(populated.body).toContain('disabled');
 
-		const empty = render(LanguageTable, {
-			props: { languages: [], onEdit: vi.fn(), onDelete: vi.fn() }
+		const empty = renderWithTooltip(LanguageTable, {
+			languages: [],
+			onEdit: vi.fn(),
+			onDelete: vi.fn()
 		});
 		expect(empty.body).toContain('No languages configured');
 	});
@@ -62,17 +64,6 @@ describe('rendered language settings components (SCN-SETTINGS-003)', () => {
 		expect(saving.body).toContain('Saving');
 	});
 });
-
-function language(overrides: Partial<Language> = {}): Language {
-	return {
-		code: 'deu',
-		displayName: 'German',
-		aliases: ['DE', 'Deutsch'],
-		createdAt: '2026-07-03T00:00:00Z',
-		updatedAt: '2026-07-03T00:00:00Z',
-		...overrides
-	};
-}
 
 function languageForm(overrides: Partial<LanguageFormValue> = {}): LanguageFormValue {
 	return {

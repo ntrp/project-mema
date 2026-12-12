@@ -60,7 +60,7 @@
 </script>
 
 <Card.Root>
-	<Card.Header>
+	<Card.Header class="flex flex-wrap items-center justify-between gap-3">
 		<div>
 			<Card.Description class="flex items-center gap-2">
 				<LivePulseDot /><span>Live</span>
@@ -68,7 +68,7 @@
 			<Card.Title>Execution History</Card.Title>
 		</div>
 		<Card.Action>
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<Input
 					class="w-24"
 					type="number"

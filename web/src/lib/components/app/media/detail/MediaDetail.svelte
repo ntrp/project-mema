@@ -118,7 +118,7 @@
 		</MediaMetadataHero>
 
 		<div class="grid items-start gap-7">
-			<main class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
+			<div class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
 				<MediaMetadataCore {detail} {castHref} {crewHref}>
 					{#snippet seasonsContent()}
 						{#if item.type === 'serie'}
@@ -182,7 +182,7 @@
 					onReview={onReviewComponentCompatibility}
 				/>
 				<MediaRelatedSections {detail} {mediaItems} {addingKey} {actionLabel} onAdd={onAddMedia} />
-			</main>
+			</div>
 		</div>
 	</MediaMetadataShell>
 {:else}

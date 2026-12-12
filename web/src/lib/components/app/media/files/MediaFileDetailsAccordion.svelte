@@ -3,7 +3,8 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import * as Table from '$lib/components/ui/table';
 	import { cn } from '$lib/utils';
-	import MediaFileDeleteTrackButton from '$lib/components/app/media/files/MediaFileDeleteTrackButton.svelte';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import MediaFileFulfillmentActions from '$lib/components/app/media/files/MediaFileFulfillmentActions.svelte';
 	import MediaFileTrackDeleteDialog from '$lib/components/app/media/files/MediaFileTrackDeleteDialog.svelte';
 	import MediaFileDetailStateBadge from '$lib/components/app/media/files/details/MediaFileDetailStateBadge.svelte';
@@ -90,7 +91,7 @@
 				<Table.Row
 					class={cn(
 						index > 0 && track.type !== rows[index - 1]?.type && 'border-t-4 border-border',
-						track.missing && 'bg-destructive/10 text-destructive',
+						track.missing && 'bg-danger/10 text-danger',
 						track.unwanted && unwantedMediaRowClass,
 						pulsingRows.has(track.key) && 'live-row-pulse',
 						track.chapterSummary &&
@@ -144,7 +145,16 @@
 								{pendingFulfillmentActionKeys}
 								onFulfillmentAction={(request) => onFulfillmentAction(row, request)}
 							/>
-							<MediaFileDeleteTrackButton {track} {canManage} onRequestDelete={requestDelete} />
+							{#if track.deleteRequest}
+								<IconButton
+									icon={TrashIcon}
+									label="Delete embedded track"
+									variant="destructive"
+									disabled={!canManage}
+									onclick={(event) => requestDelete(event, track)}
+									onkeydown={(event) => event.stopPropagation()}
+								/>
+							{/if}
 						</span>
 					</Table.Cell>
 				</Table.Row>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import StatusPill from '$lib/components/shared/StatusPill.svelte';
+	import { Badge } from '$lib/components/ui/badge';
 	import type { IntegrationTestResponse } from '$lib/settings/types';
 
 	interface Props {
@@ -13,14 +13,14 @@
 
 <div class="grid min-w-30 gap-1" aria-live="polite">
 	{#if enabled !== undefined}
-		<StatusPill tone={enabled ? 'success' : 'muted'}>{enabled ? 'Enabled' : 'Disabled'}</StatusPill>
+		<Badge variant={enabled ? 'success' : 'muted'}>{enabled ? 'Enabled' : 'Disabled'}</Badge>
 	{/if}
 	{#if testing}
-		<StatusPill tone="pending">Testing</StatusPill>
+		<Badge variant="pending">Testing</Badge>
 	{:else if result}
-		<StatusPill tone={result.success ? 'success' : 'error'}>
+		<Badge variant={result.success ? 'success' : 'destructive'}>
 			{result.success ? 'Test OK' : 'Test failed'}
-		</StatusPill>
+		</Badge>
 		<span class="max-w-55 text-xs text-muted-foreground"
 			>{result.message} - {result.latencyMs} ms</span
 		>

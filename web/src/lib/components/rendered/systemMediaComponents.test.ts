@@ -33,22 +33,15 @@ describe('rendered system components (SCN-SYSTEM-006)', () => {
 		expect(body).toContain('data-size="sm"');
 	});
 
-	it('renders info event severity in blue', () => {
-		const { body } = renderWithTooltip(SystemEventSeverityIcon, {
-			severity: 'info' as const
-		});
-
-		expect(body).toContain('text-sky-600');
-		expect(body).toContain('dark:text-sky-300');
-	});
-
-	it('renders warning event severity in yellow', () => {
-		const { body } = renderWithTooltip(SystemEventSeverityIcon, {
-			severity: 'warning' as const
-		});
-
-		expect(body).toContain('text-yellow-600');
-		expect(body).toContain('dark:text-yellow-300');
+	it.each([
+		['info', 'Info', 'text-info'],
+		['warning', 'Warning', 'text-warning'],
+		['error', 'Error', 'text-danger']
+	] as const)('names the %s severity icon and uses its theme color', (severity, label, tone) => {
+		const { body } = renderWithTooltip(SystemEventSeverityIcon, { severity });
+		expect(body).toContain('role="img"');
+		expect(body).toContain('aria-label="' + label + '"');
+		expect(body).toContain(tone);
 	});
 
 	it('renders event rows with severity, category, message, and error text', () => {

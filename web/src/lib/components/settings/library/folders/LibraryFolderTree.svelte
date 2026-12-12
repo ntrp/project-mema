@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import { Button } from '$lib/components/ui/button';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import FolderIcon from '@lucide/svelte/icons/folder';
 	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
@@ -100,9 +102,11 @@
 			aria-busy={node.loading || undefined}
 		>
 			{#if canExpand(node)}
-				<button
+				<Button
+					variant="ghost"
 					type="button"
-					class="col-start-1 row-start-1 grid size-6 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:bg-foreground/10 hover:text-foreground disabled:cursor-wait"
+					size="icon-xs"
+					class="col-start-1 row-start-1 text-muted-foreground disabled:cursor-wait"
 					aria-label={node.expanded ? 'Collapse folder' : 'Expand folder'}
 					tabindex={-1}
 					disabled={node.loading || !!draftParent}
@@ -116,11 +120,12 @@
 							aria-hidden="true"
 						/>
 					{/if}
-				</button>
+				</Button>
 			{/if}
-			<button
+			<Button
+				variant="ghost"
 				type="button"
-				class="col-start-2 row-start-1 flex min-w-0 cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1.5 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+				class="col-start-2 row-start-1 h-auto min-w-0 justify-start gap-2 px-1.5 py-1.5 font-normal focus-visible:ring-inset"
 				data-folder-row={node.path}
 				tabindex={tabStop === node.path ? 0 : -1}
 				disabled={!!draftParent}
@@ -133,17 +138,15 @@
 				<Icon
 					class={[
 						'size-4 shrink-0',
-						node.depth
-							? 'fill-amber-400/25 text-amber-600 dark:text-amber-400'
-							: 'text-muted-foreground',
+						node.depth ? 'fill-warning/25 text-warning' : 'text-muted-foreground',
 						hidden && 'opacity-45'
 					]}
 					aria-hidden="true"
 				/>
 				<span class={['truncate', hidden && 'text-muted-foreground']}>{node.name}</span>
-			</button>
+			</Button>
 			{#if node.error}
-				<p class="col-start-2 px-1.5 pb-1.5 text-xs text-destructive" role="status">{node.error}</p>
+				<Notice class="col-start-2 p-2 text-xs">{node.error}</Notice>
 			{/if}
 		</div>
 		{#if draftParent === node.path && draft}

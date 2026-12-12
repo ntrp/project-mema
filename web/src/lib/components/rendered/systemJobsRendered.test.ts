@@ -15,7 +15,8 @@ import {
 	mergeExecutions,
 	upsertExecution
 } from '$lib/components/settings/system/jobs/systemJobsState';
-import type { SystemJobExecution, SystemJobSchedule } from '$lib/settings/types';
+import { systemJobExecution } from './appShellTestValues';
+import type { SystemJobSchedule } from '$lib/settings/types';
 import { renderWithTooltip } from './renderHelpers';
 
 describe('rendered system job dashboard components', () => {
@@ -31,7 +32,8 @@ describe('rendered system job dashboard components', () => {
 					activeProgressLabel: 'Checking indexers',
 					historyPolicy: 'routine',
 					intervalConfigurable: true
-				})
+				}),
+				systemJobSchedule({ id: 'paused', enabled: false })
 			],
 			onPause: vi.fn(),
 			onResume: vi.fn(),
@@ -41,6 +43,9 @@ describe('rendered system job dashboard components', () => {
 		});
 
 		expect(body).toContain('RSS sync');
+		expect(body).toContain('data-variant="info"');
+		expect(body).toContain('data-variant="muted"');
+		expect(body).toContain('disabled');
 		expect(body).toContain('Release search');
 		expect(body).toContain('Checks indexer feeds');
 		expect(body).toContain('Checking indexers');
@@ -59,6 +64,7 @@ describe('rendered system job dashboard components', () => {
 
 		expect(body).toContain('media.release_search');
 		expect(body).toContain('Waiting');
+		expect(body).toContain('data-variant="pending"');
 		expect(body).toContain('Show execution logs');
 		expect(body).toContain('Abort job');
 	});
@@ -77,6 +83,7 @@ describe('rendered system job dashboard components', () => {
 		});
 
 		expect(body).toContain('completed');
+		expect(body).toContain('data-variant="success"');
 		expect(body).toContain('Show execution logs');
 	});
 
@@ -142,30 +149,6 @@ function systemJobSchedule(overrides: Partial<SystemJobSchedule>): SystemJobSche
 		activeProgressData: {},
 		activeInfoMessage: '',
 		lastStatus: '',
-		createdAt: '2026-07-03T01:02:03Z',
-		updatedAt: '2026-07-03T01:02:03Z',
-		...overrides
-	};
-}
-
-function systemJobExecution(overrides: Partial<SystemJobExecution>): SystemJobExecution {
-	return {
-		riverJobId: 1,
-		classification: 'one_shot',
-		historyPolicy: 'standard',
-		status: 'running',
-		kind: 'media.release_search',
-		queue: 'media_search',
-		attempt: 1,
-		maxAttempts: 3,
-		priority: 1,
-		progressLabel: '',
-		progressData: {},
-		args: '{}',
-		metadata: '{}',
-		errors: '[]',
-		infoMessage: '',
-		scheduledAt: '2026-07-03T01:02:03Z',
 		createdAt: '2026-07-03T01:02:03Z',
 		updatedAt: '2026-07-03T01:02:03Z',
 		...overrides

@@ -50,12 +50,14 @@
 		{max}
 		{step}
 		ariaLabel={label}
+		thumbLabels={['minimum', 'maximum']}
 		onValueChange={updateLocal}
 		onValueCommit={(next) => commit(normalise(next))}
 	/>
 	<div class="grid grid-cols-2 gap-2">
 		<Input
 			id={`${id}-min`}
+			aria-label={`${label} minimum`}
 			type="number"
 			{min}
 			{max}
@@ -65,6 +67,7 @@
 			onchange={() => commit()}
 		/>
 		<Input
+			aria-label={`${label} maximum`}
 			type="number"
 			{min}
 			{max}

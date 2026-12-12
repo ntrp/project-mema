@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Label } from '$lib/components/ui/label';
 	import TemplateTokenTextarea from '$lib/components/settings/library/TemplateTokenTextarea.svelte';
 	import { Separator } from '$lib/components/ui/separator';
 	import type { FileNamingSettingsRequest } from '$lib/settings/types';
@@ -24,7 +25,7 @@
 	</div>
 	<div class="grid gap-3">
 		{#each fields as field (field.key)}
-			<label class="grid gap-1.5">
+			<Label class="grid gap-1.5">
 				<span class="text-sm font-extrabold text-muted-foreground">{field.label}</span>
 				<TemplateTokenTextarea
 					value={templates[field.key]}
@@ -33,7 +34,7 @@
 				<span class="min-w-0 truncate font-mono text-xs text-muted-foreground">
 					{example(templates[field.key])}
 				</span>
-			</label>
+			</Label>
 		{/each}
 	</div>
 </section>

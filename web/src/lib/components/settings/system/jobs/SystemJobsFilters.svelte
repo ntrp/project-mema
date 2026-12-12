@@ -2,7 +2,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import SystemJobsMultiSelect from './SystemJobsMultiSelect.svelte';
+	import MultiSelect from '$lib/components/shared/filters/MultiSelect.svelte';
 
 	import { finalStatuses } from './systemJobDisplay';
 
@@ -36,24 +36,30 @@
 
 <div class="grid gap-4 rounded-md border border-border p-4">
 	<div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-		<SystemJobsMultiSelect
+		<MultiSelect
 			id="job-status-filter"
 			label="Status"
-			bind:values={selectedStatuses}
+			compact
+			values={selectedStatuses}
+			onChange={(values) => (selectedStatuses = values)}
 			options={statusOptions}
 			placeholder="All statuses"
 		/>
-		<SystemJobsMultiSelect
+		<MultiSelect
 			id="job-queue-filter"
 			label="Queue"
-			bind:values={selectedQueues}
+			compact
+			values={selectedQueues}
+			onChange={(values) => (selectedQueues = values)}
 			options={queueOptions}
 			placeholder="All queues"
 		/>
-		<SystemJobsMultiSelect
+		<MultiSelect
 			id="job-kind-filter"
 			label="Kind"
-			bind:values={selectedKinds}
+			compact
+			values={selectedKinds}
+			onChange={(values) => (selectedKinds = values)}
 			options={kindOptions}
 			placeholder="All kinds"
 		/>

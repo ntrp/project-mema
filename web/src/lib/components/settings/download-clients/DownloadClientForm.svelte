@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import * as Card from '$lib/components/ui/card';
@@ -6,7 +7,6 @@
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
 	import SecretInput from '$lib/components/settings/shared/SecretInput.svelte';
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
 	import IntegrationTestStatus from '../shared/IntegrationTestStatus.svelte';
 	import type {
 		DownloadClientForm,
@@ -68,8 +68,9 @@
 			</div>
 			{#if showTypeSelect}
 				<div class="space-y-2">
-					<Label>Type</Label>
-					<SettingsSelect
+					<Label for="download-client-type">Type</Label>
+					<Choice
+						id="download-client-type"
 						value={form.type}
 						options={downloadClientTypes}
 						onValueChange={setDownloadClientType}
@@ -77,7 +78,7 @@
 				</div>
 			{/if}
 			<div class="space-y-2">
-				<Label>Protocol</Label>
+				<span class="text-sm font-medium">Protocol</span>
 				<div class="flex h-9 items-center">
 					<Badge variant="outline" class="uppercase">{protocolLabel}</Badge>
 				</div>

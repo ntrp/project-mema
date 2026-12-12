@@ -2,7 +2,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
-	import * as Select from '$lib/components/ui/select';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import type {
 		ReleaseFilters,
 		ReleaseSourceFilter
@@ -21,10 +21,16 @@
 		onChange(normalizedFilters({ ...filters, ...patchValue }));
 	}
 
-	function protocolLabel(value: ReleaseSourceFilter) {
-		if (value === 'all') return 'All';
-		return value.toUpperCase();
-	}
+	const uid = $props.id();
+	const protocols = [
+		{ value: 'all', label: 'All' },
+		{ value: 'usenet', label: 'USENET' },
+		{ value: 'torrent', label: 'TORRENT' }
+	];
+	const qualities = $derived([
+		{ value: 'all', label: 'All qualities' },
+		...qualityOptions.map((quality) => ({ value: quality, label: quality }))
+	]);
 
 	function scrollNumber(
 		event: globalThis.WheelEvent,
@@ -78,85 +84,52 @@
 	}
 </script>
 
-<div class="grid gap-3 rounded-md border border-border p-3">
-	<div class="grid gap-3 sm:grid-cols-[160px_1fr_1fr_220px_auto] sm:items-end">
-		<div class="grid gap-1.5">
-			<Label>Protocol</Label>
-			<Select.Root
-				type="single"
-				value={filters.source}
-				onValueChange={(value) => patch({ source: value as ReleaseSourceFilter })}
-			>
-				<Select.Trigger class="w-full">{protocolLabel(filters.source)}</Select.Trigger>
-				<Select.Content>
-					<Select.Item value="all" label="All" />
-					<Select.Item value="usenet" label="USENET" />
-					<Select.Item value="torrent" label="TORRENT" />
-				</Select.Content>
-			</Select.Root>
-		</div>
-		<div class="grid gap-1.5">
-			<Label>Size GiB</Label>
-			<div class="grid grid-cols-2 gap-2">
+{#snippet range(label: string, field: 'Size' | 'Score')}
+	<fieldset class="grid min-w-0 gap-1.5">
+		<legend class="mb-1.5 text-sm font-medium">{label}</legend>
+		<div class="grid grid-cols-2 gap-2">
+			{#each ['min', 'max'] as edge (edge)}
+				{@const key = (edge + field) as 'minSize' | 'maxSize' | 'minScore' | 'maxScore'}
 				<Input
 					type="number"
-					min="0"
-					step="0.1"
-					placeholder="Min"
-					value={filters.minSize}
-					oninput={(event) => patch({ minSize: event.currentTarget.value })}
-					onwheel={(event) => scrollNumber(event, 'minSize', 0.1, 1, 0)}
+					aria-label={`${edge === 'min' ? 'Minimum' : 'Maximum'} ${label}`}
+					min={field === 'Size' ? 0 : undefined}
+					step={field === 'Size' ? 0.1 : 1}
+					placeholder={edge === 'min' ? 'Min' : 'Max'}
+					value={filters[key]}
+					oninput={(event) => patch({ [key]: event.currentTarget.value })}
+					onwheel={(event) =>
+						field === 'Size'
+							? scrollNumber(event, key, 0.1, 1, 0)
+							: scrollNumber(event, key, 100, 1000)}
 				/>
-				<Input
-					type="number"
-					min="0"
-					step="0.1"
-					placeholder="Max"
-					value={filters.maxSize}
-					oninput={(event) => patch({ maxSize: event.currentTarget.value })}
-					onwheel={(event) => scrollNumber(event, 'maxSize', 0.1, 1, 0)}
-				/>
-			</div>
+			{/each}
 		</div>
-		<div class="grid gap-1.5">
-			<Label>Score</Label>
-			<div class="grid grid-cols-2 gap-2">
-				<Input
-					type="number"
-					step="1"
-					placeholder="Min"
-					value={filters.minScore}
-					oninput={(event) => patch({ minScore: event.currentTarget.value })}
-					onwheel={(event) => scrollNumber(event, 'minScore', 100, 1000)}
-				/>
-				<Input
-					type="number"
-					step="1"
-					placeholder="Max"
-					value={filters.maxScore}
-					oninput={(event) => patch({ maxScore: event.currentTarget.value })}
-					onwheel={(event) => scrollNumber(event, 'maxScore', 100, 1000)}
-				/>
-			</div>
-		</div>
-		<div class="grid gap-1.5">
-			<Label>Quality</Label>
-			<Select.Root
-				type="single"
-				value={filters.quality}
-				onValueChange={(value) => patch({ quality: value })}
-			>
-				<Select.Trigger class="w-full">
-					{filters.quality === 'all' ? 'All qualities' : filters.quality}
-				</Select.Trigger>
-				<Select.Content>
-					<Select.Item value="all" label="All qualities" />
-					{#each qualityOptions as quality (quality)}
-						<Select.Item value={quality} label={quality} />
-					{/each}
-				</Select.Content>
-			</Select.Root>
-		</div>
-		<Button type="button" variant="outline" onclick={onReset}>Reset</Button>
+	</fieldset>
+{/snippet}
+
+<div
+	class="grid min-w-0 gap-3 rounded-md border p-3 sm:grid-cols-2 lg:grid-cols-[9rem_1fr_1fr_12rem_auto] lg:items-end"
+>
+	<div class="grid gap-1.5">
+		<Label for={`${uid}-protocol`}>Protocol</Label>
+		<Choice
+			id={`${uid}-protocol`}
+			value={filters.source}
+			options={protocols}
+			onValueChange={(source) => patch({ source: source as ReleaseSourceFilter })}
+		/>
 	</div>
+	{@render range('Size GiB', 'Size')}
+	{@render range('Score', 'Score')}
+	<div class="grid gap-1.5">
+		<Label for={`${uid}-quality`}>Quality</Label>
+		<Choice
+			id={`${uid}-quality`}
+			value={filters.quality}
+			options={qualities}
+			onValueChange={(quality) => patch({ quality })}
+		/>
+	</div>
+	<Button variant="outline" onclick={onReset}>Reset</Button>
 </div>

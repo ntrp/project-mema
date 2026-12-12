@@ -111,7 +111,7 @@
 					{saving ? 'Saving' : 'Save settings'}
 				</Button>
 				<ConfirmActionButton
-					label="Reset indexer search cache"
+					label={clearing ? 'Resetting cache' : 'Reset cache for indexer searches'}
 					title="Reset indexer search cache"
 					description="Delete every cached indexer search result?"
 					confirmLabel="Reset cache"

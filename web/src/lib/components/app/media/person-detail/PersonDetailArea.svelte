@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
+	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
+	import SectionHeading from '$lib/components/shared/SectionHeading.svelte';
 	import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
 	import LayoutGridIcon from '@lucide/svelte/icons/layout-grid';
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
@@ -42,9 +45,9 @@
 </script>
 
 {#if loading}
-	<section class="min-h-[260px] rounded-md border border-border bg-card p-5">
-		<p class="m-0 text-sm leading-6 text-muted-foreground">Loading person details</p>
-	</section>
+	<Card class="min-h-[260px] p-5">
+		<InlineSpinner label="Loading person details" />
+	</Card>
 {:else if !person}
 	<EmptyState title="Person not available" description="Could not load details for this person." />
 {:else}
@@ -55,12 +58,11 @@
 			<div class="grid min-w-0 gap-7">
 				<section aria-labelledby="person-appearances-title" class="grid min-w-0 gap-4">
 					<div class="flex flex-wrap items-center justify-between gap-3">
-						<h2 id="person-appearances-title" class="m-0 text-3xl font-semibold text-foreground">
-							Appearances
-						</h2>
+						<SectionHeading title="Appearances" titleId="person-appearances-title" class="mb-0" />
 						<div class="flex flex-wrap items-center justify-end gap-2">
 							<div
 								class="inline-grid grid-cols-3 overflow-hidden rounded-md border border-border bg-card"
+								role="group"
 								aria-label="Appearance type filter"
 							>
 								{#each filterOptions as option (option.value)}
@@ -68,6 +70,7 @@
 										type="button"
 										variant={filter === option.value ? 'default' : 'ghost'}
 										class="min-h-10 rounded-none px-4 text-sm"
+										aria-pressed={filter === option.value}
 										onclick={() => (filter = option.value)}
 									>
 										{option.label}
@@ -77,6 +80,7 @@
 							</div>
 							<div
 								class="inline-grid grid-cols-2 overflow-hidden rounded-md border border-border bg-card"
+								role="group"
 								aria-label="Appearance view mode"
 							>
 								{#each viewOptions as option (option.value)}
@@ -86,6 +90,7 @@
 										variant={viewMode === option.value ? 'default' : 'ghost'}
 										class="min-h-10 min-w-10 rounded-none px-3 text-sm"
 										aria-label={`${option.label} view`}
+										aria-pressed={viewMode === option.value}
 										onclick={() => (viewMode = option.value)}
 									>
 										<Icon aria-hidden="true" />

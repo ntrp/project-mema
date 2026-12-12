@@ -67,9 +67,10 @@ export function sourceSummary(source: MediaComponentSource) {
 }
 
 export function statusTone(status: string) {
-	if (status === 'succeeded' || status === 'retained' || status === 'allowed') return 'default';
+	if (status === 'succeeded' || status === 'retained' || status === 'allowed') return 'success';
 	if (status === 'failed' || status === 'blocked' || status === 'rejected') return 'destructive';
-	if (status === 'running' || status === 'queued' || status === 'pending') return 'secondary';
+	if (status === 'running') return 'info';
+	if (status === 'queued' || status === 'pending') return 'pending';
 	return 'outline';
 }
 

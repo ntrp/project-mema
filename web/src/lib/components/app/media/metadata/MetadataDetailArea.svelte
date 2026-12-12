@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EmptyState from '$lib/components/shared/EmptyState.svelte';
-	import MediaAddButton from '$lib/components/app/media/shared/MediaAddButton.svelte';
+	import AddButton from '$lib/components/shared/actions/AddButton.svelte';
 	import MediaMetadataCore from '$lib/components/app/media/metadata/MediaMetadataCore.svelte';
 	import MediaDetailSkeleton from '$lib/components/app/media/detail/MediaDetailSkeleton.svelte';
 	import MediaMetadataHero from '$lib/components/app/media/metadata/MediaMetadataHero.svelte';
@@ -68,22 +68,21 @@
 	<MediaMetadataShell labelledby="metadata-detail-title">
 		<MediaMetadataHero {detail} titleId="metadata-detail-title" showMonitorBookmark={false}>
 			{#snippet actions()}
-				<MediaAddButton
-					result={candidate(detail)}
+				<AddButton
+					onclick={() => onAdd(candidate(detail))}
 					adding={addingKey === candidateKey(detail)}
 					label={actionLabel}
 					size="sm"
 					class="ml-auto"
-					{onAdd}
 				/>
 			{/snippet}
 		</MediaMetadataHero>
 
 		<div class="grid items-start gap-7">
-			<main class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
+			<div class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
 				<MediaMetadataCore {detail} />
 				<MediaRelatedSections {detail} {mediaItems} {addingKey} {actionLabel} {onAdd} />
-			</main>
+			</div>
 		</div>
 	</MediaMetadataShell>
 {/if}

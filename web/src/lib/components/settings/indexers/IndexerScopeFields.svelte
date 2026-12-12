@@ -45,7 +45,7 @@
 		<Label>Media scopes</Label>
 		<div class="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
 			{#each mediaTypes as option (option.value)}
-				<label
+				<Label
 					class="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 rounded-md bg-muted p-2"
 				>
 					<Checkbox
@@ -53,7 +53,7 @@
 						onclick={() => toggleMediaType(option.value)}
 					/>
 					<span class="truncate text-sm">{option.label}</span>
-				</label>
+				</Label>
 			{/each}
 		</div>
 	</div>
@@ -61,7 +61,7 @@
 		<Label>Tag scopes</Label>
 		<div class="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
 			{#each tags as tag (tag.id)}
-				<label
+				<Label
 					class="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 rounded-md bg-muted p-2"
 				>
 					<Checkbox
@@ -69,7 +69,7 @@
 						onclick={() => toggleTag(tag.name)}
 					/>
 					<span class="truncate text-sm">{tag.name}</span>
-				</label>
+				</Label>
 			{:else}
 				<p class="m-0 text-sm text-muted-foreground">No tags configured</p>
 			{/each}

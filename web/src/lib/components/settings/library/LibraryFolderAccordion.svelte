@@ -2,11 +2,15 @@
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
 	import LibraryScanImportTable from '$lib/components/settings/library/scan/LibraryScanImportTable.svelte';
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
+	import SquareIcon from '@lucide/svelte/icons/square';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Card } from '$lib/components/ui/card';
 	import { Label } from '$lib/components/ui/label';
 	import { Switch } from '$lib/components/ui/switch';
+	import { Badge } from '$lib/components/ui/badge';
 	import { mediaBadgeToneClass } from '$lib/components/app/media/shared/mediaBadge';
 	import InlineSpinner from '$lib/components/shared/InlineSpinner.svelte';
 	import type {
@@ -88,11 +92,9 @@
 			<div class="flex items-center gap-2 border-b p-2">
 				{#snippet folderLabel()}
 					<span class="truncate">{folder.path}</span>
-					<span
-						class={`ml-auto rounded-sm border px-1.5 py-0.5 text-xs font-bold ${mediaBadgeToneClass(folder.kind)}`}
-					>
+					<Badge class={`ml-auto font-bold ${mediaBadgeToneClass(folder.kind)}`}>
 						{folderKindLabel(folder.kind)}
-					</span>
+					</Badge>
 				{/snippet}
 				{#if setup}
 					<div class="flex min-w-0 flex-1 items-center px-2">{@render folderLabel()}</div>
@@ -119,28 +121,30 @@
 						onCheckedChange={(checked) => onManualChange(folder.id, checked === true)}
 					/>
 					{#if !setup}
-						<SettingsRowActionButton
+						<IconButton
 							label={`Scan ${folder.path}`}
-							icon="sync"
+							icon={RefreshCwIcon}
 							disabled={scanningFolderId === folder.id}
 							onclick={() => startScan(folder.id)}
 						/>
 						{#if scanningFolderId === folder.id}
-							<SettingsRowActionButton
+							<IconButton
 								label={`Stop scanning ${folder.path}`}
-								icon="stop"
+								icon={SquareIcon}
 								variant="destructive"
 								onclick={() => onStopScan(folder.id)}
 							/>
 						{/if}
 					{/if}
-					<SettingsRowActionButton
+					<IconButton
 						label={`Delete ${folder.path}`}
-						icon="delete"
+						icon={TrashIcon}
 						variant="destructive"
-						confirmTitle="Delete library folder"
-						confirmDescription={`Delete library folder "${folder.path}" from settings and remove detected media, metadata, tracks, and history for that root? Files on disk are not removed.`}
-						confirmLabel="Delete folder"
+						confirm={{
+							title: 'Delete library folder',
+							description: `Delete library folder "${folder.path}" from settings and remove detected media, metadata, tracks, and history for that root? Files on disk are not removed.`,
+							confirmLabel: 'Delete folder'
+						}}
 						onclick={() => onDelete(folder.id)}
 					/>
 				</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import SecretInput from '$lib/components/settings/shared/SecretInput.svelte';
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { Input } from '$lib/components/ui/input';
@@ -67,22 +68,19 @@
 		<Label for={`subtitle-field-${field.key}`}>{field.label}</Label>
 	</div>
 {:else if field.type === 'select'}
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">{field.label}</span>
-		<select
-			class="h-9 rounded-md border border-input bg-background px-3 text-sm"
+	<div class="grid gap-1.5">
+		<Label for={`subtitle-field-${field.key}`}>{field.label}</Label><Choice
+			id={`subtitle-field-${field.key}`}
+			name={field.key}
 			value={stringValue()}
 			required={field.required}
-			onchange={(event) => updateSetting({ stringValue: event.currentTarget.value })}
-		>
-			{#each field.options ?? [] as option (option)}
-				<option value={option}>{option}</option>
-			{/each}
-		</select>
-	</label>
+			options={field.options ?? []}
+			onValueChange={(stringValue) => updateSetting({ stringValue })}
+		/>
+	</div>
 {:else if field.type === 'chips'}
-	<label class="grid gap-1.5 md:col-span-2">
-		<span class="text-sm font-bold text-muted-foreground">{field.label}</span>
+	<Label class="grid gap-1.5 md:col-span-2">
+		<span>{field.label}</span>
 		<Input
 			value={(current.stringValues ?? []).join(', ')}
 			placeholder="Comma-separated values"
@@ -94,24 +92,21 @@
 						.filter(Boolean)
 				})}
 		/>
-	</label>
+	</Label>
 {:else if field.type !== 'action'}
-	<label class="grid gap-1.5">
-		<span class="text-sm font-bold text-muted-foreground">{field.label}</span>
-		{#if field.secret}
-			<SecretInput
-				value={form.secretSettings?.[field.key] ?? ''}
-				placeholder={savedSecret ? 'Saved secret' : ''}
-				autocomplete="off"
-				onValueChange={updateSecret}
-			/>
-		{:else}
+	{#if field.secret}<SecretInput
+			label={field.label}
+			value={form.secretSettings?.[field.key] ?? ''}
+			placeholder={savedSecret ? 'Saved secret' : ''}
+			autocomplete="off"
+			onValueChange={updateSecret}
+		/>{:else}<Label class="grid gap-1.5">
+			<span>{field.label}</span>
 			<Input
 				value={stringValue()}
 				required={field.required}
 				maxlength={2000}
 				oninput={(event) => updateSetting({ stringValue: event.currentTarget.value })}
 			/>
-		{/if}
-	</label>
+		</Label>{/if}
 {/if}

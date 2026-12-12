@@ -44,6 +44,8 @@ describe('activity display', () => {
 		expect(deletable(activity)).toBe(false);
 		expect(releaseGroupFromTitle(activity.releaseTitle)).toBe('GROUP');
 		expect(statusTone(activity.status)).toBe('pending');
+		expect(statusTone('failed')).toBe('destructive');
+		expect(statusTone('completed')).toBe('success');
 		expect(
 			activityDisplay({
 				...activity,

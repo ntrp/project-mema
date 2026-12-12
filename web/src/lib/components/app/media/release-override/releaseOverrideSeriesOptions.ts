@@ -20,8 +20,12 @@ export function selectedSeason(options: SeasonOption[], seasonNumber: string) {
 	return options.find((option) => option.value === seasonNumber);
 }
 
+export function episodeKey(number: number) {
+	return `E${String(number).padStart(2, '0')}`;
+}
+
 export function episodeLabel(episode: { episodeNumber: number; name: string }) {
-	return `E${String(episode.episodeNumber).padStart(2, '0')} ${episode.name}`;
+	return `${episodeKey(episode.episodeNumber)} ${episode.name}`;
 }
 
 export function episodeValueFromNumbers(values: number[]) {

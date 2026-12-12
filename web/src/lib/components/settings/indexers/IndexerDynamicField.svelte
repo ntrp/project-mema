@@ -1,5 +1,6 @@
 <script lang="ts">
-	import SettingsSelect from '$lib/components/settings/shared/SettingsSelect.svelte';
+	import Notice from '$lib/components/shared/feedback/Notice.svelte';
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import SecretInput from '$lib/components/settings/shared/SecretInput.svelte';
 	import { Input } from '$lib/components/ui/input';
 	import { Label } from '$lib/components/ui/label';
@@ -48,7 +49,7 @@
 				<span class="text-sm text-muted-foreground">{checkedValue ? 'Enabled' : 'Disabled'}</span>
 			</div>
 		{:else if field.type === 'select'}
-			<SettingsSelect value={textValue} {options} {onValueChange} />
+			<Choice id={fieldId} value={textValue} {options} {onValueChange} />
 		{:else if field.type === 'password'}
 			<SecretInput
 				id={fieldId}
@@ -74,11 +75,11 @@
 			<p class="m-0 text-xs text-muted-foreground">{field.helpText}</p>
 		{/if}
 		{#if field.helpTextWarning}
-			<p class="m-0 text-xs text-destructive">{field.helpTextWarning}</p>
+			<Notice tone="warning" class="p-2 text-xs">{field.helpTextWarning}</Notice>
 		{/if}
 		{#if field.helpLink}
 			<a
-				class="text-xs font-bold text-primary underline"
+				class="text-xs font-bold text-link underline"
 				href={field.helpLink}
 				target="_blank"
 				rel="noreferrer"

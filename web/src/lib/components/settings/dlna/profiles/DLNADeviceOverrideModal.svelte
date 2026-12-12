@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Choice from '$lib/components/shared/fields/Choice.svelte';
 	import SettingsFormModal from '$lib/components/settings/shared/SettingsFormModal.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -71,26 +72,23 @@
 				</div>
 				<div class="space-y-2">
 					<Label for="dlna-override-profile">Profile</Label>
-					<select
+					<Choice
 						id="dlna-override-profile"
-						class="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+						name="profile"
 						bind:value={overrideForm.profileId}
+						options={profiles.map(({ id, name }) => ({ value: id, label: name }))}
+						placeholder="Choose profile"
 						required
-					>
-						<option value="">Choose profile</option>
-						{#each profiles as profile (profile.id)}
-							<option value={profile.id}>{profile.name}</option>
-						{/each}
-					</select>
+					/>
 				</div>
 				<div class="space-y-2">
 					<Label for="dlna-override-notes">Notes</Label>
 					<Input id="dlna-override-notes" bind:value={overrideForm.notes} />
 				</div>
-				<label class="flex items-center gap-3 pt-7">
+				<Label class="flex items-center gap-3 pt-7">
 					<Switch bind:checked={overrideForm.allowed} />
 					<span class="text-sm font-medium">Allow this device</span>
-				</label>
+				</Label>
 				<div
 					class="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2"
 				>
@@ -117,7 +115,9 @@
 			</div>
 			<div class="flex justify-end gap-2">
 				<Button type="button" variant="secondary" onclick={onClose}>Cancel</Button>
-				<Button type="submit" disabled={saving}>{saving ? 'Saving' : 'Save override'}</Button>
+				<Button type="submit" disabled={saving || !overrideForm.profileId}
+					>{saving ? 'Saving' : 'Save override'}</Button
+				>
 			</div>
 		</form>
 	</SettingsFormModal>

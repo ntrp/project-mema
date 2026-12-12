@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Card } from '$lib/components/ui/card';
 	import { Badge } from '$lib/components/ui/badge';
 	import type { DLNAProfileMatchCandidate, DLNAProfileMatchView } from './dlnaDecisionTrace';
 
@@ -26,7 +27,7 @@
 <section class="grid gap-3" aria-label="DLNA profile match">
 	<h3 class="m-0 text-sm font-semibold">Profile match</h3>
 	{#if match}
-		<div class="grid gap-3 rounded-md border border-border bg-card p-4">
+		<Card class="grid gap-3 p-4">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="grid gap-1">
 					<span class="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
@@ -54,7 +55,7 @@
 			{#if match.fallbackPath}
 				<p class="m-0 text-xs text-muted-foreground">Fallback path: {match.fallbackPath}</p>
 			{/if}
-		</div>
+		</Card>
 
 		<div class="grid gap-2">
 			<div>

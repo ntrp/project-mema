@@ -1,5 +1,7 @@
 <script lang="ts">
-	import SettingsRowActionButton from '$lib/components/settings/shared/SettingsRowActionButton.svelte';
+	import PencilIcon from '@lucide/svelte/icons/pencil';
+	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import IconButton from '$lib/components/shared/actions/IconButton.svelte';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Card } from '$lib/components/ui/card';
 	import * as Table from '$lib/components/ui/table';
@@ -38,14 +40,14 @@
 					<Table.Cell>{formatDate(language.updatedAt)}</Table.Cell>
 					<Table.Cell>
 						<div class="flex justify-end gap-2">
-							<SettingsRowActionButton
+							<IconButton
 								label={`Edit ${language.displayName}`}
-								icon="edit"
+								icon={PencilIcon}
 								onclick={() => onEdit(language)}
 							/>
-							<SettingsRowActionButton
+							<IconButton
 								label={`${deletingCode === language.code ? 'Deleting' : 'Delete'} ${language.displayName}`}
-								icon="delete"
+								icon={TrashIcon}
 								variant="destructive"
 								disabled={deletingCode === language.code}
 								onclick={() => onDelete(language)}
