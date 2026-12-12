@@ -4,6 +4,7 @@
 	import MediaDetailSkeleton from '$lib/components/app/media/detail/MediaDetailSkeleton.svelte';
 	import MediaFilesTable from '$lib/components/app/media/files/MediaFilesTable.svelte';
 	import MediaComponentAssemblySection from '$lib/components/app/media/detail/assembly/MediaComponentAssemblySection.svelte';
+	import AnimeAliases from './aliases/AnimeAliases.svelte';
 	import MediaMetadataCore from '$lib/components/app/media/metadata/MediaMetadataCore.svelte';
 	import MediaMetadataHero from '$lib/components/app/media/metadata/MediaMetadataHero.svelte';
 	import MediaMetadataShell from '$lib/components/app/media/metadata/MediaMetadataShell.svelte';
@@ -121,6 +122,11 @@
 			<div class="grid min-w-0 gap-6 [&>section]:grid [&>section]:min-w-0 [&>section]:gap-2.5">
 				<MediaMetadataCore {detail} {castHref} {crewHref}>
 					{#snippet seasonsContent()}
+						{#if item.contentKind === 'anime'}
+							{#key item.id}
+								<AnimeAliases {item} {canManage} />
+							{/key}
+						{/if}
 						{#if item.type === 'serie'}
 							<MediaSeriesSeasons
 								{item}

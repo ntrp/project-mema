@@ -573,6 +573,66 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/media/items/{id}/aliases': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Add a local title to an anime movie or series */
+		post: operations['createMediaAlias'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/media/items/{id}/aliases/{aliasId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				aliasId: components['parameters']['MediaAliasId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Edit a local anime alias without changing its enabled state */
+		put: operations['updateMediaAlias'];
+		post?: never;
+		/** Delete a local anime alias */
+		delete: operations['deleteMediaAlias'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/media/items/{id}/aliases/{aliasId}/enabled': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				aliasId: components['parameters']['MediaAliasId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Choose whether to use a local or provider alias in release searches */
+		put: operations['setMediaAliasEnabled'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/media/items/{id}/files/rescan': {
 		parameters: {
 			query?: never;
@@ -3493,15 +3553,36 @@ export interface components {
 			/** Format: double */
 			confidence?: number;
 		};
+		/** @enum {string} */
+		MediaItemAliasKind: 'canonical' | 'romaji' | 'english' | 'native' | 'synonym' | 'release_title';
+		MediaAliasInput: {
+			/** @description A local title that contains a letter or number and is unique after normalization within this item. */
+			alias: string;
+			kind: components['schemas']['MediaItemAliasKind'];
+			language?: string;
+		};
+		MediaAliasPreference: {
+			enabled: boolean;
+		};
+		MediaAliasesResponse: {
+			aliases: components['schemas']['MediaItemAlias'][];
+		};
 		MediaItemAlias: {
 			/** Format: uuid */
 			id: string;
 			alias: string;
 			normalizedAlias: string;
 			language?: string;
-			/** @enum {string} */
-			kind: 'canonical' | 'romaji' | 'english' | 'native' | 'synonym' | 'release_title';
+			kind: components['schemas']['MediaItemAliasKind'];
+			/** @description Only local aliases can be edited or deleted. */
+			local: boolean;
+			/** @description Effective library preference for release queries and matching. */
+			enabled: boolean;
 			providerName?: components['schemas']['MetadataProviderType'];
+			/** @description Source field or origin label, excluding raw provider payloads. */
+			source?: string;
+			/** Format: uuid */
+			providerMappingId?: string;
 		};
 		MediaEpisodeNumbering: {
 			/** Format: uuid */
@@ -5976,6 +6057,15 @@ export interface components {
 				'application/json': components['schemas']['ErrorResponse'];
 			};
 		};
+		/** @description All aliases for this item, including disabled titles */
+		MediaAliasesUpdated: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['MediaAliasesResponse'];
+			};
+		};
 		/** @description Resource not found */
 		NotFound: {
 			headers: {
@@ -6014,6 +6104,7 @@ export interface components {
 		};
 	};
 	parameters: {
+		MediaAliasId: string;
 		ResourceId: string;
 		MediaFilePath: string;
 		MediaFileId: string;
@@ -6933,6 +7024,99 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			404: components['responses']['NotFound'];
+		};
+	};
+	createMediaAlias: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MediaAliasInput'];
+			};
+		};
+		responses: {
+			200: components['responses']['MediaAliasesUpdated'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	updateMediaAlias: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				aliasId: components['parameters']['MediaAliasId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MediaAliasInput'];
+			};
+		};
+		responses: {
+			200: components['responses']['MediaAliasesUpdated'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			409: components['responses']['Conflict'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	deleteMediaAlias: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				aliasId: components['parameters']['MediaAliasId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['MediaAliasesUpdated'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	setMediaAliasEnabled: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				aliasId: components['parameters']['MediaAliasId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MediaAliasPreference'];
+			};
+		};
+		responses: {
+			200: components['responses']['MediaAliasesUpdated'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	rescanMediaItemFiles: {

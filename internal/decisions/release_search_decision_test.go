@@ -1,11 +1,65 @@
 package decisions
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"media-manager/internal/storage"
 )
+
+func TestEnabledAliasesDriveBothQueryExpansionAndReleaseMatching(t *testing.T) {
+	for kind, title := range map[string]string{
+		"canonical": "A Journey", "romaji": "Sousou no Frieren", "english": "Beyond Journey's End",
+		"native": "葬送のフリーレン", "synonym": "The Mage", "release_title": "The.Elven.Mage",
+	} {
+		t.Run(kind, func(t *testing.T) {
+			item := storage.MediaItem{
+				Type: "movie", ContentKind: "anime", Title: "Frieren",
+				Aliases: []storage.MediaItemAlias{{Alias: title, Kind: kind, Local: kind == "release_title"}},
+			}
+			candidate := storage.ReleaseCandidateInput{Title: title + ".2023.1080p.WEBDL"}
+			for _, enabled := range []bool{true, false, true} {
+				item.Aliases[0].Disabled = !enabled
+				criteria := SearchCriteriaForQuery(item, item.Title)
+				queries := SearchQueriesForCriteria(criteria, item.Title)
+				if slices.Contains(queries, title) != enabled || !slices.Contains(queries, item.Title) {
+					t.Fatalf("enabled=%t, queries=%v", enabled, queries)
+				}
+				match := EvaluateReleaseCandidateInputMatch(item, candidate)
+				if (match.Severity != "error") != enabled {
+					t.Fatalf("enabled=%t, got %s: %v", enabled, match.Severity, match.Details)
+				}
+			}
+		})
+	}
+}
+
+func TestAliasMatchingKeepsNativeTitlesDistinctAndRespectsEachSource(t *testing.T) {
+	item := storage.MediaItem{
+		Type: "serie", ContentKind: "anime", Title: "Primary",
+		Aliases: []storage.MediaItemAlias{
+			{Alias: "星の旅２", Kind: "native", Disabled: true},
+			{Alias: "星の旅 2", Kind: "release_title", Local: true},
+		},
+	}
+	candidate := storage.ReleaseCandidate{Title: "星の旅２.S01E01.1080p.WEBDL"}
+	if match := EvaluateReleaseMatch(item, candidate); match.Severity == "error" {
+		t.Fatalf("enabled alternate source failed: %v", match.Details)
+	}
+	other := storage.ReleaseCandidate{Title: "海の旅２.S01E01.1080p.WEBDL"}
+	if match := EvaluateReleaseMatch(item, other); match.Severity != "error" {
+		t.Fatal("unrelated native titles matched by their numeric suffix")
+	}
+	item.Aliases[1].Disabled = true
+	if match := EvaluateReleaseMatch(item, candidate); match.Severity != "error" {
+		t.Fatal("two disabled aliases still matched")
+	}
+	candidate.Title = "Primary.S01E01.1080p.WEBDL"
+	if match := EvaluateReleaseMatch(item, candidate); match.Severity == "error" {
+		t.Fatalf("primary title failed: %v", match.Details)
+	}
+}
 
 func TestSCNMedia002SearchCriteriaForMoviesAndSeries(t *testing.T) {
 	year := int32(2026)

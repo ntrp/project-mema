@@ -1,6 +1,9 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -97,6 +100,11 @@ func providerMappingInputs(values []storage.MediaProviderMapping) []storage.Medi
 func mediaAliasInputs(values []storage.MediaItemAlias) []storage.MediaItemAliasInput {
 	inputs := make([]storage.MediaItemAliasInput, 0, len(values))
 	for _, value := range values {
+		// Local changes have their own write path. Replaying a snapshot of them
+		// as provider metadata could resurrect an alias deleted during refresh.
+		if value.Local {
+			continue
+		}
 		inputs = append(inputs, storage.MediaItemAliasInput{Alias: value.Alias, Language: value.Language,
 			Kind: value.Kind, ProviderName: value.ProviderName, ProviderMappingID: value.ProviderMappingID, Source: value.Source})
 	}
@@ -106,6 +114,8 @@ func mediaAliasInputs(values []storage.MediaItemAlias) []storage.MediaItemAliasI
 func refreshedMediaInput(item storage.MediaItem, resource metadata.MediaResource) storage.MediaItemInput {
 	input := storage.MediaItemInput{
 		Type:                  item.Type,
+		ContentKind:           item.ContentKind,
+		NumberingStrategy:     item.NumberingStrategy,
 		Title:                 item.Title,
 		Year:                  item.Year,
 		Monitored:             item.Monitored,
@@ -124,4 +134,86 @@ func refreshedMediaInput(item storage.MediaItem, resource metadata.MediaResource
 		Tags:                  item.Tags,
 	}
 	return applyMediaResource(input, resource)
+}
+
+func (s *Server) CreateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	s.saveMediaAlias(w, r, id, nil)
+}
+
+func (s *Server) UpdateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID MediaAliasId) {
+	s.saveMediaAlias(w, r, id, &aliasID)
+}
+
+func (s *Server) saveMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID *MediaAliasId) {
+	var body MediaAliasInput
+	if !s.authorizeAliasChange(w, r, &body) {
+		return
+	}
+	input := storage.MediaItemAliasInput{Alias: body.Alias, Kind: string(body.Kind), Language: body.Language}
+	if aliasID == nil {
+		aliases, err := s.settings.CreateMediaAlias(r.Context(), id, input)
+		writeMediaAliases(w, aliases, err)
+		return
+	}
+	aliases, err := s.settings.UpdateMediaAlias(r.Context(), id, *aliasID, input)
+	writeMediaAliases(w, aliases, err)
+}
+
+func (s *Server) DeleteMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID MediaAliasId) {
+	if !s.authorizeAliasChange(w, r, nil) {
+		return
+	}
+	aliases, err := s.settings.DeleteMediaAlias(r.Context(), id, aliasID)
+	writeMediaAliases(w, aliases, err)
+}
+
+func (s *Server) SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID MediaAliasId) {
+	// Missing or null must not be interpreted as a request to disable an alias.
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if !s.authorizeAliasChange(w, r, &body) {
+		return
+	}
+	if body.Enabled == nil {
+		writeError(w, http.StatusBadRequest, "invalid_alias_preference", "Choose whether to enable the alias.")
+		return
+	}
+	aliases, err := s.settings.SetMediaAliasEnabled(r.Context(), id, aliasID, *body.Enabled)
+	writeMediaAliases(w, aliases, err)
+}
+
+func (s *Server) authorizeAliasChange(w http.ResponseWriter, r *http.Request, body any) bool {
+	if _, ok := s.requireAdmin(w, r); !ok {
+		return false
+	}
+	if http.NewCrossOriginProtection().Check(r) != nil {
+		writeError(w, http.StatusForbidden, "forbidden", "Use the same application origin to manage aliases.")
+		return false
+	}
+	if body == nil {
+		return true
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(body) != nil || decoder.Decode(new(any)) != io.EOF {
+		writeError(w, http.StatusBadRequest, "invalid_alias_request", "Invalid alias request.")
+		return false
+	}
+	return true
+}
+
+func writeMediaAliases(w http.ResponseWriter, aliases []storage.MediaItemAlias, err error) {
+	switch {
+	case err == nil:
+		writeJSON(w, http.StatusOK, MediaAliasesResponse{Aliases: mediaAliasResponses(aliases)})
+	case errors.Is(err, storage.ErrDuplicateAlias):
+		writeError(w, http.StatusConflict, "duplicate_alias", "This title already exists as a local alias.")
+	case errors.Is(err, storage.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_alias", "Check the alias and its kind. Only local anime aliases can be edited or deleted.")
+	case errors.Is(err, storage.ErrNotFound):
+		writeError(w, http.StatusNotFound, "alias_not_found", "Media item or alias not found.")
+	default:
+		writeError(w, http.StatusInternalServerError, "alias_update_failed", "Could not update aliases. Try again.")
+	}
 }

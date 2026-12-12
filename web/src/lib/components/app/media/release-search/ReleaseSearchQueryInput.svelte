@@ -51,11 +51,11 @@
 						{/snippet}
 					</Tooltip.Trigger>
 					{#if variantsOpen}
-						<Tooltip.Content class="max-w-96">
-							<div class="grid gap-1 text-left">
-								<span class="font-bold">Search branches</span>
-								{#each queryVariants as query (query)}
-									<span class="font-mono text-xs">{query}</span>
+						<Tooltip.Content role="tooltip" class="max-w-[min(24rem,90vw)]">
+							<div class="grid min-w-0 gap-1 text-left">
+								<span class="font-bold">Search query examples</span>
+								{#each queryVariants.slice(0, 8) as query (query)}
+									<span class="line-clamp-2 font-mono text-xs wrap-anywhere">{query}</span>
 								{/each}
 							</div>
 						</Tooltip.Content>

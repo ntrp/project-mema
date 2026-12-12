@@ -45,10 +45,11 @@ set canonical = excluded.canonical,
 returning *;
 
 -- name: ListMediaItemAliases :many
-select *
-from app.media_item_aliases
-where media_item_id = $1
-order by alias_kind asc, alias asc;
+select a.*, (d.alias_id is not null)::boolean as disabled
+from app.media_item_aliases a
+left join app.disabled_media_item_aliases d on d.alias_id = a.id
+where a.media_item_id = $1
+order by a.alias_kind, a.alias, a.is_local desc, a.id;
 
 -- name: UpsertMediaItemAlias :one
 insert into app.media_item_aliases (
@@ -78,12 +79,39 @@ on conflict (
     alias_kind,
     (coalesce(language, '')),
     (coalesce(provider_name, ''))
-) do update
+) where not is_local do update
 set alias = excluded.alias,
-    provider_mapping_id = excluded.provider_mapping_id,
-    source = excluded.source,
+    provider_mapping_id = coalesce(excluded.provider_mapping_id, app.media_item_aliases.provider_mapping_id),
+    source = app.media_item_aliases.source || excluded.source,
     updated_at = now()
 returning *;
+
+-- name: LockMediaForAliases :one
+select content_kind from app.media_items where id = $1 for update;
+
+-- name: LockMediaAlias :one
+select is_local from app.media_item_aliases where media_item_id = $1 and id = $2 for update;
+
+-- name: InsertLocalMediaAlias :exec
+insert into app.media_item_aliases
+    (media_item_id, id, is_local, alias, normalized_alias, language, alias_kind, source)
+values ($1, $2, true, $3, $4, $5, $6, '{"source":"local"}');
+
+-- name: UpdateLocalMediaAlias :exec
+update app.media_item_aliases
+set alias = $3, normalized_alias = $4, language = $5, alias_kind = $6, updated_at = now()
+where media_item_id = $1 and id = $2 and is_local;
+
+-- name: DeleteLocalMediaAlias :exec
+delete from app.media_item_aliases
+where media_item_id = $1 and id = $2 and is_local;
+
+-- name: DisableMediaAlias :exec
+insert into app.disabled_media_item_aliases (alias_id)
+values ($1) on conflict do nothing;
+
+-- name: EnableMediaAlias :exec
+delete from app.disabled_media_item_aliases where alias_id = $1;
 
 -- name: ListMediaEpisodeNumbering :many
 select *

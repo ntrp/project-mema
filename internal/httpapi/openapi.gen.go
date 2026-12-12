@@ -3447,6 +3447,24 @@ type MediaAdvancedSearchRequest struct {
 	Year          *int32                `json:"year,omitempty"`
 }
 
+// MediaAliasInput defines model for MediaAliasInput.
+type MediaAliasInput struct {
+	// Alias A local title that contains a letter or number and is unique after normalization within this item.
+	Alias    string             `json:"alias"`
+	Kind     MediaItemAliasKind `json:"kind"`
+	Language *string            `json:"language,omitempty"`
+}
+
+// MediaAliasPreference defines model for MediaAliasPreference.
+type MediaAliasPreference struct {
+	Enabled bool `json:"enabled"`
+}
+
+// MediaAliasesResponse defines model for MediaAliasesResponse.
+type MediaAliasesResponse struct {
+	Aliases []MediaItemAlias `json:"aliases"`
+}
+
 // MediaCollection defines model for MediaCollection.
 type MediaCollection struct {
 	BackdropPath *string              `json:"backdropPath,omitempty"`
@@ -3955,15 +3973,25 @@ type MediaItem struct {
 
 // MediaItemAlias defines model for MediaItemAlias.
 type MediaItemAlias struct {
-	Alias           string                `json:"alias"`
-	Id              openapi_types.UUID    `json:"id"`
-	Kind            MediaItemAliasKind    `json:"kind"`
-	Language        *string               `json:"language,omitempty"`
-	NormalizedAlias string                `json:"normalizedAlias"`
-	ProviderName    *MetadataProviderType `json:"providerName,omitempty"`
+	Alias string `json:"alias"`
+
+	// Enabled Effective library preference for release queries and matching.
+	Enabled  bool               `json:"enabled"`
+	Id       openapi_types.UUID `json:"id"`
+	Kind     MediaItemAliasKind `json:"kind"`
+	Language *string            `json:"language,omitempty"`
+
+	// Local Only local aliases can be edited or deleted.
+	Local             bool                  `json:"local"`
+	NormalizedAlias   string                `json:"normalizedAlias"`
+	ProviderMappingId *openapi_types.UUID   `json:"providerMappingId,omitempty"`
+	ProviderName      *MetadataProviderType `json:"providerName,omitempty"`
+
+	// Source Source field or origin label, excluding raw provider payloads.
+	Source *string `json:"source,omitempty"`
 }
 
-// MediaItemAliasKind defines model for MediaItemAlias.Kind.
+// MediaItemAliasKind defines model for MediaItemAliasKind.
 type MediaItemAliasKind string
 
 // MediaItemCreateRequest defines model for MediaItemCreateRequest.
@@ -5432,6 +5460,9 @@ type WantedRowListResponse struct {
 	Rows []WantedRow `json:"rows"`
 }
 
+// MediaAliasId defines model for MediaAliasId.
+type MediaAliasId = openapi_types.UUID
+
 // MediaFileId defines model for MediaFileId.
 type MediaFileId = openapi_types.UUID
 
@@ -5458,6 +5489,12 @@ type Conflict = ErrorResponse
 
 // Forbidden defines model for Forbidden.
 type Forbidden = ErrorResponse
+
+// InternalServerError defines model for InternalServerError.
+type InternalServerError = ErrorResponse
+
+// MediaAliasesUpdated defines model for MediaAliasesUpdated.
+type MediaAliasesUpdated = MediaAliasesResponse
 
 // NotFound defines model for NotFound.
 type NotFound = ErrorResponse
@@ -5674,6 +5711,15 @@ type CreateMediaItemJSONRequestBody = MediaItemCreateRequest
 
 // UpdateMediaItemJSONRequestBody defines body for UpdateMediaItem for application/json ContentType.
 type UpdateMediaItemJSONRequestBody = MediaItemUpdateRequest
+
+// CreateMediaAliasJSONRequestBody defines body for CreateMediaAlias for application/json ContentType.
+type CreateMediaAliasJSONRequestBody = MediaAliasInput
+
+// UpdateMediaAliasJSONRequestBody defines body for UpdateMediaAlias for application/json ContentType.
+type UpdateMediaAliasJSONRequestBody = MediaAliasInput
+
+// SetMediaAliasEnabledJSONRequestBody defines body for SetMediaAliasEnabled for application/json ContentType.
+type SetMediaAliasEnabledJSONRequestBody = MediaAliasPreference
 
 // EnqueueMediaComponentAssemblyJSONRequestBody defines body for EnqueueMediaComponentAssembly for application/json ContentType.
 type EnqueueMediaComponentAssemblyJSONRequestBody = MediaComponentAssemblyRequest
@@ -5995,6 +6041,18 @@ type ServerInterface interface {
 	// Update monitored media item settings
 	// (PUT /media/items/{id})
 	UpdateMediaItem(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Add a local title to an anime movie or series
+	// (POST /media/items/{id}/aliases)
+	CreateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Delete a local anime alias
+	// (DELETE /media/items/{id}/aliases/{aliasId})
+	DeleteMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId)
+	// Edit a local anime alias without changing its enabled state
+	// (PUT /media/items/{id}/aliases/{aliasId})
+	UpdateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId)
+	// Choose whether to use a local or provider alias in release searches
+	// (PUT /media/items/{id}/aliases/{aliasId}/enabled)
+	SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId)
 	// Queue a mux job for selected component artifacts
 	// (POST /media/items/{id}/assemblies)
 	EnqueueMediaComponentAssembly(w http.ResponseWriter, r *http.Request, id ResourceId)
@@ -6730,6 +6788,30 @@ func (_ Unimplemented) DeleteMediaItem(w http.ResponseWriter, r *http.Request, i
 // Update monitored media item settings
 // (PUT /media/items/{id})
 func (_ Unimplemented) UpdateMediaItem(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Add a local title to an anime movie or series
+// (POST /media/items/{id}/aliases)
+func (_ Unimplemented) CreateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Delete a local anime alias
+// (DELETE /media/items/{id}/aliases/{aliasId})
+func (_ Unimplemented) DeleteMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Edit a local anime alias without changing its enabled state
+// (PUT /media/items/{id}/aliases/{aliasId})
+func (_ Unimplemented) UpdateMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Choose whether to use a local or provider alias in release searches
+// (PUT /media/items/{id}/aliases/{aliasId}/enabled)
+func (_ Unimplemented) SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request, id ResourceId, aliasId MediaAliasId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -9147,6 +9229,161 @@ func (siw *ServerInterfaceWrapper) UpdateMediaItem(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMediaItem(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMediaAlias operation middleware
+func (siw *ServerInterfaceWrapper) CreateMediaAlias(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMediaAlias(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMediaAlias operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMediaAlias(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "aliasId" -------------
+	var aliasId MediaAliasId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "aliasId", chi.URLParam(r, "aliasId"), &aliasId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "aliasId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMediaAlias(w, r, id, aliasId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMediaAlias operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMediaAlias(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "aliasId" -------------
+	var aliasId MediaAliasId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "aliasId", chi.URLParam(r, "aliasId"), &aliasId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "aliasId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMediaAlias(w, r, id, aliasId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMediaAliasEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "aliasId" -------------
+	var aliasId MediaAliasId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "aliasId", chi.URLParam(r, "aliasId"), &aliasId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "aliasId", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMediaAliasEnabled(w, r, id, aliasId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14908,6 +15145,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/media/items/{id}", wrapper.UpdateMediaItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/media/items/{id}/aliases", wrapper.CreateMediaAlias)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/media/items/{id}/aliases/{aliasId}", wrapper.DeleteMediaAlias)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/aliases/{aliasId}", wrapper.UpdateMediaAlias)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/aliases/{aliasId}/enabled", wrapper.SetMediaAliasEnabled)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/assemblies", wrapper.EnqueueMediaComponentAssembly)

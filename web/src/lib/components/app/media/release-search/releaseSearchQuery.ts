@@ -26,7 +26,7 @@ export function releaseSearchQueryVariants(
 	item: MediaItem,
 	context: ReleaseSearchContext = { type: 'title' }
 ) {
-	const title = item.title.trim();
+	const aliases = (item.aliases ?? []).filter((row) => row.enabled).map((row) => row.alias.trim());
 	const variants: string[] = [];
 	const addVariant = (value: string) => {
 		value = value.trim();
@@ -35,18 +35,25 @@ export function releaseSearchQueryVariants(
 	};
 
 	addVariant(releaseSearchQuery(item, context));
-	if (item.type === 'serie' && context.type === 'season') {
-		addVariant(`${title} s${context.seasonNumber}`);
-		addVariant(`${title} S${padded(context.seasonNumber, 2)}`);
+	if (item.type === 'movie' || context.type === 'title') {
+		aliases.forEach(addVariant);
+		return variants;
 	}
-	if (
-		item.type === 'serie' &&
-		context.type === 'episode' &&
-		context.seasonNumber !== undefined &&
-		context.episodeNumber !== undefined
-	) {
-		addVariant(`${title} s${context.seasonNumber}e${context.episodeNumber}`);
-		addVariant(`${title} S${padded(context.seasonNumber, 2)}E${padded(context.episodeNumber, 2)}`);
+	for (const title of [item.title.trim(), ...aliases]) {
+		const { seasonNumber } = context;
+		if (context.type === 'season') {
+			addVariant(`${title} s${seasonNumber}`);
+			addVariant(`${title} S${padded(context.seasonNumber, 2)}`);
+		} else if (context.episodeNumber !== undefined) {
+			const episode = context.episodeNumber;
+			if (seasonNumber === undefined) {
+				addVariant(`${title} ${episode}`);
+				addVariant(`${title} - ${padded(episode, 2)}`);
+			} else {
+				addVariant(`${title} s${seasonNumber}e${episode}`);
+				addVariant(`${title} S${padded(seasonNumber, 2)}E${padded(episode, 2)}`);
+			}
+		}
 	}
 	return variants;
 }

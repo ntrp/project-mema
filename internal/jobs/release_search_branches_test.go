@@ -1,6 +1,8 @@
 package jobs
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -8,6 +10,33 @@ import (
 	"media-manager/internal/decisions"
 	"media-manager/internal/storage"
 )
+
+func TestAnimeSeriesSearchBranchesKeepOnlyEnabledAliases(t *testing.T) {
+	item := automaticPlanSeries(1)
+	item.ContentKind = "anime"
+	item.Aliases = []storage.MediaItemAlias{
+		{Alias: "Other", Kind: "romaji", Disabled: true},
+		{Alias: "Local", Kind: "release_title", Local: true},
+	}
+	assertQueries := func(queries []string, expected string) {
+		t.Helper()
+		if !slices.Contains(queries, expected) {
+			t.Fatalf("missing query %q in %v", expected, queries)
+		}
+		for _, query := range queries {
+			if strings.Contains(query, "Other") {
+				t.Fatalf("expanded a disabled alias in %q", query)
+			}
+		}
+	}
+	series := decisions.SearchCriteriaForQuery(item, "")
+	assertQueries(releaseSearchBranches(item, series, "")[0].queries, "Local S01")
+	assertQueries(automaticMissingEpisodeBranches(item, nil, nil, nil, nil)[0].queries, "Local S01E01")
+	item.Seasons[0].Monitored = false
+	assertQueries(releaseSearchBranches(item, series, "")[0].queries, "Local S01E01")
+	episode := decisions.SearchCriteriaForQuery(item, "The Show S01E01")
+	assertQueries(decisions.SearchQueriesForCriteria(seasonFallbackCriteria(episode), ""), "Local S01")
+}
 
 func TestReleaseSearchBranchesExpandsMonitoredSeasons(t *testing.T) {
 	item := storage.MediaItem{

@@ -44,6 +44,23 @@ Refreshing metadata updates the descriptive information. It does not replace
 your local file by itself and it does not change your library folders or profile
 choices unless you edit those media settings.
 
+## Managing Anime Aliases
+
+Open an anime movie or series and find **Anime aliases** below the overview.
+Everyone with access to the item can see each title, its kind, language, source,
+and whether it is enabled. Administrators can change aliases for the whole library.
+
+Use **Add alias** when releases use another name for the same title. Enter the
+title, choose a kind such as **Release title**, optionally enter a language, and
+select **Save alias**. A title needs at least one letter or number. Local titles
+that differ only in case, spaces, or punctuation count as duplicates on that item.
+You can edit a local alias or delete it after confirming in the dialog.
+
+Use **Disable** to keep an alias visible while excluding it from release queries
+and candidate matching. **Enable** restores it. The primary media title remains
+available for searches. Provider titles are read-only, so you can disable an
+inaccurate title and add a local correction. Both choices survive a metadata refresh.
+
 ## Search And Matching
 
 Search uses metadata providers to turn a title query into selectable media

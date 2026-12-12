@@ -7,6 +7,24 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestMediaAliasKindsAndNormalizedIdentity(t *testing.T) {
+	for _, kind := range []string{"canonical", "romaji", "english", "native", "synonym", "release_title"} {
+		if !ValidMediaAliasKind(kind) {
+			t.Errorf("missing supported alias kind %q", kind)
+		}
+	}
+	for raw, expected := range map[string]string{
+		" ＦＲＩＥＲＥＮ ／ ０１ ": "frieren01",
+		"ソ\u3099ーン":      "ゾーン",
+		"銀河。英雄伝説":        "銀河英雄伝説",
+		"☆ +! :":         "",
+	} {
+		if got := NormalizedAlias(raw); got != expected {
+			t.Errorf("NormalizedAlias(%q) = %q, want %q", raw, got, expected)
+		}
+	}
+}
+
 func TestMediaAnimeMetadataHydratesMappingsAliasesAndNumbering(t *testing.T) {
 	ctx, store := testDBStore(t)
 	item, err := store.CreateMediaItem(ctx, MediaItemInput{

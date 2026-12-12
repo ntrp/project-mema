@@ -7,10 +7,72 @@ package storage
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const deleteLocalMediaAlias = `-- name: DeleteLocalMediaAlias :exec
+delete from app.media_item_aliases
+where media_item_id = $1 and id = $2 and is_local
+`
+
+type DeleteLocalMediaAliasParams struct {
+	MediaItemID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) DeleteLocalMediaAlias(ctx context.Context, arg DeleteLocalMediaAliasParams) error {
+	_, err := q.db.Exec(ctx, deleteLocalMediaAlias, arg.MediaItemID, arg.ID)
+	return err
+}
+
+const disableMediaAlias = `-- name: DisableMediaAlias :exec
+insert into app.disabled_media_item_aliases (alias_id)
+values ($1) on conflict do nothing
+`
+
+func (q *Queries) DisableMediaAlias(ctx context.Context, aliasID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, disableMediaAlias, aliasID)
+	return err
+}
+
+const enableMediaAlias = `-- name: EnableMediaAlias :exec
+delete from app.disabled_media_item_aliases where alias_id = $1
+`
+
+func (q *Queries) EnableMediaAlias(ctx context.Context, aliasID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, enableMediaAlias, aliasID)
+	return err
+}
+
+const insertLocalMediaAlias = `-- name: InsertLocalMediaAlias :exec
+insert into app.media_item_aliases
+    (media_item_id, id, is_local, alias, normalized_alias, language, alias_kind, source)
+values ($1, $2, true, $3, $4, $5, $6, '{"source":"local"}')
+`
+
+type InsertLocalMediaAliasParams struct {
+	MediaItemID     uuid.UUID
+	ID              uuid.UUID
+	Alias           string
+	NormalizedAlias string
+	Language        pgtype.Text
+	AliasKind       string
+}
+
+func (q *Queries) InsertLocalMediaAlias(ctx context.Context, arg InsertLocalMediaAliasParams) error {
+	_, err := q.db.Exec(ctx, insertLocalMediaAlias,
+		arg.MediaItemID,
+		arg.ID,
+		arg.Alias,
+		arg.NormalizedAlias,
+		arg.Language,
+		arg.AliasKind,
+	)
+	return err
+}
 
 const listMediaEpisodeNumbering = `-- name: ListMediaEpisodeNumbering :many
 select id, media_item_id, season_id, episode_id, provider_name, numbering_scheme, season_number, episode_number, absolute_number, source, created_at, updated_at
@@ -53,24 +115,42 @@ func (q *Queries) ListMediaEpisodeNumbering(ctx context.Context, mediaItemID uui
 }
 
 const listMediaItemAliases = `-- name: ListMediaItemAliases :many
-select id, media_item_id, alias, normalized_alias, language, alias_kind, provider_name, provider_mapping_id, source, created_at, updated_at
-from app.media_item_aliases
-where media_item_id = $1
-order by alias_kind asc, alias asc
+select a.id, a.media_item_id, a.is_local, a.alias, a.normalized_alias, a.language, a.alias_kind, a.provider_name, a.provider_mapping_id, a.source, a.created_at, a.updated_at, (d.alias_id is not null)::boolean as disabled
+from app.media_item_aliases a
+left join app.disabled_media_item_aliases d on d.alias_id = a.id
+where a.media_item_id = $1
+order by a.alias_kind, a.alias, a.is_local desc, a.id
 `
 
-func (q *Queries) ListMediaItemAliases(ctx context.Context, mediaItemID uuid.UUID) ([]AppMediaItemAlias, error) {
+type ListMediaItemAliasesRow struct {
+	ID                uuid.UUID
+	MediaItemID       uuid.UUID
+	IsLocal           bool
+	Alias             string
+	NormalizedAlias   string
+	Language          pgtype.Text
+	AliasKind         string
+	ProviderName      pgtype.Text
+	ProviderMappingID *uuid.UUID
+	Source            []byte
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	Disabled          bool
+}
+
+func (q *Queries) ListMediaItemAliases(ctx context.Context, mediaItemID uuid.UUID) ([]ListMediaItemAliasesRow, error) {
 	rows, err := q.db.Query(ctx, listMediaItemAliases, mediaItemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []AppMediaItemAlias
+	var items []ListMediaItemAliasesRow
 	for rows.Next() {
-		var i AppMediaItemAlias
+		var i ListMediaItemAliasesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.MediaItemID,
+			&i.IsLocal,
 			&i.Alias,
 			&i.NormalizedAlias,
 			&i.Language,
@@ -80,6 +160,7 @@ func (q *Queries) ListMediaItemAliases(ctx context.Context, mediaItemID uuid.UUI
 			&i.Source,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Disabled,
 		); err != nil {
 			return nil, err
 		}
@@ -130,6 +211,60 @@ func (q *Queries) ListMediaProviderMappings(ctx context.Context, mediaItemID uui
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockMediaAlias = `-- name: LockMediaAlias :one
+select is_local from app.media_item_aliases where media_item_id = $1 and id = $2 for update
+`
+
+type LockMediaAliasParams struct {
+	MediaItemID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) LockMediaAlias(ctx context.Context, arg LockMediaAliasParams) (bool, error) {
+	row := q.db.QueryRow(ctx, lockMediaAlias, arg.MediaItemID, arg.ID)
+	var is_local bool
+	err := row.Scan(&is_local)
+	return is_local, err
+}
+
+const lockMediaForAliases = `-- name: LockMediaForAliases :one
+select content_kind from app.media_items where id = $1 for update
+`
+
+func (q *Queries) LockMediaForAliases(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, lockMediaForAliases, id)
+	var content_kind string
+	err := row.Scan(&content_kind)
+	return content_kind, err
+}
+
+const updateLocalMediaAlias = `-- name: UpdateLocalMediaAlias :exec
+update app.media_item_aliases
+set alias = $3, normalized_alias = $4, language = $5, alias_kind = $6, updated_at = now()
+where media_item_id = $1 and id = $2 and is_local
+`
+
+type UpdateLocalMediaAliasParams struct {
+	MediaItemID     uuid.UUID
+	ID              uuid.UUID
+	Alias           string
+	NormalizedAlias string
+	Language        pgtype.Text
+	AliasKind       string
+}
+
+func (q *Queries) UpdateLocalMediaAlias(ctx context.Context, arg UpdateLocalMediaAliasParams) error {
+	_, err := q.db.Exec(ctx, updateLocalMediaAlias,
+		arg.MediaItemID,
+		arg.ID,
+		arg.Alias,
+		arg.NormalizedAlias,
+		arg.Language,
+		arg.AliasKind,
+	)
+	return err
 }
 
 const upsertMediaEpisodeNumbering = `-- name: UpsertMediaEpisodeNumbering :one
@@ -238,12 +373,12 @@ on conflict (
     alias_kind,
     (coalesce(language, '')),
     (coalesce(provider_name, ''))
-) do update
+) where not is_local do update
 set alias = excluded.alias,
-    provider_mapping_id = excluded.provider_mapping_id,
-    source = excluded.source,
+    provider_mapping_id = coalesce(excluded.provider_mapping_id, app.media_item_aliases.provider_mapping_id),
+    source = app.media_item_aliases.source || excluded.source,
     updated_at = now()
-returning id, media_item_id, alias, normalized_alias, language, alias_kind, provider_name, provider_mapping_id, source, created_at, updated_at
+returning id, media_item_id, is_local, alias, normalized_alias, language, alias_kind, provider_name, provider_mapping_id, source, created_at, updated_at
 `
 
 type UpsertMediaItemAliasParams struct {
@@ -274,6 +409,7 @@ func (q *Queries) UpsertMediaItemAlias(ctx context.Context, arg UpsertMediaItemA
 	err := row.Scan(
 		&i.ID,
 		&i.MediaItemID,
+		&i.IsLocal,
 		&i.Alias,
 		&i.NormalizedAlias,
 		&i.Language,

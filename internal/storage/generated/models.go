@@ -21,6 +21,10 @@ type AppCustomFormat struct {
 	UpdatedAt               time.Time
 }
 
+type AppDisabledMediaItemAlias struct {
+	AliasID uuid.UUID
+}
+
 type AppDiscoverBlacklist struct {
 	ID               uuid.UUID
 	MediaType        string
@@ -584,6 +588,7 @@ type AppMediaItem struct {
 type AppMediaItemAlias struct {
 	ID                uuid.UUID
 	MediaItemID       uuid.UUID
+	IsLocal           bool
 	Alias             string
 	NormalizedAlias   string
 	Language          pgtype.Text
