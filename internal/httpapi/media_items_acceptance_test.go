@@ -113,6 +113,17 @@ func TestAnimeAliasAccessAndValidation(t *testing.T) {
 	base := create("Anime movie", "anime")
 	other := create("Other anime", "anime")
 	standard := create("Ordinary movie", "standard")
+	review := strings.TrimSuffix(base, "/aliases") + "/provider-review"
+	assertSetupCode(t, setupTestRequest(router, "GET", review, "", nil), 401)
+	assertSetupCode(t, setupTestRequest(router, "GET", review, "", viewer), 200)
+	assertSetupCode(t, setupTestRequest(router, "PUT", review, "{}", viewer), 403)
+	assertSetupCode(t, setupTestRequest(router, "GET", strings.TrimSuffix(standard, "/aliases")+"/provider-review", "", admin), 400)
+	for _, invalid := range []string{
+		`{"field":"title","value":"override"}`, `{"field":"year","numberingStrategy":"manual"}`,
+		`{"field":"numberingStrategy","numberingStrategy":"manual"}`, `{"field":"numberingStrategy","numberingStrategy":"custom"}`,
+	} {
+		assertSetupCode(t, setupTestRequest(router, "PUT", review, invalid, admin), 400)
+	}
 	const body = `{"alias":"千と千尋の神隠し","kind":"native","language":"ja"}`
 	saved := setupTestRequest(router, "POST", base, body, admin)
 	assertSetupCode(t, saved, 200)
@@ -182,5 +193,82 @@ func TestAnimeAliasAccessAndValidation(t *testing.T) {
 	}
 	if locals != 1 {
 		t.Fatalf("expected one visible local alias, got %d", locals)
+	}
+}
+
+func TestAnimeProviderReview(t *testing.T) {
+	store := testSettingsStore(t)
+	client := newAcceptanceClientWithStore(t, "SCN-MEDIA-008", store)
+	input := storage.MediaItemInput{
+		Type: "serie", ContentKind: "anime", Title: "The Stars", Year: int32Ptr(2023),
+		ExternalProvider: stringPointer("tmdb"), ExternalID: stringPointer("42"),
+		ProviderMappings: []storage.MediaProviderMappingInput{
+			{EntityType: "media_item", ProviderName: "tmdb", ProviderEntityType: "serie", ExternalID: "42", Canonical: true,
+				Source: map[string]any{"raw": map[string]any{"name": "The Stars", "year": 2023, "poster_path": "/sky.jpg", "token": "hidden"}}},
+			{EntityType: "media_item", ProviderName: "tvdb", ProviderEntityType: "serie", ExternalID: "777",
+				Facts: map[string]string{"title": "THE-STARS", "year": "2024", "firstAirDate": "2024-01-03", "posterPath": "/star.jpg"}},
+		},
+		Aliases: []storage.MediaItemAliasInput{
+			{Alias: "Star", Kind: "english", ProviderName: stringPointer("tmdb")},
+			{Alias: "Stars", Kind: "english", ProviderName: stringPointer("tvdb")},
+		},
+	}
+	item, err := store.CreateMediaItem(t.Context(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/media/items/" + item.ID.String() + "/provider-review"
+	read := func(method string, body any) AnimeProviderReview {
+		t.Helper()
+		var review AnimeProviderReview
+		client.doJSON(t, method, path, body, 200, &review)
+		return review
+	}
+	review := read("GET", nil)
+	fields := map[string]AnimeProviderField{}
+	for _, f := range review.Fields {
+		fields[f.Field] = f
+	}
+	if len(fields) != 6 || fields["canonical"].Conflict || fields["title"].Conflict || fields["firstAirDate"].Conflict ||
+		!fields["year"].Conflict || !fields["posterPath"].Conflict || !fields["aliases"].Conflict {
+		t.Fatalf("unexpected conflicts %+v", fields)
+	}
+	if title := fields["title"]; len(title.Values) != 2 || !title.Values[0].Selected || title.Values[1].Selected {
+		t.Fatalf("expected one current source for equivalent titles %+v", title)
+	}
+	year := fields["year"]
+	if len(year.Values) != 2 || !year.Values[0].Selected || year.Values[1].Selected || year.Values[1].ExternalId != "777" ||
+		!year.Values[1].Selectable || year.Values[1].ProviderName != Tvdb || year.Values[1].MappingId == nil {
+		t.Fatalf("year sources %+v", year)
+	}
+	tvdb := year.Values[1].MappingId
+	client.doJSON(t, "PUT", path, map[string]any{"field": "year", "mappingId": tvdb, "source": "override"}, 400, nil)
+	client.doJSON(t, "PUT", path, map[string]any{"field": "year", "mappingId": item.ID}, 404, nil)
+	client.doJSON(t, "PUT", path, map[string]any{"field": "releaseDate", "mappingId": tvdb}, 400, nil)
+	read("PUT", AnimeProviderSelection{Field: "year", MappingId: tvdb})
+	read("PUT", AnimeProviderSelection{Field: "canonical", MappingId: tvdb})
+	strategy := MediaNumberingStrategy("tvdb_season_episode")
+	read("PUT", AnimeProviderSelection{Field: "numberingStrategy", NumberingStrategy: &strategy})
+	if _, err := store.SetMediaAliasEnabled(t.Context(), item.ID, item.Aliases[0].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	review = read("GET", nil)
+	if review.NumberingStrategy == nil || *review.NumberingStrategy != strategy {
+		t.Fatal("strategy lost")
+	}
+	for _, f := range review.Fields {
+		if f.Field == "aliases" && f.Conflict {
+			t.Fatal("disabled alias still causes disagreement")
+		}
+		if f.Field != "year" && f.Field != "canonical" {
+			continue
+		}
+		if f.SelectedMappingId == nil || *f.SelectedMappingId != *tvdb || !f.Values[0].Selected || f.Values[1].Selected {
+			t.Fatalf("lost provider choice %+v", f)
+		}
+	}
+	after, err := store.GetMediaItem(t.Context(), item.ID)
+	if err != nil || after.Year == nil || *after.Year != 2024 || after.ProviderMappings[1].Source["raw"].(map[string]any)["token"] != "hidden" {
+		t.Fatalf("effective value or evidence changed unexpectedly %+v, %v", after, err)
 	}
 }

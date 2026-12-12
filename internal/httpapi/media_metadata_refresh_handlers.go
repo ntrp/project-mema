@@ -77,6 +77,13 @@ func (s *Server) RefreshMediaItemMetadata(w http.ResponseWriter, r *http.Request
 }
 
 func mediaRefreshProviderLink(item storage.MediaItem) (string, string) {
+	if selected, ok := item.ProviderSelections["canonical"]; ok {
+		for _, mapping := range item.ProviderMappings {
+			if mapping.ID == selected && mapping.EntityType == "media_item" {
+				return mapping.ProviderName, mapping.ExternalID
+			}
+		}
+	}
 	for _, mapping := range item.ProviderMappings {
 		if mapping.EntityType == "media_item" && mapping.ProviderName == "anilist" && strings.TrimSpace(mapping.ExternalID) != "" {
 			return "anilist", strings.TrimSpace(mapping.ExternalID)
@@ -146,7 +153,7 @@ func (s *Server) UpdateMediaAlias(w http.ResponseWriter, r *http.Request, id Res
 
 func (s *Server) saveMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID *MediaAliasId) {
 	var body MediaAliasInput
-	if !s.authorizeAliasChange(w, r, &body) {
+	if !s.authorizeAnimeChange(w, r, &body) {
 		return
 	}
 	input := storage.MediaItemAliasInput{Alias: body.Alias, Kind: string(body.Kind), Language: body.Language}
@@ -160,7 +167,7 @@ func (s *Server) saveMediaAlias(w http.ResponseWriter, r *http.Request, id Resou
 }
 
 func (s *Server) DeleteMediaAlias(w http.ResponseWriter, r *http.Request, id ResourceId, aliasID MediaAliasId) {
-	if !s.authorizeAliasChange(w, r, nil) {
+	if !s.authorizeAnimeChange(w, r, nil) {
 		return
 	}
 	aliases, err := s.settings.DeleteMediaAlias(r.Context(), id, aliasID)
@@ -172,7 +179,7 @@ func (s *Server) SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request, id
 	var body struct {
 		Enabled *bool `json:"enabled"`
 	}
-	if !s.authorizeAliasChange(w, r, &body) {
+	if !s.authorizeAnimeChange(w, r, &body) {
 		return
 	}
 	if body.Enabled == nil {
@@ -183,12 +190,12 @@ func (s *Server) SetMediaAliasEnabled(w http.ResponseWriter, r *http.Request, id
 	writeMediaAliases(w, aliases, err)
 }
 
-func (s *Server) authorizeAliasChange(w http.ResponseWriter, r *http.Request, body any) bool {
+func (s *Server) authorizeAnimeChange(w http.ResponseWriter, r *http.Request, body any) bool {
 	if _, ok := s.requireAdmin(w, r); !ok {
 		return false
 	}
 	if http.NewCrossOriginProtection().Check(r) != nil {
-		writeError(w, http.StatusForbidden, "forbidden", "Use the same application origin to manage aliases.")
+		writeError(w, http.StatusForbidden, "forbidden", "Use the same application origin to manage anime metadata.")
 		return false
 	}
 	if body == nil {
@@ -197,7 +204,7 @@ func (s *Server) authorizeAliasChange(w http.ResponseWriter, r *http.Request, bo
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
 	decoder.DisallowUnknownFields()
 	if decoder.Decode(body) != nil || decoder.Decode(new(any)) != io.EOF {
-		writeError(w, http.StatusBadRequest, "invalid_alias_request", "Invalid alias request.")
+		writeError(w, http.StatusBadRequest, "invalid_anime_request", "Invalid anime metadata request.")
 		return false
 	}
 	return true
@@ -215,5 +222,45 @@ func writeMediaAliases(w http.ResponseWriter, aliases []storage.MediaItemAlias, 
 		writeError(w, http.StatusNotFound, "alias_not_found", "Media item or alias not found.")
 	default:
 		writeError(w, http.StatusInternalServerError, "alias_update_failed", "Could not update aliases. Try again.")
+	}
+}
+
+func (s *Server) GetAnimeProviderReview(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	if _, ok := s.requireSession(w, r); !ok {
+		return
+	}
+	item, err := s.settings.GetMediaItem(r.Context(), id)
+	writeAnimeReview(w, item, err)
+}
+
+func (s *Server) SelectAnimeProvider(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	var request AnimeProviderSelection
+	if !s.authorizeAnimeChange(w, r, &request) {
+		return
+	}
+	strategy := ""
+	numbering := request.Field == AnimeProviderSelectionFieldNumberingStrategy
+	if !request.Field.Valid() || numbering != (request.NumberingStrategy != nil) || numbering == (request.MappingId != nil) ||
+		(numbering && !request.NumberingStrategy.Valid()) {
+		writeError(w, http.StatusBadRequest, "invalid_selection", "Choose an existing provider source or a supported numbering strategy.")
+		return
+	}
+	if numbering {
+		strategy = string(*request.NumberingStrategy)
+	}
+	item, err := s.settings.SelectAnimeProvider(r.Context(), id, string(request.Field), request.MappingId, strategy)
+	writeAnimeReview(w, item, err)
+}
+
+func writeAnimeReview(w http.ResponseWriter, item storage.MediaItem, err error) {
+	switch {
+	case errors.Is(err, storage.ErrNotFound):
+		writeError(w, http.StatusNotFound, "provider_source_not_found", "Media item or provider source not found.")
+	case errors.Is(err, storage.ErrInvalidInput) || (err == nil && item.ContentKind != "anime"):
+		writeError(w, http.StatusBadRequest, "invalid_provider_selection", "Choose a compatible source for this anime item.")
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "provider_review_failed", "Could not load or update the provider review.")
+	default:
+		writeJSON(w, http.StatusOK, animeProviderReview(item))
 	}
 }

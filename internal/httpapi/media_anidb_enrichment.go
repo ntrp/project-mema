@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"maps"
 	"strings"
 
 	"media-manager/internal/metadata"
@@ -52,12 +53,11 @@ func appendAniDBArtifacts(
 	details metadata.Details,
 	canonical bool,
 ) storage.MediaItemInput {
-	mapping := mediaProviderMappings(details)
-	if len(mapping) > 0 {
-		mapping[0].Canonical = canonical
-		mapping[0].Source = anidbArtifactSource(details)
-		input.ProviderMappings = append(input.ProviderMappings, mapping[0])
+	mappings := mediaProviderMappings(details)
+	if own := itemMapping(mappings, "anidb", details.ExternalID, details.Type); own != nil {
+		own.Canonical = canonical
 	}
+	input.ProviderMappings = mergeMediaProviderMappings(input.ProviderMappings, mappings, "", "", "")
 	for _, alias := range mediaAliases(details) {
 		alias.Source = anidbSource(details.ExternalID)
 		input.Aliases = append(input.Aliases, alias)
@@ -105,13 +105,14 @@ func anidbSource(externalID string) map[string]any {
 	}
 }
 
-func anidbArtifactSource(details metadata.Details) map[string]any {
-	source := anidbSource(details.ExternalID)
-	if details.PosterPath != nil {
-		source["artwork"] = *details.PosterPath
+func anidbArtifactSource(mapping metadata.ProviderMapping) map[string]any {
+	source := maps.Clone(mapping.Source)
+	maps.Copy(source, anidbSource(mapping.ExternalID))
+	if artwork := mapping.Facts["posterPath"]; artwork != "" {
+		source["artwork"] = artwork
 	}
-	if details.ReleaseDate != nil {
-		source["startDate"] = *details.ReleaseDate
+	if start := mapping.Facts["releaseDate"]; start != "" {
+		source["startDate"] = start
 	}
 	return source
 }

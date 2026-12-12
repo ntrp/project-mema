@@ -1100,6 +1100,53 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /media/items/{id}/provider-review:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      operationId: getAnimeProviderReview
+      tags: [Media]
+      summary: Compare stored anime provider values and current library choices
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          $ref: "#/components/responses/AnimeProviderComparison"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    put:
+      operationId: selectAnimeProvider
+      tags: [Media]
+      summary: Choose one stored provider source or a series numbering strategy
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnimeProviderSelection"
+      responses:
+        "200":
+          $ref: "#/components/responses/AnimeProviderComparison"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/items/{id}/aliases:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
@@ -5579,6 +5626,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+    AnimeProviderComparison:
+      description: Stored provider values and effective choices without the original provider payloads
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnimeProviderReview"
     MediaAliasesUpdated:
       description: All aliases for this item, including disabled titles
       content:
@@ -6664,6 +6717,82 @@ components:
         confidence:
           type: number
           format: double
+    AnimeProviderReview:
+      type: object
+      additionalProperties: false
+      required: [fields, episodes, aliases]
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderField"
+        episodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderField"
+        aliases:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaItemAlias"
+        numberingStrategy:
+          $ref: "#/components/schemas/MediaNumberingStrategy"
+    AnimeProviderField:
+      type: object
+      additionalProperties: false
+      required: [field, label, conflict, values]
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+        conflict:
+          type: boolean
+          description: At least two non-empty provider values disagree after normalization.
+        effectiveValue:
+          type: string
+        selectedMappingId:
+          type: string
+          format: uuid
+          description: An explicit library choice, independent of automatic defaults.
+        episodeId:
+          type: string
+          format: uuid
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnimeProviderValue"
+    AnimeProviderValue:
+      type: object
+      additionalProperties: false
+      required: [providerName, externalId, value, selected, selectable]
+      properties:
+        providerName:
+          $ref: "#/components/schemas/MetadataProviderType"
+        externalId:
+          type: string
+        mappingId:
+          type: string
+          format: uuid
+        value:
+          type: string
+        selected:
+          type: boolean
+        selectable:
+          type: boolean
+    AnimeProviderSelection:
+      type: object
+      additionalProperties: false
+      description: Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+      required: [field]
+      properties:
+        field:
+          type: string
+          enum: [canonical, title, year, releaseDate, firstAirDate, posterPath, backdropPath, numberingStrategy]
+        mappingId:
+          type: string
+          format: uuid
+        numberingStrategy:
+          $ref: "#/components/schemas/MediaNumberingStrategy"
     MediaItemAliasKind:
       type: string
       enum: [canonical, romaji, english, native, synonym, release_title]

@@ -718,8 +718,15 @@ type AppMediaProviderMapping struct {
 	Canonical          bool
 	Confidence         pgtype.Float8
 	Source             []byte
+	ProviderFacts      []byte
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+}
+
+type AppMediaProviderSelection struct {
+	MediaItemID uuid.UUID
+	Field       string
+	MappingID   uuid.UUID
 }
 
 type AppMediaReleaseCandidate struct {

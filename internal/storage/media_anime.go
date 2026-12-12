@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"media-manager/internal/animereview"
 	storagegen "media-manager/internal/storage/generated"
 )
 
@@ -26,7 +28,14 @@ func hydrateMediaItemAnime(ctx context.Context, q storagegen.DBTX, item MediaIte
 		return item, err
 	}
 	for _, row := range mappings {
-		item.ProviderMappings = append(item.ProviderMappings, mediaProviderMappingFromRow(row))
+		mapping := mediaProviderMappingFromRow(row.AppMediaProviderMapping)
+		item.ProviderMappings = append(item.ProviderMappings, mapping)
+		for _, field := range row.SelectedFields {
+			if item.ProviderSelections == nil {
+				item.ProviderSelections = make(map[string]uuid.UUID)
+			}
+			item.ProviderSelections[field] = mapping.ID
+		}
 	}
 	item.Aliases, err = listMediaAliases(ctx, queries, item.ID)
 	if err != nil {
@@ -49,6 +58,9 @@ func upsertAnimeMetadata(ctx context.Context, q storagegen.DBTX, mediaItemID uui
 	for _, mapping := range input.ProviderMappings {
 		if strings.TrimSpace(mapping.ProviderName) == "" || strings.TrimSpace(mapping.ExternalID) == "" {
 			continue
+		}
+		if mapping.ProviderEntityType == "" && (mapping.EntityType == "" || mapping.EntityType == "media_item") {
+			mapping.ProviderEntityType = input.Type
 		}
 		if _, err := queries.UpsertMediaProviderMapping(ctx, providerMappingParams(mediaItemID, mapping)); err != nil {
 			return err
@@ -82,6 +94,41 @@ func defaultProviderMappings(input MediaItemInput) []MediaProviderMappingInput {
 		Canonical:          true,
 		Source:             map[string]any{"source": "primary_metadata"},
 	}}
+}
+
+// On initial import without provider-specific snapshots, the primary record is
+// the only available evidence. Don't infer facts from effective values on refresh.
+func initialProviderMappings(input MediaItemInput) []MediaProviderMappingInput {
+	mappings := defaultProviderMappings(input)
+	if len(input.ProviderMappings) > 0 || len(mappings) == 0 {
+		return mappings
+	}
+	fields := map[string]string{"title": input.Title}
+	if input.Year != nil {
+		fields["year"] = strconv.Itoa(int(*input.Year))
+	}
+	for field, value := range map[string]*string{
+		"releaseDate": input.ReleaseDate, "firstAirDate": input.FirstAirDate,
+		"posterPath": input.PosterPath, "backdropPath": input.BackdropPath,
+	} {
+		if value != nil {
+			fields[field] = *value
+		}
+	}
+	mappings[0].Facts = animereview.Values(fields, nil)
+	return mappings
+}
+
+func ValidAnimeMapping(itemType string, mapping MediaProviderMapping) bool {
+	if mapping.EntityType != "media_item" || mapping.ProviderEntityType != itemType ||
+		mapping.SeasonID != nil || mapping.EpisodeID != nil || strings.TrimSpace(mapping.ExternalID) == "" {
+		return false
+	}
+	switch mapping.ProviderName {
+	case "tmdb", "tvdb", "anilist", "anidb":
+		return itemType == "movie" || itemType == "serie"
+	}
+	return false
 }
 
 func defaultMediaAliases(input MediaItemInput) []MediaItemAliasInput {

@@ -580,8 +580,11 @@ set quality_profile_id = coalesce(quality_profile_id, sqlc.narg(quality_profile_
     minimum_availability = sqlc.arg(minimum_availability),
     monitored = sqlc.arg(monitored),
     series_type = coalesce(sqlc.narg(series_type)::text, series_type),
-    content_kind = sqlc.arg(content_kind),
-    numbering_strategy = coalesce(sqlc.narg(numbering_strategy)::text, numbering_strategy),
+    content_kind = case when content_kind = 'anime' then content_kind else sqlc.arg(content_kind)::text end,
+    numbering_strategy = case
+        when content_kind <> 'anime' and sqlc.arg(content_kind)::text = 'anime' then sqlc.narg(numbering_strategy)::text
+        else numbering_strategy
+    end,
     updated_at = case
         when (quality_profile_id is null and sqlc.narg(quality_profile_id)::text is not null)
             or (library_folder_id is null and sqlc.narg(library_folder_id)::uuid is not null)
@@ -590,8 +593,7 @@ set quality_profile_id = coalesce(quality_profile_id, sqlc.narg(quality_profile_
             or minimum_availability <> sqlc.arg(minimum_availability)
             or monitored <> sqlc.arg(monitored)
             or (sqlc.narg(series_type)::text is not null and series_type is distinct from sqlc.narg(series_type)::text)
-            or content_kind <> sqlc.arg(content_kind)
-            or (sqlc.narg(numbering_strategy)::text is not null and numbering_strategy is distinct from sqlc.narg(numbering_strategy)::text)
+            or (content_kind <> 'anime' and sqlc.arg(content_kind)::text = 'anime')
         then now()
         else updated_at
     end

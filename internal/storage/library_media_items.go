@@ -45,6 +45,8 @@ func updateExistingMediaItem(ctx context.Context, q mediaItemQuerier, id uuid.UU
 		MinimumAvailability: input.MinimumAvailability,
 		Monitored:           input.Monitored,
 		SeriesType:          textValue(input.SeriesType),
+		ContentKind:         input.ContentKind,
+		NumberingStrategy:   textValue(input.NumberingStrategy),
 		ID:                  id,
 	}); err != nil {
 		return MediaItem{}, err
@@ -73,6 +75,7 @@ func insertMediaItem(ctx context.Context, q mediaItemQuerier, input MediaItemInp
 	if err := materializeMediaSeriesSnapshot(ctx, q, itemID, input); err != nil {
 		return MediaItem{}, err
 	}
+	input.ProviderMappings = initialProviderMappings(input)
 	if err := upsertAnimeMetadata(ctx, q, itemID, input); err != nil {
 		return MediaItem{}, err
 	}

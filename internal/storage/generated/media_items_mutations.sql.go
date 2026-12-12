@@ -93,7 +93,11 @@ set
     backdrop_path = $11,
     metadata_status = $12,
     original_language = $13,
-    numbering_strategy = $14,
+    numbering_strategy = case
+        when content_kind = 'anime' and $2::text = 'anime'
+            and $1::text = 'serie' and numbering_strategy is not null then numbering_strategy
+        else $14::text
+    end,
     release_date = $15,
     first_air_date = $16,
     runtime_minutes = $17,

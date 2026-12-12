@@ -19,6 +19,42 @@ const (
 	SessionCookieScopes sessionCookieContextKey = "sessionCookie.Scopes"
 )
 
+// Defines values for AnimeProviderSelectionField.
+const (
+	AnimeProviderSelectionFieldBackdropPath      AnimeProviderSelectionField = "backdropPath"
+	AnimeProviderSelectionFieldCanonical         AnimeProviderSelectionField = "canonical"
+	AnimeProviderSelectionFieldFirstAirDate      AnimeProviderSelectionField = "firstAirDate"
+	AnimeProviderSelectionFieldNumberingStrategy AnimeProviderSelectionField = "numberingStrategy"
+	AnimeProviderSelectionFieldPosterPath        AnimeProviderSelectionField = "posterPath"
+	AnimeProviderSelectionFieldReleaseDate       AnimeProviderSelectionField = "releaseDate"
+	AnimeProviderSelectionFieldTitle             AnimeProviderSelectionField = "title"
+	AnimeProviderSelectionFieldYear              AnimeProviderSelectionField = "year"
+)
+
+// Valid indicates whether the value is a known member of the AnimeProviderSelectionField enum.
+func (e AnimeProviderSelectionField) Valid() bool {
+	switch e {
+	case AnimeProviderSelectionFieldBackdropPath:
+		return true
+	case AnimeProviderSelectionFieldCanonical:
+		return true
+	case AnimeProviderSelectionFieldFirstAirDate:
+		return true
+	case AnimeProviderSelectionFieldNumberingStrategy:
+		return true
+	case AnimeProviderSelectionFieldPosterPath:
+		return true
+	case AnimeProviderSelectionFieldReleaseDate:
+		return true
+	case AnimeProviderSelectionFieldTitle:
+		return true
+	case AnimeProviderSelectionFieldYear:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CustomFormatSpecType.
 const (
 	CustomFormatSpecTypeAudioCodec   CustomFormatSpecType = "audioCodec"
@@ -2306,6 +2342,48 @@ func (e AutocompleteDiscoverSeriesFacetParamsFacet) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// AnimeProviderField defines model for AnimeProviderField.
+type AnimeProviderField struct {
+	// Conflict At least two non-empty provider values disagree after normalization.
+	Conflict       bool                `json:"conflict"`
+	EffectiveValue *string             `json:"effectiveValue,omitempty"`
+	EpisodeId      *openapi_types.UUID `json:"episodeId,omitempty"`
+	Field          string              `json:"field"`
+	Label          string              `json:"label"`
+
+	// SelectedMappingId An explicit library choice, independent of automatic defaults.
+	SelectedMappingId *openapi_types.UUID  `json:"selectedMappingId,omitempty"`
+	Values            []AnimeProviderValue `json:"values"`
+}
+
+// AnimeProviderReview defines model for AnimeProviderReview.
+type AnimeProviderReview struct {
+	Aliases           []MediaItemAlias        `json:"aliases"`
+	Episodes          []AnimeProviderField    `json:"episodes"`
+	Fields            []AnimeProviderField    `json:"fields"`
+	NumberingStrategy *MediaNumberingStrategy `json:"numberingStrategy,omitempty"`
+}
+
+// AnimeProviderSelection Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+type AnimeProviderSelection struct {
+	Field             AnimeProviderSelectionField `json:"field"`
+	MappingId         *openapi_types.UUID         `json:"mappingId,omitempty"`
+	NumberingStrategy *MediaNumberingStrategy     `json:"numberingStrategy,omitempty"`
+}
+
+// AnimeProviderSelectionField defines model for AnimeProviderSelection.Field.
+type AnimeProviderSelectionField string
+
+// AnimeProviderValue defines model for AnimeProviderValue.
+type AnimeProviderValue struct {
+	ExternalId   string               `json:"externalId"`
+	MappingId    *openapi_types.UUID  `json:"mappingId,omitempty"`
+	ProviderName MetadataProviderType `json:"providerName"`
+	Selectable   bool                 `json:"selectable"`
+	Selected     bool                 `json:"selected"`
+	Value        string               `json:"value"`
 }
 
 // CustomFormat defines model for CustomFormat.
@@ -5478,6 +5556,9 @@ type RendererId = string
 // ResourceId defines model for ResourceId.
 type ResourceId = openapi_types.UUID
 
+// AnimeProviderComparison defines model for AnimeProviderComparison.
+type AnimeProviderComparison = AnimeProviderReview
+
 // BadGateway defines model for BadGateway.
 type BadGateway = ErrorResponse
 
@@ -5747,6 +5828,9 @@ type EnqueueMediaFulfillmentActionJSONRequestBody = MediaFulfillmentActionReques
 
 // GrabMediaReleaseJSONRequestBody defines body for GrabMediaRelease for application/json ContentType.
 type GrabMediaReleaseJSONRequestBody = GrabReleaseRequest
+
+// SelectAnimeProviderJSONRequestBody defines body for SelectAnimeProvider for application/json ContentType.
+type SelectAnimeProviderJSONRequestBody = AnimeProviderSelection
 
 // EnqueueMediaReleaseSearchJSONRequestBody defines body for EnqueueMediaReleaseSearch for application/json ContentType.
 type EnqueueMediaReleaseSearchJSONRequestBody = ReleaseSearchRequest
@@ -6119,6 +6203,12 @@ type ServerInterface interface {
 	// Refresh a monitored media item from its metadata provider
 	// (POST /media/items/{id}/metadata/refresh)
 	RefreshMediaItemMetadata(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Compare stored anime provider values and current library choices
+	// (GET /media/items/{id}/provider-review)
+	GetAnimeProviderReview(w http.ResponseWriter, r *http.Request, id ResourceId)
+	// Choose one stored provider source or a series numbering strategy
+	// (PUT /media/items/{id}/provider-review)
+	SelectAnimeProvider(w http.ResponseWriter, r *http.Request, id ResourceId)
 	// Enqueue a background release search for a monitored item
 	// (POST /media/items/{id}/release-searches)
 	EnqueueMediaReleaseSearch(w http.ResponseWriter, r *http.Request, id ResourceId)
@@ -6944,6 +7034,18 @@ func (_ Unimplemented) GrabMediaRelease(w http.ResponseWriter, r *http.Request, 
 // Refresh a monitored media item from its metadata provider
 // (POST /media/items/{id}/metadata/refresh)
 func (_ Unimplemented) RefreshMediaItemMetadata(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Compare stored anime provider values and current library choices
+// (GET /media/items/{id}/provider-review)
+func (_ Unimplemented) GetAnimeProviderReview(w http.ResponseWriter, r *http.Request, id ResourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Choose one stored provider source or a series numbering strategy
+// (PUT /media/items/{id}/provider-review)
+func (_ Unimplemented) SelectAnimeProvider(w http.ResponseWriter, r *http.Request, id ResourceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10394,6 +10496,70 @@ func (siw *ServerInterfaceWrapper) RefreshMediaItemMetadata(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RefreshMediaItemMetadata(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAnimeProviderReview operation middleware
+func (siw *ServerInterfaceWrapper) GetAnimeProviderReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAnimeProviderReview(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SelectAnimeProvider operation middleware
+func (siw *ServerInterfaceWrapper) SelectAnimeProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ResourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, SessionCookieScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SelectAnimeProvider(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -15223,6 +15389,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/metadata/refresh", wrapper.RefreshMediaItemMetadata)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/media/items/{id}/provider-review", wrapper.GetAnimeProviderReview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/media/items/{id}/provider-review", wrapper.SelectAnimeProvider)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/media/items/{id}/release-searches", wrapper.EnqueueMediaReleaseSearch)
