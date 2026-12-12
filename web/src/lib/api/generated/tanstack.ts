@@ -16,6 +16,71 @@ import type {
 	QueryKey
 } from '@tanstack/svelte-query';
 
+/**
+ * At least 12 characters and at most 256 UTF-8 bytes.
+ * @minLength 12
+ * @maxLength 256
+ */
+export type BackupPassphrase = string;
+
+export interface CreateBackupRequest {
+	passphrase: BackupPassphrase;
+}
+
+export type BackupJobStatus = (typeof BackupJobStatus)[keyof typeof BackupJobStatus];
+
+export const BackupJobStatus = {
+	BackupRunning: 'running',
+	BackupReady: 'ready',
+	BackupFailed: 'failed'
+} as const;
+
+export interface BackupJob {
+	id: string;
+	status: BackupJobStatus;
+	message: string;
+	createdAt: string;
+}
+
+export interface BackupJobResponse {
+	job?: BackupJob;
+}
+
+export interface BackupUpload {
+	/** Encrypted .mema backup up to 128 MiB. */
+	file: Blob;
+	passphrase: BackupPassphrase;
+}
+
+export type BackupRestoreRequestConfirm =
+	(typeof BackupRestoreRequestConfirm)[keyof typeof BackupRestoreRequestConfirm];
+
+export const BackupRestoreRequestConfirm = {
+	ConfirmBackupRestore: 'RESTORE'
+} as const;
+
+export type BackupRestoreRequest = BackupUpload & {
+	/**
+	 * SHA-256 digest returned by preview
+	 * @pattern ^[0-9a-f]{64}$
+	 */
+	digest: string;
+	confirm: BackupRestoreRequestConfirm;
+};
+
+export interface BackupPreview {
+	digest: string;
+	version: number;
+	createdAt: string;
+	users: number;
+	mediaItems: number;
+	libraryFolders: number;
+	providers: number;
+	profiles: number;
+	setupComplete: boolean;
+	canRestore: boolean;
+}
+
 export interface SetupStep {
 	/** The administrator explicitly skipped this optional step. */
 	skipped?: boolean;
@@ -4086,6 +4151,11 @@ export type BadGatewayResponse = ErrorResponse;
  * Unexpected server error
  */
 export type InternalServerErrorResponse = ErrorResponse;
+
+/**
+ * Backup exceeds the upload or expansion limit
+ */
+export type BackupTooLargeResponse = ErrorResponse;
 
 export type MediaFilePathParameter = string;
 
@@ -22186,6 +22256,513 @@ export function createGetSystemStatus<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getGetSystemStatusQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getLatestBackupUrl = () => {
+	return `/api/system/backups`;
+};
+
+/**
+ * @summary Get the current administrator’s most recent backup job
+ */
+export const latestBackup = async (options?: RequestInit): Promise<BackupJobResponse> => {
+	const res = await fetch(getLatestBackupUrl(), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJobResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getLatestBackupQueryKey = () => {
+	return [`/api/system/backups`] as const;
+};
+
+export const getLatestBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof latestBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(options?: {
+	query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof latestBackup>>, TError, TData>>;
+	fetch?: RequestInit;
+}) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getLatestBackupQueryKey();
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof latestBackup>>> = ({ signal }) =>
+		latestBackup({ signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof latestBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type LatestBackupQueryResult = NonNullable<Awaited<ReturnType<typeof latestBackup>>>;
+export type LatestBackupQueryError = UnauthorizedResponse | ForbiddenResponse;
+
+/**
+ * @summary Get the current administrator’s most recent backup job
+ */
+
+export function createLatestBackup<
+	TData = Awaited<ReturnType<typeof latestBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse
+>(
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof latestBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getLatestBackupQueryOptions(options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getCreateBackupUrl = () => {
+	return `/api/system/backups`;
+};
+
+/**
+ * @summary Start an encrypted application backup
+ */
+export const createBackup = async (
+	createBackupRequest: CreateBackupRequest,
+	options?: RequestInit
+): Promise<BackupJob> => {
+	const res = await fetch(getCreateBackupUrl(), {
+		...options,
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(createBackupRequest)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJob = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getCreateBackupQueryKey = (createBackupRequest?: CreateBackupRequest) => {
+	return ['POST', `/api/system/backups`, createBackupRequest] as const;
+};
+
+export const getCreateBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof createBackup>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	createBackupRequest: CreateBackupRequest,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof createBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getCreateBackupQueryKey(createBackupRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof createBackup>>> = ({ signal }) =>
+		createBackup(createBackupRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof createBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type CreateBackupQueryResult = NonNullable<Awaited<ReturnType<typeof createBackup>>>;
+export type CreateBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse;
+
+/**
+ * @summary Start an encrypted application backup
+ */
+
+export function createCreateBackup<
+	TData = Awaited<ReturnType<typeof createBackup>>,
+	TError = BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | ConflictResponse
+>(
+	createBackupRequest: () => CreateBackupRequest,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof createBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getCreateBackupQueryOptions(createBackupRequest(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetBackupJobUrl = (id: string) => {
+	return `/api/system/backups/${id}`;
+};
+
+/**
+ * @summary Check the status of an administrator backup
+ */
+export const getBackupJob = async (id: string, options?: RequestInit): Promise<BackupJob> => {
+	const res = await fetch(getGetBackupJobUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupJob = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetBackupJobQueryKey = (id: string) => {
+	return [`/api/system/backups/${id}`] as const;
+};
+
+export const getGetBackupJobQueryOptions = <
+	TData = Awaited<ReturnType<typeof getBackupJob>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetBackupJobQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getBackupJob>>> = ({ signal }) =>
+		getBackupJob(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type GetBackupJobQueryResult = NonNullable<Awaited<ReturnType<typeof getBackupJob>>>;
+export type GetBackupJobQueryError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse;
+
+/**
+ * @summary Check the status of an administrator backup
+ */
+
+export function createGetBackupJob<
+	TData = Awaited<ReturnType<typeof getBackupJob>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof getBackupJob>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetBackupJobQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getDownloadBackupUrl = (id: string) => {
+	return `/api/system/backups/${id}/download`;
+};
+
+/**
+ * @summary Download an encrypted backup within 15 minutes of completion
+ */
+export const downloadBackup = async (id: string, options?: RequestInit): Promise<Blob> => {
+	const res = await fetch(getDownloadBackupUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.blob();
+	const data: Blob = body as Blob;
+	return data;
+};
+
+export const getDownloadBackupQueryKey = (id: string) => {
+	return [`/api/system/backups/${id}/download`] as const;
+};
+
+export const getDownloadBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof downloadBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getDownloadBackupQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadBackup>>> = ({ signal }) =>
+		downloadBackup(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type DownloadBackupQueryResult = NonNullable<Awaited<ReturnType<typeof downloadBackup>>>;
+export type DownloadBackupQueryError =
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| ConflictResponse;
+
+/**
+ * @summary Download an encrypted backup within 15 minutes of completion
+ */
+
+export function createDownloadBackup<
+	TData = Awaited<ReturnType<typeof downloadBackup>>,
+	TError = UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | ConflictResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof downloadBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getDownloadBackupQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getPreviewBackupUrl = () => {
+	return `/api/system/backups/preview`;
+};
+
+/**
+ * @summary Authenticate and inspect an encrypted backup without restoring it
+ */
+export const previewBackup = async (
+	backupUpload: BackupUpload,
+	options?: RequestInit
+): Promise<BackupPreview> => {
+	const formData = new FormData();
+	formData.append(`file`, backupUpload.file);
+	formData.append(`passphrase`, backupUpload.passphrase);
+
+	const res = await fetch(getPreviewBackupUrl(), {
+		...options,
+		method: 'POST',
+		body: formData
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: BackupPreview = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getPreviewBackupQueryKey = (backupUpload?: BackupUpload) => {
+	return ['POST', `/api/system/backups/preview`, backupUpload] as const;
+};
+
+export const getPreviewBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof previewBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupUpload: BackupUpload,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof previewBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getPreviewBackupQueryKey(backupUpload);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof previewBackup>>> = ({ signal }) =>
+		previewBackup(backupUpload, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof previewBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type PreviewBackupQueryResult = NonNullable<Awaited<ReturnType<typeof previewBackup>>>;
+export type PreviewBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse
+	| BackupTooLargeResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Authenticate and inspect an encrypted backup without restoring it
+ */
+
+export function createPreviewBackup<
+	TData = Awaited<ReturnType<typeof previewBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupUpload: () => BackupUpload,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof previewBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getPreviewBackupQueryOptions(backupUpload(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getRestoreBackupUrl = () => {
+	return `/api/system/backups/restore`;
+};
+
+/**
+ * @summary Restore the same verified file into an empty installation
+ */
+export const restoreBackup = async (
+	backupRestoreRequest: BackupRestoreRequest,
+	options?: RequestInit
+): Promise<void> => {
+	const formData = new FormData();
+	formData.append(`file`, backupRestoreRequest.file);
+	formData.append(`passphrase`, backupRestoreRequest.passphrase);
+
+	formData.append(`digest`, backupRestoreRequest.digest);
+	formData.append(`confirm`, backupRestoreRequest.confirm);
+
+	const res = await fetch(getRestoreBackupUrl(), {
+		...options,
+		method: 'POST',
+		body: formData
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: void = body ? JSON.parse(body) : undefined;
+	return data;
+};
+
+export const getRestoreBackupQueryKey = (backupRestoreRequest?: BackupRestoreRequest) => {
+	return ['POST', `/api/system/backups/restore`, backupRestoreRequest] as const;
+};
+
+export const getRestoreBackupQueryOptions = <
+	TData = Awaited<ReturnType<typeof restoreBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupRestoreRequest: BackupRestoreRequest,
+	options?: {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof restoreBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getRestoreBackupQueryKey(backupRestoreRequest);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof restoreBackup>>> = ({ signal }) =>
+		restoreBackup(backupRestoreRequest, { signal, ...fetchOptions });
+
+	return { queryKey, queryFn, ...queryOptions } as CreateQueryOptions<
+		Awaited<ReturnType<typeof restoreBackup>>,
+		TError,
+		TData
+	> & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type RestoreBackupQueryResult = NonNullable<Awaited<ReturnType<typeof restoreBackup>>>;
+export type RestoreBackupQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| ConflictResponse
+	| BackupTooLargeResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Restore the same verified file into an empty installation
+ */
+
+export function createRestoreBackup<
+	TData = Awaited<ReturnType<typeof restoreBackup>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| ConflictResponse
+		| BackupTooLargeResponse
+		| InternalServerErrorResponse
+>(
+	backupRestoreRequest: () => BackupRestoreRequest,
+	options?: () => {
+		query?: Partial<CreateQueryOptions<Awaited<ReturnType<typeof restoreBackup>>, TError, TData>>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getRestoreBackupQueryOptions(backupRestoreRequest(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

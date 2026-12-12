@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"media-manager/internal/backupdb"
 	storagegen "media-manager/internal/storage/generated"
 )
 
@@ -28,4 +29,8 @@ func NewSettingsStore(pool *pgxpool.Pool) *SettingsStore {
 
 func (s *SettingsStore) PingDatabase(ctx context.Context) error {
 	return s.pool.Ping(ctx)
+}
+
+func (s *SettingsStore) BackupDatabase() *backupdb.Database {
+	return backupdb.New(s.pool)
 }

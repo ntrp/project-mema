@@ -16,8 +16,9 @@ Open [the local app](http://127.0.0.1:18080/) and
 [claim the installation](#claim-a-fresh-installation). The preview serves the
 production UI, keeps PostgreSQL private and mounts `./.data/preview/media`
 at `/data`. Use `MEMA_MEDIA_DIR` to select another writable media directory.
-Follow `docs/recovery.md` in your checkout to back up the database and
-your media. Backups contain secrets and need encrypted storage.
+See [Backup and Recovery](/user-guide/using/backups/) for encrypted
+admin backups. Follow `docs/recovery.md` in your checkout for offline
+database backups and media copies.
 
 Skip the development instructions below when using the preview.
 
@@ -88,6 +89,10 @@ Open the frontend and choose the first administrator’s username and password.
 Only the first successful request creates the account and signs it in; there
 are no default credentials or second login prompt. Existing installations
 continue to use normal login.
+
+To [restore an encrypted backup](/user-guide/using/backups/#restore-on-a-fresh-installation),
+use this first administrator as a temporary account. Choose **Restore backup**
+on the Library step before adding any folders or changing settings.
 
 The sidebar lists **Library → Metadata → Indexer → Downloads**.
 Select any step to open it. Selecting a step does not run its check; use

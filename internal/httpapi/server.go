@@ -3,6 +3,7 @@ package httpapi
 import (
 	"time"
 
+	"media-manager/internal/backups"
 	"media-manager/internal/config"
 	"media-manager/internal/dlna"
 	"media-manager/internal/downloadclients"
@@ -17,6 +18,7 @@ import (
 type Server struct {
 	cfg             config.Config
 	settings        *storage.SettingsStore
+	backups         *backups.Manager
 	downloadClients *downloadclients.Service
 	indexers        *indexers.Service
 	metadata        *metadata.Service
@@ -32,7 +34,7 @@ func NewServer(cfg config.Config, settings *storage.SettingsStore, downloadClien
 	if eventBroker == nil {
 		eventBroker = events.NewBroker()
 	}
-	return &Server{
+	server := &Server{
 		cfg:             cfg,
 		settings:        settings,
 		downloadClients: downloadClients,
@@ -44,6 +46,10 @@ func NewServer(cfg config.Config, settings *storage.SettingsStore, downloadClien
 		streamSecret:    newStreamTokenSecret(),
 		now:             time.Now,
 	}
+	if settings != nil {
+		server.backups = backups.New(settings.BackupDatabase(), server.backupEvent)
+	}
+	return server
 }
 
 func (s *Server) SetDLNAManager(dlnaManager *dlna.Manager) {

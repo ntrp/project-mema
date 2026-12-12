@@ -8,7 +8,7 @@ This checklist includes the first self-hosted preview changes. See the [backlog]
 - [x] Docker and local-development startup flows, static frontend serving, and a contract-first OpenAPI workflow.
 - [x] First-run administrator bootstrap, required library and TMDB checks, optional indexer and download client steps ([#73](https://github.com/ntrp/project-mema/issues/73)).
 - [x] Database-aware health checks for Docker and E2E startup ([#144](https://github.com/ntrp/project-mema/issues/144)).
-- [x] [Command-line backup, restore drill and recovery runbook](../recovery.md) for the preview scope of [#45](https://github.com/ntrp/project-mema/issues/45).
+- [x] [Encrypted admin backup jobs, download, preview and first-run restore](../website/src/content/docs/user-guide/using/backups.md) plus [offline PostgreSQL recovery and drills](../recovery.md) ([#45](https://github.com/ntrp/project-mema/issues/45)).
 - [x] Local username/password authentication with login, logout, current-session bootstrap, and profile editing.
 - [x] Database-backed sessions that survive process restarts and can be invalidated ([#43](https://github.com/ntrp/project-mema/issues/43)).
 - [x] Administrator and regular-user roles with administrator-managed users.

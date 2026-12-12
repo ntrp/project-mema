@@ -10,34 +10,38 @@ def require(condition, message):
 
 
 class Preview:
-    def __init__(self, compose):
+    def __init__(self, compose, cookie_jar="/tmp/session"):
         self.compose = compose
+        self.cookie_jar = cookie_jar
 
     def execute(self, *args, data=None):
         return self.compose("exec", "-T", "app", *args, data=data)
 
-    def request(self, path, body=None, method=None, byte_range=None):
+    def request(self, path, body=None, method=None, byte_range=None, *,
+                content_type="application/json", expected_status=None):
         args = ["curl", "-sS", "--noproxy", "*", "--max-time", "30", "-w", "\\n%{http_code}",
-                "-b", "/tmp/session", "-c", "/tmp/session"]
+                "-b", self.cookie_jar, "-c", self.cookie_jar]
         if method:
             args.extend(["-X", method])
         if byte_range:
             args.extend(["--range", byte_range])
         data = None
         if body is not None:
-            args.extend(["-H", "Content-Type: application/json", "--data-binary", "@-"])
-            data = json.dumps(body).encode()
+            args.extend(["-H", f"Content-Type: {content_type}", "--data-binary", "@-"])
+            data = body if isinstance(body, bytes) else json.dumps(body).encode()
         raw = self.execute(*args, f"http://127.0.0.1:18080{path}", data=data)
         result, status = raw.rsplit(b"\n", 1)
-        require(status in (b"200", b"201", b"204") if not byte_range else status == b"206",
-                f"{path} returned HTTP {status.decode()}")
+        allowed = (206,) if byte_range else (200, 201, 204)
+        if expected_status is not None:
+            allowed = (expected_status,)
+        require(int(status) in allowed, f"{path} returned HTTP {status.decode()}, expected {allowed}")
         return result
 
     def api(self, path, body=None, method=None):
         data = self.request("/api" + path, body, method)
         return json.loads(data) if data else None
 
-    def install(self):
+    def install(self, api_key="fixture-only"):
         require(b"<html" in self.request("/"), "The built web app was not served")
         require(self.api("/setup")["bootstrapRequired"], "Expected an empty installation")
         admin = {"username": "preview", "password": secrets.token_hex(18)}
@@ -46,7 +50,7 @@ class Preview:
         tmdb = next(p for p in self.api(settings)["providers"] if p["type"] == "tmdb")
         self.api(f"{settings}/{tmdb['id']}", {
             "name": "Preview metadata", "type": "tmdb", "enabled": True,
-            "priority": 1, "apiKey": "fixture-only", "fallbackEnabled": False,
+            "priority": 1, "apiKey": api_key, "fallbackEnabled": False,
             "baseUrl": "http://metadata:8080",
         }, "PUT")
         for kind in ("movie", "series"):

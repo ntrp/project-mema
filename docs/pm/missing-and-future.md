@@ -9,10 +9,6 @@ work below excludes the automated dependency dashboard.
 
 ### Operations
 
-- [ ] **Backup UI and jobs** — the preview ships a [command-line recovery
-      workflow](../recovery.md). Admin API, creation, download, upload, preview
-      and restore screens remain follow-up work under
-      [#45](https://github.com/ntrp/project-mema/issues/45).
 - [ ] **Decide the advanced operations surface** — scope V0/V1 versus deferred
       capabilities and produce ADRs/follow-up issues
       ([#49](https://github.com/ntrp/project-mema/issues/49)).
@@ -31,7 +27,8 @@ work below excludes the automated dependency dashboard.
         [#47](https://github.com/ntrp/project-mema/issues/47).
   - [x] External media-tool hardening is complete via
         [#48](https://github.com/ntrp/project-mema/issues/48).
-  - [ ] The full backup workflow, advanced integrations decision and guided tour remain open.
+  - [x] [Admin backup and restore](https://github.com/ntrp/project-mema/issues/45) is available during first-run recovery.
+  - [ ] The advanced integrations decision and guided tour remain open.
 
 ### Anime metadata and correction workflows
 

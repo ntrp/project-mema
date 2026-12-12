@@ -30,8 +30,8 @@ This folder is the product-level inventory for Mema. It reconciles the local doc
 - The target-satisfaction epic ([#122](https://github.com/ntrp/project-mema/issues/122)) and DLNA epic ([#88](https://github.com/ntrp/project-mema/issues/88)) are closed with implementation evidence.
 - The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1) covers setup, readiness, CI checks, a restore drill and explicit subtitle limits. See the [release rehearsal](../../README.md#rehearse-a-release).
 - The [board](https://github.com/users/ntrp/projects/2) had 11 backlog items and none in progress at review. Three open issues were in the milestone. The remaining items include the operations epic, integration decisions, three anime workflows, the guided tour, renderer exploration and the dependency dashboard.
-- The preview includes command-line recovery. The backup UI and advanced integrations remain outside the preview.
-- Anime series support local episode numbering overrides for split seasons, specials and OVAs.
+- Administrators can use [encrypted backups and offline recovery](../recovery.md). Advanced integrations remain outside the preview.
+- Anime series support local aliases, provider conflict review and episode numbering overrides for split seasons, specials and OVAs.
 
 ## Primary evidence
 
