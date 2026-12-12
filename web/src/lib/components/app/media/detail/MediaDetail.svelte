@@ -5,16 +5,14 @@
 	import MediaFilesTable from '$lib/components/app/media/files/MediaFilesTable.svelte';
 	import MediaComponentAssemblySection from '$lib/components/app/media/detail/assembly/MediaComponentAssemblySection.svelte';
 	import AnimeAliases from './aliases/AnimeAliases.svelte';
+	import ProviderReview from './review/ProviderReview.svelte';
 	import MediaMetadataCore from '$lib/components/app/media/metadata/MediaMetadataCore.svelte';
 	import MediaMetadataHero from '$lib/components/app/media/metadata/MediaMetadataHero.svelte';
 	import MediaMetadataShell from '$lib/components/app/media/metadata/MediaMetadataShell.svelte';
 	import MediaRelatedSections from '$lib/components/app/media/posters/MediaRelatedSections.svelte';
 	import MediaSeriesSeasons from '$lib/components/app/media/series/MediaSeriesSeasons.svelte';
 	import { resolve } from '$app/paths';
-	import {
-		mediaMetadataDetail,
-		type MediaDetailProps as Props
-	} from '$lib/components/app/media/detail/mediaDetail';
+	import { mediaMetadataDetail, type MediaDetailProps as Props } from './mediaDetail';
 	import {
 		monitorUpdate,
 		titleMonitorActive,
@@ -124,6 +122,7 @@
 					{#snippet seasonsContent()}
 						{#if item.contentKind === 'anime'}
 							{#key item.id}
+								<ProviderReview {item} {canManage} />
 								<AnimeAliases {item} {canManage} />
 							{/key}
 						{/if}

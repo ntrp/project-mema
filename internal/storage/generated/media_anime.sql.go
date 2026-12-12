@@ -13,6 +13,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const applyAnimeProviderSelections = `-- name: ApplyAnimeProviderSelections :exec
+update app.media_items set
+    external_provider = coalesce($1::text, external_provider),
+    external_id = coalesce($2::text, external_id),
+    title = coalesce($3::text, title),
+    year = coalesce($4::integer, year),
+    release_date = coalesce($5::text, release_date),
+    first_air_date = coalesce($6::text, first_air_date),
+    poster_path = coalesce($7::text, poster_path),
+    backdrop_path = coalesce($8::text, backdrop_path),
+    numbering_strategy = coalesce($9::text, numbering_strategy),
+    updated_at = now()
+where id = $10
+`
+
+type ApplyAnimeProviderSelectionsParams struct {
+	ExternalProvider  pgtype.Text
+	ExternalID        pgtype.Text
+	Title             pgtype.Text
+	Year              pgtype.Int4
+	ReleaseDate       pgtype.Text
+	FirstAirDate      pgtype.Text
+	PosterPath        pgtype.Text
+	BackdropPath      pgtype.Text
+	NumberingStrategy pgtype.Text
+	ID                uuid.UUID
+}
+
+func (q *Queries) ApplyAnimeProviderSelections(ctx context.Context, arg ApplyAnimeProviderSelectionsParams) error {
+	_, err := q.db.Exec(ctx, applyAnimeProviderSelections,
+		arg.ExternalProvider,
+		arg.ExternalID,
+		arg.Title,
+		arg.Year,
+		arg.ReleaseDate,
+		arg.FirstAirDate,
+		arg.PosterPath,
+		arg.BackdropPath,
+		arg.NumberingStrategy,
+		arg.ID,
+	)
+	return err
+}
+
+const clearCanonicalMediaProvider = `-- name: ClearCanonicalMediaProvider :exec
+update app.media_provider_mappings set canonical = false
+where media_item_id = $1 and entity_type = 'media_item' and canonical
+`
+
+func (q *Queries) ClearCanonicalMediaProvider(ctx context.Context, mediaItemID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearCanonicalMediaProvider, mediaItemID)
+	return err
+}
+
 const deleteLocalMediaAlias = `-- name: DeleteLocalMediaAlias :exec
 delete from app.media_item_aliases
 where media_item_id = $1 and id = $2 and is_local
@@ -45,6 +99,37 @@ delete from app.disabled_media_item_aliases where alias_id = $1
 func (q *Queries) EnableMediaAlias(ctx context.Context, aliasID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, enableMediaAlias, aliasID)
 	return err
+}
+
+const getReviewProviderMapping = `-- name: GetReviewProviderMapping :one
+select id, media_item_id, season_id, episode_id, entity_type, provider_name, provider_entity_type, external_id, canonical, confidence, source, provider_facts, created_at, updated_at from app.media_provider_mappings where media_item_id = $1 and id = $2
+`
+
+type GetReviewProviderMappingParams struct {
+	MediaItemID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) GetReviewProviderMapping(ctx context.Context, arg GetReviewProviderMappingParams) (AppMediaProviderMapping, error) {
+	row := q.db.QueryRow(ctx, getReviewProviderMapping, arg.MediaItemID, arg.ID)
+	var i AppMediaProviderMapping
+	err := row.Scan(
+		&i.ID,
+		&i.MediaItemID,
+		&i.SeasonID,
+		&i.EpisodeID,
+		&i.EntityType,
+		&i.ProviderName,
+		&i.ProviderEntityType,
+		&i.ExternalID,
+		&i.Canonical,
+		&i.Confidence,
+		&i.Source,
+		&i.ProviderFacts,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const insertLocalMediaAlias = `-- name: InsertLocalMediaAlias :exec
@@ -173,35 +258,45 @@ func (q *Queries) ListMediaItemAliases(ctx context.Context, mediaItemID uuid.UUI
 }
 
 const listMediaProviderMappings = `-- name: ListMediaProviderMappings :many
-select id, media_item_id, season_id, episode_id, entity_type, provider_name, provider_entity_type, external_id, canonical, confidence, source, created_at, updated_at
-from app.media_provider_mappings
-where media_item_id = $1
-order by canonical desc, provider_name asc, entity_type asc, external_id asc
+select m.id, m.media_item_id, m.season_id, m.episode_id, m.entity_type, m.provider_name, m.provider_entity_type, m.external_id, m.canonical, m.confidence, m.source, m.provider_facts, m.created_at, m.updated_at, array(
+    select s.field from app.media_provider_selections s
+    where s.media_item_id = m.media_item_id and s.mapping_id = m.id
+)::text[] as selected_fields
+from app.media_provider_mappings m
+where m.media_item_id = $1
+order by m.canonical desc, m.provider_name asc, m.entity_type asc, m.external_id asc
 `
 
-func (q *Queries) ListMediaProviderMappings(ctx context.Context, mediaItemID uuid.UUID) ([]AppMediaProviderMapping, error) {
+type ListMediaProviderMappingsRow struct {
+	AppMediaProviderMapping AppMediaProviderMapping
+	SelectedFields          []string
+}
+
+func (q *Queries) ListMediaProviderMappings(ctx context.Context, mediaItemID uuid.UUID) ([]ListMediaProviderMappingsRow, error) {
 	rows, err := q.db.Query(ctx, listMediaProviderMappings, mediaItemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []AppMediaProviderMapping
+	var items []ListMediaProviderMappingsRow
 	for rows.Next() {
-		var i AppMediaProviderMapping
+		var i ListMediaProviderMappingsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.MediaItemID,
-			&i.SeasonID,
-			&i.EpisodeID,
-			&i.EntityType,
-			&i.ProviderName,
-			&i.ProviderEntityType,
-			&i.ExternalID,
-			&i.Canonical,
-			&i.Confidence,
-			&i.Source,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.AppMediaProviderMapping.ID,
+			&i.AppMediaProviderMapping.MediaItemID,
+			&i.AppMediaProviderMapping.SeasonID,
+			&i.AppMediaProviderMapping.EpisodeID,
+			&i.AppMediaProviderMapping.EntityType,
+			&i.AppMediaProviderMapping.ProviderName,
+			&i.AppMediaProviderMapping.ProviderEntityType,
+			&i.AppMediaProviderMapping.ExternalID,
+			&i.AppMediaProviderMapping.Canonical,
+			&i.AppMediaProviderMapping.Confidence,
+			&i.AppMediaProviderMapping.Source,
+			&i.AppMediaProviderMapping.ProviderFacts,
+			&i.AppMediaProviderMapping.CreatedAt,
+			&i.AppMediaProviderMapping.UpdatedAt,
+			&i.SelectedFields,
 		); err != nil {
 			return nil, err
 		}
@@ -211,6 +306,70 @@ func (q *Queries) ListMediaProviderMappings(ctx context.Context, mediaItemID uui
 		return nil, err
 	}
 	return items, nil
+}
+
+const listMediaProviderSelections = `-- name: ListMediaProviderSelections :many
+select s.field, m.id, m.media_item_id, m.season_id, m.episode_id, m.entity_type, m.provider_name, m.provider_entity_type, m.external_id, m.canonical, m.confidence, m.source, m.provider_facts, m.created_at, m.updated_at
+from app.media_provider_selections s
+join app.media_provider_mappings m on m.id = s.mapping_id
+where s.media_item_id = $1
+`
+
+type ListMediaProviderSelectionsRow struct {
+	Field                   string
+	AppMediaProviderMapping AppMediaProviderMapping
+}
+
+func (q *Queries) ListMediaProviderSelections(ctx context.Context, mediaItemID uuid.UUID) ([]ListMediaProviderSelectionsRow, error) {
+	rows, err := q.db.Query(ctx, listMediaProviderSelections, mediaItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMediaProviderSelectionsRow
+	for rows.Next() {
+		var i ListMediaProviderSelectionsRow
+		if err := rows.Scan(
+			&i.Field,
+			&i.AppMediaProviderMapping.ID,
+			&i.AppMediaProviderMapping.MediaItemID,
+			&i.AppMediaProviderMapping.SeasonID,
+			&i.AppMediaProviderMapping.EpisodeID,
+			&i.AppMediaProviderMapping.EntityType,
+			&i.AppMediaProviderMapping.ProviderName,
+			&i.AppMediaProviderMapping.ProviderEntityType,
+			&i.AppMediaProviderMapping.ExternalID,
+			&i.AppMediaProviderMapping.Canonical,
+			&i.AppMediaProviderMapping.Confidence,
+			&i.AppMediaProviderMapping.Source,
+			&i.AppMediaProviderMapping.ProviderFacts,
+			&i.AppMediaProviderMapping.CreatedAt,
+			&i.AppMediaProviderMapping.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockAnimeProviderReview = `-- name: LockAnimeProviderReview :one
+select media_type, content_kind from app.media_items where id = $1 for update
+`
+
+type LockAnimeProviderReviewRow struct {
+	MediaType   string
+	ContentKind string
+}
+
+func (q *Queries) LockAnimeProviderReview(ctx context.Context, id uuid.UUID) (LockAnimeProviderReviewRow, error) {
+	row := q.db.QueryRow(ctx, lockAnimeProviderReview, id)
+	var i LockAnimeProviderReviewRow
+	err := row.Scan(&i.MediaType, &i.ContentKind)
+	return i, err
 }
 
 const lockMediaAlias = `-- name: LockMediaAlias :one
@@ -238,6 +397,41 @@ func (q *Queries) LockMediaForAliases(ctx context.Context, id uuid.UUID) (string
 	var content_kind string
 	err := row.Scan(&content_kind)
 	return content_kind, err
+}
+
+const setCanonicalMediaProvider = `-- name: SetCanonicalMediaProvider :execrows
+update app.media_provider_mappings set canonical = true
+where media_item_id = $1 and id = $2 and entity_type = 'media_item'
+`
+
+type SetCanonicalMediaProviderParams struct {
+	MediaItemID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) SetCanonicalMediaProvider(ctx context.Context, arg SetCanonicalMediaProviderParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setCanonicalMediaProvider, arg.MediaItemID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setMediaProviderSelection = `-- name: SetMediaProviderSelection :exec
+insert into app.media_provider_selections (media_item_id, field, mapping_id)
+values ($1, $2, $3)
+on conflict (media_item_id, field) do update set mapping_id = excluded.mapping_id
+`
+
+type SetMediaProviderSelectionParams struct {
+	MediaItemID uuid.UUID
+	Field       string
+	MappingID   uuid.UUID
+}
+
+func (q *Queries) SetMediaProviderSelection(ctx context.Context, arg SetMediaProviderSelectionParams) error {
+	_, err := q.db.Exec(ctx, setMediaProviderSelection, arg.MediaItemID, arg.Field, arg.MappingID)
+	return err
 }
 
 const updateLocalMediaAlias = `-- name: UpdateLocalMediaAlias :exec
@@ -435,7 +629,8 @@ insert into app.media_provider_mappings (
     external_id,
     canonical,
     confidence,
-    source
+    source,
+    provider_facts
 ) values (
     $1,
     $2,
@@ -445,9 +640,17 @@ insert into app.media_provider_mappings (
     $6,
     $7,
     $8,
-    $9,
+    $9::boolean and not exists (
+        select 1 from app.media_provider_mappings m
+        where m.media_item_id = $2
+          and m.entity_type = $5
+          and coalesce(m.episode_id, m.season_id, m.media_item_id)
+            = coalesce($4::uuid, $3::uuid, $2::uuid)
+          and m.canonical
+    ),
     $10,
-    $11::jsonb
+    $11::jsonb,
+    $12::jsonb
 )
 on conflict (
     media_item_id,
@@ -457,11 +660,12 @@ on conflict (
     provider_entity_type,
     external_id
 ) do update
-set canonical = excluded.canonical,
+set canonical = app.media_provider_mappings.canonical or excluded.canonical,
     confidence = excluded.confidence,
-    source = excluded.source,
+    source = excluded.source || app.media_provider_mappings.source,
+    provider_facts = app.media_provider_mappings.provider_facts || excluded.provider_facts,
     updated_at = now()
-returning id, media_item_id, season_id, episode_id, entity_type, provider_name, provider_entity_type, external_id, canonical, confidence, source, created_at, updated_at
+returning id, media_item_id, season_id, episode_id, entity_type, provider_name, provider_entity_type, external_id, canonical, confidence, source, provider_facts, created_at, updated_at
 `
 
 type UpsertMediaProviderMappingParams struct {
@@ -476,6 +680,7 @@ type UpsertMediaProviderMappingParams struct {
 	Canonical          bool
 	Confidence         pgtype.Float8
 	Source             []byte
+	ProviderFacts      []byte
 }
 
 func (q *Queries) UpsertMediaProviderMapping(ctx context.Context, arg UpsertMediaProviderMappingParams) (AppMediaProviderMapping, error) {
@@ -491,6 +696,7 @@ func (q *Queries) UpsertMediaProviderMapping(ctx context.Context, arg UpsertMedi
 		arg.Canonical,
 		arg.Confidence,
 		arg.Source,
+		arg.ProviderFacts,
 	)
 	var i AppMediaProviderMapping
 	err := row.Scan(
@@ -505,6 +711,7 @@ func (q *Queries) UpsertMediaProviderMapping(ctx context.Context, arg UpsertMedi
 		&i.Canonical,
 		&i.Confidence,
 		&i.Source,
+		&i.ProviderFacts,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

@@ -189,6 +189,49 @@ func TestMediaRefreshUsesAniListMappingWithoutChangingPrimaryLink(t *testing.T) 
 	}
 }
 
+func TestExplicitCanonicalChoiceOverridesDefaultAniListRefresh(t *testing.T) {
+	id := uuid.New()
+	item := storage.MediaItem{
+		ExternalProvider: stringPointer("tvdb"), ExternalID: stringPointer("99"),
+		ProviderSelections: map[string]uuid.UUID{"canonical": id},
+		ProviderMappings: []storage.MediaProviderMapping{
+			{EntityType: "media_item", ProviderName: "anilist", ExternalID: "8"},
+			{ID: id, EntityType: "media_item", ProviderName: "tvdb", ExternalID: "99", Canonical: true},
+		},
+	}
+	if provider, externalID := mediaRefreshProviderLink(item); provider != "tvdb" || externalID != "99" {
+		t.Fatalf("explicit mapping ignored on refresh: %q %q", provider, externalID)
+	}
+}
+
+func TestRefreshKeepsDistinctProviderFactsAndOriginalEvidence(t *testing.T) {
+	resource := metadata.MergeMediaResources(metadata.MediaResource{
+		Type: "serie", ExternalProvider: "tvdb", ExternalID: "10", Title: "TVDB name",
+		ProviderMappings: []metadata.ProviderMapping{
+			{ProviderName: "tmdb", ExternalID: "12", ProviderEntityType: "serie"},
+			{ProviderName: "tvdb", ExternalID: "11", ProviderEntityType: "serie", Canonical: true},
+		},
+	}, metadata.MediaResource{
+		Type: "serie", ExternalProvider: "tmdb", ExternalID: "12", Title: "TMDB name", PosterPath: stringPointer("/cover"),
+	})
+	input := refreshedMediaInput(storage.MediaItem{
+		Type: "serie", ContentKind: "anime", ExternalProvider: stringPointer("tvdb"), ExternalID: stringPointer("10"),
+		ProviderMappings: []storage.MediaProviderMapping{
+			{EntityType: "media_item", ProviderName: "tvdb", ProviderEntityType: "serie", ExternalID: "10",
+				Source: map[string]any{"raw": "TVDB evidence"}, Canonical: true},
+			{EntityType: "media_item", ProviderName: "tmdb", ProviderEntityType: "serie", ExternalID: "12",
+				Source: map[string]any{"raw": "TMDB evidence"}},
+		},
+	}, resource)
+	mappings := input.ProviderMappings
+	if len(mappings) != 3 || !mappings[0].Canonical || mappings[1].Canonical || mappings[2].Canonical ||
+		mappings[0].Facts["title"] != "TVDB name" || mappings[0].Facts["posterPath"] != "" ||
+		mappings[1].Facts["title"] != "TMDB name" || mappings[1].Facts["posterPath"] != "/cover" || mappings[2].Facts != nil ||
+		mappings[0].Source["raw"] != "TVDB evidence" || mappings[1].Source["raw"] != "TMDB evidence" {
+		t.Fatalf("incorrect provider snapshots %+v", mappings)
+	}
+}
+
 func TestSCNMedia006MediaInputFromRequestCarriesApprovalChoices(t *testing.T) {
 	year := int32(2026)
 	folderID := uuid.New()

@@ -55,7 +55,11 @@ set
     backdrop_path = sqlc.narg(backdrop_path),
     metadata_status = sqlc.narg(metadata_status),
     original_language = sqlc.narg(original_language),
-    numbering_strategy = sqlc.narg(numbering_strategy),
+    numbering_strategy = case
+        when content_kind = 'anime' and sqlc.arg(content_kind)::text = 'anime'
+            and sqlc.arg(media_type)::text = 'serie' and numbering_strategy is not null then numbering_strategy
+        else sqlc.narg(numbering_strategy)::text
+    end,
     release_date = sqlc.narg(release_date),
     first_air_date = sqlc.narg(first_air_date),
     runtime_minutes = sqlc.narg(runtime_minutes),

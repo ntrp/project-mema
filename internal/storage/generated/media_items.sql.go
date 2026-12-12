@@ -1231,8 +1231,11 @@ set quality_profile_id = coalesce(quality_profile_id, $1::text),
     minimum_availability = $5,
     monitored = $6,
     series_type = coalesce($7::text, series_type),
-    content_kind = $8,
-    numbering_strategy = coalesce($9::text, numbering_strategy),
+    content_kind = case when content_kind = 'anime' then content_kind else $8::text end,
+    numbering_strategy = case
+        when content_kind <> 'anime' and $8::text = 'anime' then $9::text
+        else numbering_strategy
+    end,
     updated_at = case
         when (quality_profile_id is null and $1::text is not null)
             or (library_folder_id is null and $2::uuid is not null)
@@ -1241,8 +1244,7 @@ set quality_profile_id = coalesce(quality_profile_id, $1::text),
             or minimum_availability <> $5
             or monitored <> $6
             or ($7::text is not null and series_type is distinct from $7::text)
-            or content_kind <> $8
-            or ($9::text is not null and numbering_strategy is distinct from $9::text)
+            or (content_kind <> 'anime' and $8::text = 'anime')
         then now()
         else updated_at
     end

@@ -573,6 +573,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/media/items/{id}/provider-review': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		/** Compare stored anime provider values and current library choices */
+		get: operations['getAnimeProviderReview'];
+		/** Choose one stored provider source or a series numbering strategy */
+		put: operations['selectAnimeProvider'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/media/items/{id}/aliases': {
 		parameters: {
 			query?: never;
@@ -3553,6 +3573,52 @@ export interface components {
 			/** Format: double */
 			confidence?: number;
 		};
+		AnimeProviderReview: {
+			fields: components['schemas']['AnimeProviderField'][];
+			episodes: components['schemas']['AnimeProviderField'][];
+			aliases: components['schemas']['MediaItemAlias'][];
+			numberingStrategy?: components['schemas']['MediaNumberingStrategy'];
+		};
+		AnimeProviderField: {
+			field: string;
+			label: string;
+			/** @description At least two non-empty provider values disagree after normalization. */
+			conflict: boolean;
+			effectiveValue?: string;
+			/**
+			 * Format: uuid
+			 * @description An explicit library choice, independent of automatic defaults.
+			 */
+			selectedMappingId?: string;
+			/** Format: uuid */
+			episodeId?: string;
+			values: components['schemas']['AnimeProviderValue'][];
+		};
+		AnimeProviderValue: {
+			providerName: components['schemas']['MetadataProviderType'];
+			externalId: string;
+			/** Format: uuid */
+			mappingId?: string;
+			value: string;
+			selected: boolean;
+			selectable: boolean;
+		};
+		/** @description Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering. */
+		AnimeProviderSelection: {
+			/** @enum {string} */
+			field:
+				| 'canonical'
+				| 'title'
+				| 'year'
+				| 'releaseDate'
+				| 'firstAirDate'
+				| 'posterPath'
+				| 'backdropPath'
+				| 'numberingStrategy';
+			/** Format: uuid */
+			mappingId?: string;
+			numberingStrategy?: components['schemas']['MediaNumberingStrategy'];
+		};
 		/** @enum {string} */
 		MediaItemAliasKind: 'canonical' | 'romaji' | 'english' | 'native' | 'synonym' | 'release_title';
 		MediaAliasInput: {
@@ -6057,6 +6123,15 @@ export interface components {
 				'application/json': components['schemas']['ErrorResponse'];
 			};
 		};
+		/** @description Stored provider values and effective choices without the original provider payloads */
+		AnimeProviderComparison: {
+			headers: {
+				[name: string]: unknown;
+			};
+			content: {
+				'application/json': components['schemas']['AnimeProviderReview'];
+			};
+		};
 		/** @description All aliases for this item, including disabled titles */
 		MediaAliasesUpdated: {
 			headers: {
@@ -7024,6 +7099,48 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			404: components['responses']['NotFound'];
+		};
+	};
+	getAnimeProviderReview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			200: components['responses']['AnimeProviderComparison'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	selectAnimeProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AnimeProviderSelection'];
+			};
+		};
+		responses: {
+			200: components['responses']['AnimeProviderComparison'];
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	createMediaAlias: {

@@ -1,6 +1,144 @@
 package storage
 
-import "testing"
+import (
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/google/uuid"
+)
+
+func TestAnimeProviderSelectionsPersistAndFollowSourceOnRefresh(t *testing.T) {
+	ctx, store := testDBStore(t)
+	primary := MediaItemInput{
+		Title: "Original", Type: "serie", ContentKind: "anime", Monitored: true,
+		ExternalProvider: stringPtr("tmdb"), ExternalID: stringPtr("12"), Year: int32Ptr(2020),
+		PosterPath: stringPtr("/first.jpg"), MediaMetadataSnapshot: MediaMetadataSnapshot{
+			ReleaseDate: stringPtr("2020-03-04"),
+			Seasons:     []MediaSeason{{Name: "Season 1", SeasonNumber: 1}},
+		},
+	}
+	item, err := store.CreateMediaItem(ctx, primary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := item.ProviderMappings[0]
+	if before.Facts["title"] != primary.Title || before.Facts["year"] != "2020" || before.Facts["posterPath"] != "/first.jpg" {
+		t.Fatalf("missing original provider facts: %v", before.Facts)
+	}
+	raw := map[string]any{"raw": map[string]any{"title": "Original raw title", "unrelated": "unchanged"}}
+	facts := map[string]string{
+		"title": "Alternative", "year": "2021", "releaseDate": "2021-06-07", "firstAirDate": "2021-06-08",
+		"posterPath": "/second.jpg", "backdropPath": "/wide.jpg",
+	}
+	primary.ProviderMappings = []MediaProviderMappingInput{
+		{ProviderName: "tmdb", ExternalID: "12", Canonical: true},
+		{ProviderName: "tvdb", ExternalID: "24", Facts: facts, Source: raw},
+	}
+	item, err = store.UpdateMediaItemMetadata(ctx, item.ID, primary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected := item.ProviderMappings[1].ID
+	for _, field := range []string{"canonical", "title", "year", "releaseDate", "firstAirDate", "posterPath", "backdropPath"} {
+		item, err = store.SelectAnimeProvider(ctx, item.ID, field, &selected, "")
+		if err != nil || item.ProviderSelections[field] != selected {
+			t.Fatalf("select %s: %v, %v", field, item.ProviderSelections, err)
+		}
+	}
+	item, err = store.SelectAnimeProvider(ctx, item.ID, "numberingStrategy", nil, "tvdb_season_episode")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Title != "Alternative" || *item.Year != 2021 || *item.ReleaseDate != "2021-06-07" || *item.FirstAirDate != "2021-06-08" ||
+		*item.PosterPath != "/second.jpg" || *item.BackdropPath != "/wide.jpg" || *item.ExternalProvider != "tvdb" || *item.ExternalID != "24" {
+		t.Fatalf("unexpected effective values %+v", item)
+	}
+	choice := item.ProviderMappings[0]
+	if choice.ID != selected || !choice.Canonical || item.ProviderMappings[1].Canonical || !reflect.DeepEqual(choice.Source, raw) ||
+		!reflect.DeepEqual(choice.Facts, facts) || !reflect.DeepEqual(item.ProviderMappings[1].Facts, before.Facts) {
+		t.Fatalf("provider evidence mutated: %+v", item.ProviderMappings)
+	}
+	// A stale refresh still targets TMDB. Only the new TVDB title should change.
+	primary.ProviderMappings[1].Facts = map[string]string{"title": "New title"}
+	if _, err := store.UpdateMediaItemMetadata(ctx, item.ID, primary); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := store.GetMediaItem(ctx, item.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Title != "New title" || *loaded.Year != 2021 || *loaded.ExternalProvider != "tvdb" || *loaded.NumberingStrategy != "tvdb_season_episode" ||
+		loaded.ProviderMappings[0].ID != selected || !loaded.ProviderMappings[0].Canonical || loaded.ProviderMappings[1].Canonical ||
+		!reflect.DeepEqual(loaded.ProviderSelections, item.ProviderSelections) || !reflect.DeepEqual(loaded.ProviderMappings[0].Source, raw) {
+		t.Fatalf("refresh lost choices: %+v", loaded)
+	}
+	restored, err := store.SelectAnimeProvider(ctx, item.ID, "title", &before.ID, "")
+	if err != nil || restored.Title != "Original" || *restored.ExternalProvider != "tvdb" {
+		t.Fatalf("independent selection failed: %v %v", restored.ProviderSelections, err)
+	}
+	if _, err := store.pool.Exec(ctx, "update app.media_provider_mappings set canonical=true where id=$1", before.ID); err == nil {
+		t.Fatal("duplicate canonical mapping bypassed the unique index")
+	}
+	seasons, err := store.ListMediaSeriesSeasons(ctx, item.ID)
+	if err != nil || len(seasons) != 1 {
+		t.Fatalf("expected a stored season, got %v: %v", seasons, err)
+	}
+	season, err := store.queries.UpsertMediaProviderMapping(ctx, providerMappingParams(item.ID, MediaProviderMappingInput{
+		EntityType: "season", SeasonID: &seasons[0].ID, ProviderName: "tmdb", ExternalID: "123", Canonical: true,
+	}))
+	if err != nil || !season.Canonical {
+		t.Fatalf("season should have its own canonical mapping: %v", err)
+	}
+	if _, err := store.SelectAnimeProvider(ctx, item.ID, "canonical", &season.ID, ""); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("cannot promote a season mapping to canonical item: %v", err)
+	}
+}
+
+func TestAnimeProviderSelectionRejectsInvalidSourcesAndStrategies(t *testing.T) {
+	ctx, store := testDBStore(t)
+	standard, err := store.CreateMediaItem(ctx, MediaItemInput{Type: "movie", Title: "Standard", ExternalProvider: stringPtr("tmdb"), ExternalID: stringPtr("20")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item, err := store.CreateMediaItem(ctx, MediaItemInput{
+		Type: "movie", ContentKind: "anime", Title: "Movie", ProviderMappings: []MediaProviderMappingInput{
+			{ProviderName: "tmdb", ExternalID: "13", Canonical: true},
+			{ProviderName: "anilist", ProviderEntityType: "serie", ExternalID: "23", Facts: map[string]string{"title": "Wrong type"}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	current, wrong := item.ProviderMappings[0].ID, item.ProviderMappings[1].ID
+	foreign := standard.ProviderMappings[0].ID
+	for _, tc := range []struct {
+		id       uuid.UUID
+		field    string
+		mapping  *uuid.UUID
+		strategy string
+		want     error
+	}{
+		{item.ID, "canonical", &foreign, "", ErrNotFound},
+		{item.ID, "canonical", &wrong, "", ErrInvalidInput},
+		{item.ID, "title", &wrong, "", ErrInvalidInput},
+		{item.ID, "posterPath", &current, "", ErrInvalidInput},
+		{item.ID, "raw", &current, "", ErrInvalidInput},
+		{item.ID, "title", nil, "", ErrInvalidInput},
+		{item.ID, "canonical", &current, "manual", ErrInvalidInput},
+		{item.ID, "numberingStrategy", nil, "manual", ErrInvalidInput},
+		{standard.ID, "canonical", &foreign, "", ErrInvalidInput},
+		{uuid.New(), "canonical", &current, "", ErrNotFound},
+	} {
+		if _, err := store.SelectAnimeProvider(ctx, tc.id, tc.field, tc.mapping, tc.strategy); !errors.Is(err, tc.want) {
+			t.Fatalf("%s: got %v, want %v", tc.field, err, tc.want)
+		}
+	}
+	got, err := store.GetMediaItem(ctx, item.ID)
+	if err != nil || len(got.ProviderSelections) != 0 || !reflect.DeepEqual(item.ProviderMappings, got.ProviderMappings) {
+		t.Fatalf("rejected selections mutated data %v: %v", got.ProviderSelections, err)
+	}
+}
 
 func TestNormalizeMediaItemOptions(t *testing.T) {
 	seriesType := "weird"

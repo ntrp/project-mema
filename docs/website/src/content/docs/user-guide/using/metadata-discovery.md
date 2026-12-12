@@ -61,6 +61,27 @@ and candidate matching. **Enable** restores it. The primary media title remains
 available for searches. Provider titles are read-only, so you can disable an
 inaccurate title and add a local correction. Both choices survive a metadata refresh.
 
+## Reviewing Anime Providers
+
+Open an anime movie or series and choose **Provider review**. The numbers next
+to **Identity**, **Aliases** and **Episodes** count fields where stored sources
+disagree. A missing value or a difference in title punctuation alone does not
+count as a conflict. Each provider has its own ID system, so two different IDs
+are only a conflict when they belong to the same provider.
+
+Under **Identity**, compare the title, dates, year and artwork. An administrator
+can choose **Use source** and confirm the change. For example, you can keep TMDB
+as the primary provider and choose AniList for the year. **Library choice**
+marks the saved source. A refresh keeps that choice and can pick up updates
+from the chosen source. The original provider values remain available for review.
+
+**Aliases** compares enabled provider titles of the same kind and language.
+Use **Anime aliases** on the item page to change which titles participate.
+
+For a series, **Episodes** lists stored numbers for each linked episode.
+Choose a **Numbering strategy** and confirm **Apply strategy** to change the
+series-wide setting. Individual episode numbers cannot be edited in this view.
+
 ## Search And Matching
 
 Search uses metadata providers to turn a title query into selectable media

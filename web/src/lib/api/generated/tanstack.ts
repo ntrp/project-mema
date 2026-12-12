@@ -1152,6 +1152,57 @@ export interface MediaItemListResponse {
 	items: MediaItem[];
 }
 
+export interface AnimeProviderValue {
+	providerName: MetadataProviderType;
+	externalId: string;
+	mappingId?: string;
+	value: string;
+	selected: boolean;
+	selectable: boolean;
+}
+
+export interface AnimeProviderField {
+	field: string;
+	label: string;
+	/** At least two non-empty provider values disagree after normalization. */
+	conflict: boolean;
+	effectiveValue?: string;
+	/** An explicit library choice, independent of automatic defaults. */
+	selectedMappingId?: string;
+	episodeId?: string;
+	values: AnimeProviderValue[];
+}
+
+export interface AnimeProviderReview {
+	fields: AnimeProviderField[];
+	episodes: AnimeProviderField[];
+	aliases: MediaItemAlias[];
+	numberingStrategy?: MediaNumberingStrategy;
+}
+
+export type AnimeProviderSelectionField =
+	(typeof AnimeProviderSelectionField)[keyof typeof AnimeProviderSelectionField];
+
+export const AnimeProviderSelectionField = {
+	canonical: 'canonical',
+	title: 'title',
+	year: 'year',
+	releaseDate: 'releaseDate',
+	firstAirDate: 'firstAirDate',
+	posterPath: 'posterPath',
+	backdropPath: 'backdropPath',
+	numberingStrategy: 'numberingStrategy'
+} as const;
+
+/**
+ * Choose the source by mappingId for an item field or use numberingStrategy alone for series numbering.
+ */
+export interface AnimeProviderSelection {
+	field: AnimeProviderSelectionField;
+	mappingId?: string;
+	numberingStrategy?: MediaNumberingStrategy;
+}
+
 export interface MediaAliasInput {
 	/**
 	 * A local title that contains a letter or number and is unique after normalization within this item.
@@ -3937,6 +3988,11 @@ export type ForbiddenResponse = ErrorResponse;
  * Too many requests
  */
 export type RateLimitedResponse = ErrorResponse;
+
+/**
+ * Stored provider values and effective choices without the original provider payloads
+ */
+export type AnimeProviderComparisonResponse = AnimeProviderReview;
 
 /**
  * All aliases for this item, including disabled titles
@@ -7401,6 +7457,215 @@ export function createDeleteMediaItem<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getDeleteMediaItemQueryOptions(id(), params?.(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getGetAnimeProviderReviewUrl = (id: string) => {
+	return `/api/media/items/${id}/provider-review`;
+};
+
+/**
+ * @summary Compare stored anime provider values and current library choices
+ */
+export const getAnimeProviderReview = async (
+	id: string,
+	options?: RequestInit
+): Promise<AnimeProviderComparisonResponse> => {
+	const res = await fetch(getGetAnimeProviderReviewUrl(id), {
+		...options,
+		method: 'GET'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: AnimeProviderComparisonResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getGetAnimeProviderReviewQueryKey = (id: string) => {
+	return [`/api/media/items/${id}/provider-review`] as const;
+};
+
+export const getGetAnimeProviderReviewQueryOptions = <
+	TData = Awaited<ReturnType<typeof getAnimeProviderReview>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetAnimeProviderReviewQueryKey(id);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnimeProviderReview>>> = ({ signal }) =>
+		getAnimeProviderReview(id, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type GetAnimeProviderReviewQueryResult = NonNullable<
+	Awaited<ReturnType<typeof getAnimeProviderReview>>
+>;
+export type GetAnimeProviderReviewQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Compare stored anime provider values and current library choices
+ */
+
+export function createGetAnimeProviderReview<
+	TData = Awaited<ReturnType<typeof getAnimeProviderReview>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof getAnimeProviderReview>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getGetAnimeProviderReviewQueryOptions(id(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getSelectAnimeProviderUrl = (id: string) => {
+	return `/api/media/items/${id}/provider-review`;
+};
+
+/**
+ * @summary Choose one stored provider source or a series numbering strategy
+ */
+export const selectAnimeProvider = async (
+	id: string,
+	animeProviderSelection: AnimeProviderSelection,
+	options?: RequestInit
+): Promise<AnimeProviderComparisonResponse> => {
+	const res = await fetch(getSelectAnimeProviderUrl(id), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(animeProviderSelection)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: AnimeProviderComparisonResponse = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getSelectAnimeProviderQueryKey = (
+	id: string,
+	animeProviderSelection?: AnimeProviderSelection
+) => {
+	return ['PUT', `/api/media/items/${id}/provider-review`, animeProviderSelection] as const;
+};
+
+export const getSelectAnimeProviderQueryOptions = <
+	TData = Awaited<ReturnType<typeof selectAnimeProvider>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	animeProviderSelection: AnimeProviderSelection,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getSelectAnimeProviderQueryKey(id, animeProviderSelection);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof selectAnimeProvider>>> = ({ signal }) =>
+		selectAnimeProvider(id, animeProviderSelection, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type SelectAnimeProviderQueryResult = NonNullable<
+	Awaited<ReturnType<typeof selectAnimeProvider>>
+>;
+export type SelectAnimeProviderQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Choose one stored provider source or a series numbering strategy
+ */
+
+export function createSelectAnimeProvider<
+	TData = Awaited<ReturnType<typeof selectAnimeProvider>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	animeProviderSelection: () => AnimeProviderSelection,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof selectAnimeProvider>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getSelectAnimeProviderQueryOptions(id(), animeProviderSelection(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
