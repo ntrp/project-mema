@@ -35,7 +35,19 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: make web-install-frozen
       - run: make check-coverage-tool
-      - run: make verify-generated verify-sqlc-generated
+      - run: make verify-generated verify-sqlc-generated verify-subtitle-catalog test-recovery
+
+  preview:
+    name: Self-hosted preview and recovery
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: make test-preview
+      - run: MEMA_RECOVERY_TEST_DOCKER=1 make test-recovery
 
   backend:
     name: Go and PostgreSQL

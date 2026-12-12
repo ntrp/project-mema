@@ -1,32 +1,18 @@
 # Missing and Future Features
 
-Unchecked items are not complete as of **2026-07-24**. The first section is the
-authoritative open GitHub backlog. This post-delivery snapshot treats AniList
-([#70](https://github.com/ntrp/project-mema/issues/70)), AniDB
-([#71](https://github.com/ntrp/project-mema/issues/71)), DLNA device-deny
-enforcement ([#138](https://github.com/ntrp/project-mema/issues/138)), the DLNA
-control point ([#139](https://github.com/ntrp/project-mema/issues/139)), and DLNA
-architecture reconciliation
-([#143](https://github.com/ntrp/project-mema/issues/143)) as closed with this
-stack's push. Later sections capture limitations and product/documentation gaps.
+The [first self-hosted preview](https://github.com/ntrp/project-mema/milestone/1)
+sets the release scope. [Current features](current-features.md) includes the
+preview work in this checkout, pending publication. The remaining product
+work below excludes the automated dependency dashboard.
 
-## Open GitHub backlog
+## Product backlog
 
-All 13 issues that remain open after #70, #71, #138, #139, and #143 close are
-represented below.
+### Operations
 
-### Release readiness and operations
-
-- [ ] **Configuration and database backup/restore** — define a versioned backup
-      format and secret policy; add API/jobs plus create, download, upload,
-      preview, restore, and recovery UI
-      ([#45](https://github.com/ntrp/project-mema/issues/45)).
-- [ ] **GitHub Actions quality gates** — run Go tests, Svelte checks/tests,
-      lint/format checks, and generated OpenAPI drift checks on pull requests
-      ([#46](https://github.com/ntrp/project-mema/issues/46)).
-- [ ] **Application healthcheck and deterministic E2E readiness** — expose
-      database-aware application readiness and make Docker and E2E startup wait
-      for it ([#144](https://github.com/ntrp/project-mema/issues/144)).
+- [ ] **Backup UI and jobs** — the preview ships a [command-line recovery
+      workflow](../recovery.md). Admin API, creation, download, upload, preview
+      and restore screens remain follow-up work under
+      [#45](https://github.com/ntrp/project-mema/issues/45).
 - [ ] **Decide the advanced operations surface** — scope V0/V1 versus deferred
       capabilities and produce ADRs/follow-up issues
       ([#49](https://github.com/ntrp/project-mema/issues/49)).
@@ -45,7 +31,7 @@ represented below.
         [#47](https://github.com/ntrp/project-mema/issues/47).
   - [x] External media-tool hardening is complete via
         [#48](https://github.com/ntrp/project-mema/issues/48).
-  - [ ] Backup/restore, CI, and advanced-hook scoping remain open.
+  - [ ] The full backup workflow, advanced integrations decision and guided tour remain open.
 
 ### Anime metadata and correction workflows
 
@@ -74,24 +60,9 @@ user-facing correction workflows remain:
 
 ### First-start experience
 
-- [ ] **Mandatory first-start setup wizard** — create the first admin without
-      default credentials; validate database readiness, TMDB, an indexer, a
-      download client, movie/series root folders, path mappings, and required
-      defaults before entering the normal app
-      ([#73](https://github.com/ntrp/project-mema/issues/73)).
 - [ ] **Skippable guided tour** — per-user bottom-left stepper covering core
       routes, with skip/finish/restart state and responsive/error behavior
       ([#74](https://github.com/ntrp/project-mema/issues/74)).
-
-### Subtitle support gaps
-
-- [ ] **Bitmap subtitle OCR/conversion or an explicit unsupported state** —
-      decide whether to implement bounded PGS/SUP OCR or represent the work as
-      requiring manual review ([#141](https://github.com/ntrp/project-mema/issues/141)).
-- [ ] **Visible subtitle-provider runtime support** — distinguish supported,
-      configuration-only, and catalogue-only providers so unavailable providers
-      cannot be enabled as usable
-      ([#142](https://github.com/ntrp/project-mema/issues/142)).
 
 ### DLNA follow-up
 
@@ -124,18 +95,12 @@ a product decision before implementation.
       [#143](https://github.com/ntrp/project-mema/issues/143); the architecture
       now describes the implemented profile storage, matching, overrides,
       diagnostics, settings UI, and delivery behavior.
-- [ ] **Refresh the operations epic body** —
-      [#7](https://github.com/ntrp/project-mema/issues/7) lists durable sessions,
-      secret redaction, filesystem safety, and media-tool safety as remaining
-      even though their child issues are closed.
-- [ ] **Refine open anime issues** —
-      [#68](https://github.com/ntrp/project-mema/issues/68),
-      [#69](https://github.com/ntrp/project-mema/issues/69), and
-      [#72](https://github.com/ntrp/project-mema/issues/72) are labeled
-      `to refine` and contain placeholder acceptance criteria/open decisions.
-- [ ] **Assign roadmap milestones/priorities** — none of the 13 open issues had
-      a milestone during this audit, so sequencing beyond issue dependencies is
-      not explicit.
+- [x] The [operations epic](https://github.com/ntrp/project-mema/issues/7)
+      records completed foundations. Its remaining-work list still references
+      closed items. Use the linked issues for current status.
+- [x] The anime correction issues have acceptance criteria and the `ready` label.
+- [x] The [preview milestone](https://github.com/ntrp/project-mema/milestone/1)
+      records release criteria and deferred work.
 - [ ] **Keep this PM inventory current** whenever an issue closes, a limitation
       is accepted/deferred, or a user-facing capability changes.
 
