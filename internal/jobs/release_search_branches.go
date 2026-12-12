@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"media-manager/internal/decisions"
+	"media-manager/internal/numbering"
 	"media-manager/internal/storage"
 )
 
@@ -20,11 +21,26 @@ type releaseSearchBranch struct {
 
 var seasonNumberPattern = regexp.MustCompile(`\d+`)
 
+// A manual series may split a library season across different releases.
+// In that case a season pack cannot stand in for all its episodes.
+func hasManualNumbers(item storage.MediaItem) bool {
+	return item.ManualNumbering() && (len(item.EpisodeNumberOverrides) != 0 || len(item.EpisodeNumbering) != 0)
+}
+
 func releaseSearchBranches(
 	item storage.MediaItem,
 	criteria decisions.ReleaseSearchCriteria,
 	query string,
 ) []releaseSearchBranch {
+	if hasManualNumbers(item) && (criteria.Kind == "serie" || criteria.Kind == "season") {
+		episodes := monitoredAiredEpisodes(item.Seasons)
+		if criteria.SeasonNumber != nil {
+			episodes = episodesForSeason(episodes, *criteria.SeasonNumber)
+		}
+		if len(episodes) != 0 {
+			return episodeSearchBranches(item, criteria, episodes)
+		}
+	}
 	criteria = withSeasonName(item, criteria)
 	if item.Type != "serie" || criteria.Kind != "serie" {
 		return []releaseSearchBranch{{criteria: criteria, queries: decisions.SearchQueriesForCriteria(criteria, query)}}
@@ -49,11 +65,15 @@ func releaseSearchBranches(
 	if len(episodes) == 0 {
 		return []releaseSearchBranch{{criteria: criteria, queries: decisions.SearchQueriesForCriteria(criteria, query)}}
 	}
-	return episodeSearchBranches(criteria, episodes)
+	return episodeSearchBranches(item, criteria, episodes)
 }
 
-func episodeSearchBranches(criteria decisions.ReleaseSearchCriteria, episodes []monitoredEpisode) []releaseSearchBranch {
+func episodeSearchBranches(item storage.MediaItem, criteria decisions.ReleaseSearchCriteria, episodes []monitoredEpisode) []releaseSearchBranch {
 	branches := make([]releaseSearchBranch, 0, len(episodes))
+	var index *numbering.Index
+	if item.ManualNumbering() {
+		index = item.Numbering()
+	}
 	for _, episode := range episodes {
 		episodeCriteria := criteria
 		episodeCriteria.Kind = "episode"
@@ -61,6 +81,9 @@ func episodeSearchBranches(criteria decisions.ReleaseSearchCriteria, episodes []
 		episodeCriteria.EpisodeID = episode.episodeID
 		episodeCriteria.SeasonNumber = &episode.season
 		episodeCriteria.EpisodeNumber = &episode.episode
+		if index != nil {
+			episodeCriteria = episodeCriteria.ResolveEpisode(index)
+		}
 		queries := decisions.SearchQueriesForCriteria(episodeCriteria, "")
 		if title := strings.TrimSpace(episode.title); title != "" {
 			queries = append(queries, fmt.Sprintf("%s %s", criteria.Title, title))
@@ -146,7 +169,7 @@ func seasonNumber(season storage.MediaSeason) (int32, bool) {
 	if season.SeasonNumber != 0 {
 		return season.SeasonNumber, true
 	}
-	if strings.EqualFold(strings.TrimSpace(season.Name), "specials") {
+	if season.ID != nil || strings.EqualFold(strings.TrimSpace(season.Name), "specials") {
 		return 0, true
 	}
 	match := seasonNumberPattern.FindString(season.Name)

@@ -67,6 +67,15 @@ func (q *Queries) ClearCanonicalMediaProvider(ctx context.Context, mediaItemID u
 	return err
 }
 
+const clearEpisodeNumberOverride = `-- name: ClearEpisodeNumberOverride :exec
+delete from app.media_episode_number_overrides where episode_id = $1
+`
+
+func (q *Queries) ClearEpisodeNumberOverride(ctx context.Context, episodeID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearEpisodeNumberOverride, episodeID)
+	return err
+}
+
 const deleteLocalMediaAlias = `-- name: DeleteLocalMediaAlias :exec
 delete from app.media_item_aliases
 where media_item_id = $1 and id = $2 and is_local
@@ -157,6 +166,50 @@ func (q *Queries) InsertLocalMediaAlias(ctx context.Context, arg InsertLocalMedi
 		arg.AliasKind,
 	)
 	return err
+}
+
+const listEpisodeNumberOverrides = `-- name: ListEpisodeNumberOverrides :many
+select e.season_id, o.episode_id, o.season_number, o.episode_number, o.absolute_number, o.note
+from app.media_episode_number_overrides o
+join app.media_episodes e on e.id = o.episode_id
+where e.media_item_id = $1
+order by e.season_number, e.episode_number
+`
+
+type ListEpisodeNumberOverridesRow struct {
+	SeasonID       uuid.UUID
+	EpisodeID      uuid.UUID
+	SeasonNumber   pgtype.Int4
+	EpisodeNumber  pgtype.Int4
+	AbsoluteNumber pgtype.Int4
+	Note           pgtype.Text
+}
+
+func (q *Queries) ListEpisodeNumberOverrides(ctx context.Context, mediaItemID uuid.UUID) ([]ListEpisodeNumberOverridesRow, error) {
+	rows, err := q.db.Query(ctx, listEpisodeNumberOverrides, mediaItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEpisodeNumberOverridesRow
+	for rows.Next() {
+		var i ListEpisodeNumberOverridesRow
+		if err := rows.Scan(
+			&i.SeasonID,
+			&i.EpisodeID,
+			&i.SeasonNumber,
+			&i.EpisodeNumber,
+			&i.AbsoluteNumber,
+			&i.Note,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listMediaEpisodeNumbering = `-- name: ListMediaEpisodeNumbering :many
@@ -372,6 +425,28 @@ func (q *Queries) LockAnimeProviderReview(ctx context.Context, id uuid.UUID) (Lo
 	return i, err
 }
 
+const lockEpisodeForNumberOverride = `-- name: LockEpisodeForNumberOverride :one
+select e.id from app.media_episodes e
+join app.media_seasons s on s.id = e.season_id and s.media_item_id = e.media_item_id
+where e.media_item_id = $1
+    and e.season_id = $2
+    and e.id = $3
+for update of s, e
+`
+
+type LockEpisodeForNumberOverrideParams struct {
+	MediaItemID uuid.UUID
+	SeasonID    uuid.UUID
+	EpisodeID   uuid.UUID
+}
+
+func (q *Queries) LockEpisodeForNumberOverride(ctx context.Context, arg LockEpisodeForNumberOverrideParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockEpisodeForNumberOverride, arg.MediaItemID, arg.SeasonID, arg.EpisodeID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const lockMediaAlias = `-- name: LockMediaAlias :one
 select is_local from app.media_item_aliases where media_item_id = $1 and id = $2 for update
 `
@@ -415,6 +490,36 @@ func (q *Queries) SetCanonicalMediaProvider(ctx context.Context, arg SetCanonica
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setEpisodeNumberOverride = `-- name: SetEpisodeNumberOverride :exec
+insert into app.media_episode_number_overrides
+    (episode_id, season_number, episode_number, absolute_number, note)
+values ($1, $2, $3, $4, $5)
+on conflict (episode_id) do update set
+    season_number = excluded.season_number,
+    episode_number = excluded.episode_number,
+    absolute_number = excluded.absolute_number,
+    note = excluded.note
+`
+
+type SetEpisodeNumberOverrideParams struct {
+	EpisodeID      uuid.UUID
+	SeasonNumber   pgtype.Int4
+	EpisodeNumber  pgtype.Int4
+	AbsoluteNumber pgtype.Int4
+	Note           pgtype.Text
+}
+
+func (q *Queries) SetEpisodeNumberOverride(ctx context.Context, arg SetEpisodeNumberOverrideParams) error {
+	_, err := q.db.Exec(ctx, setEpisodeNumberOverride,
+		arg.EpisodeID,
+		arg.SeasonNumber,
+		arg.EpisodeNumber,
+		arg.AbsoluteNumber,
+		arg.Note,
+	)
+	return err
 }
 
 const setMediaProviderSelection = `-- name: SetMediaProviderSelection :exec

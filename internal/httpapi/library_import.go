@@ -7,6 +7,16 @@ import (
 	"media-manager/internal/storage"
 )
 
+func validLibraryMatchNumbers(w http.ResponseWriter, request LibraryScanItemMatchRequest) bool {
+	// A linked anime series can use an absolute release number. The store
+	// resolves it against the current strategy inside the import transaction.
+	if request.MediaKind == LibraryMediaKindAnimeSeries && request.MediaItemId != nil &&
+		request.SeasonNumber == nil && request.EpisodeNumber != nil && *request.EpisodeNumber > 0 && *request.EpisodeNumber <= 99999 {
+		return true
+	}
+	return validLibraryEpisodeNumbers(w, request.SeasonNumber, request.EpisodeNumber)
+}
+
 func validLibraryEpisodeNumbers(w http.ResponseWriter, season *int32, episode *int32) bool {
 	if (season == nil) != (episode == nil) {
 		writeError(w, http.StatusBadRequest, "invalid_episode", "Season and episode numbers must be provided together")

@@ -701,6 +701,20 @@ create table if not exists app.media_episode_numbering (
 create unique index if not exists idx_media_episode_numbering_unique_scheme
     on app.media_episode_numbering (episode_id, provider_name, numbering_scheme);
 
+-- A local selection belongs to the stable episode, independent of provider facts.
+-- Its season and media item are always derived from that episode.
+create table if not exists app.media_episode_number_overrides (
+    episode_id uuid primary key references app.media_episodes(id) on delete cascade,
+    season_number integer check (season_number between 0 and 9999),
+    episode_number integer check (episode_number between 1 and 99999),
+    absolute_number integer check (absolute_number between 1 and 99999),
+    note text check (char_length(note) <= 500),
+    constraint media_episode_number_overrides_representation check (
+        (season_number is not null and episode_number is not null and absolute_number is null)
+        or (season_number is null and episode_number is null and absolute_number is not null)
+    )
+);
+
 create table if not exists app.tags (
     id uuid primary key,
     name text not null,

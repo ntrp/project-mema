@@ -235,31 +235,39 @@ func animeAliasFields(item storage.MediaItem) []AnimeProviderField {
 
 func animeEpisodeFields(item storage.MediaItem) []AnimeProviderField {
 	rows := []AnimeProviderField{}
+	numbers := item.Numbering()
 	byEpisode := map[ResourceId][]storage.MediaEpisodeNumbering{}
 	for _, n := range item.EpisodeNumbering {
 		byEpisode[n.EpisodeID] = append(byEpisode[n.EpisodeID], n)
 	}
 	for _, season := range item.Seasons {
 		for _, episode := range season.Episodes {
-			if episode.ID == nil || len(byEpisode[*episode.ID]) == 0 {
+			if episode.ID == nil {
+				continue
+			}
+			current := numbers.Resolve(season.ID, episode.ID, &season.SeasonNumber, &episode.EpisodeNumber)
+			if len(byEpisode[*episode.ID]) == 0 && current.Source != "local" {
 				continue
 			}
 			label := fmt.Sprintf("S%02dE%02d", season.SeasonNumber, episode.EpisodeNumber)
 			if episode.Name != "" {
 				label += " · " + episode.Name
 			}
-			row := AnimeProviderField{Field: "numbering", Label: label, EpisodeId: episode.ID}
+			row := AnimeProviderField{Field: "numbering", Label: label, EpisodeId: episode.ID, Values: []AnimeProviderValue{}}
+			if current.Source == "local" {
+				display := formatEpisodeNumber(current.SeasonNumber, current.EpisodeNumber, current.AbsoluteNumber)
+				row.EffectiveValue = optionalString("Local override · " + display)
+			}
 			for _, n := range byEpisode[*episode.ID] {
-				var value string
-				switch {
-				case n.NumberingScheme == "absolute" && n.AbsoluteNumber != nil:
-					value = fmt.Sprintf("Absolute %d", *n.AbsoluteNumber)
-				case n.NumberingScheme == "season_episode" && n.SeasonNumber != nil && n.EpisodeNumber != nil:
-					value = fmt.Sprintf("S%02dE%02d", *n.SeasonNumber, *n.EpisodeNumber)
-				default:
+				value := formatEpisodeNumber(n.SeasonNumber, n.EpisodeNumber, n.AbsoluteNumber)
+				if value == "" {
 					continue
 				}
 				selected := valueOrEmpty(item.NumberingStrategy) == n.ProviderName+"_"+n.NumberingScheme
+				if item.ManualNumbering() {
+					selected = current.Source == "provider" && current.ProviderName == n.ProviderName &&
+						value == formatEpisodeNumber(current.SeasonNumber, current.EpisodeNumber, current.AbsoluteNumber)
+				}
 				if selected {
 					row.EffectiveValue = optionalString(value)
 				}
@@ -271,4 +279,14 @@ func animeEpisodeFields(item storage.MediaItem) []AnimeProviderField {
 		}
 	}
 	return rows
+}
+
+func formatEpisodeNumber(season, episode, absolute *int32) string {
+	if absolute != nil {
+		return fmt.Sprintf("Absolute %d", *absolute)
+	}
+	if season != nil && episode != nil {
+		return fmt.Sprintf("S%02dE%02d", *season, *episode)
+	}
+	return ""
 }

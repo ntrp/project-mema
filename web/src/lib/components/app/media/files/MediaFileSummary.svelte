@@ -69,17 +69,20 @@
 	)}
 >
 	<div
-		role="button"
-		tabindex={row.exists ? 0 : -1}
-		aria-disabled={!row.exists}
-		aria-expanded={row.exists ? detailsOpen : undefined}
+		{...row.exists
+			? {
+					role: 'button',
+					tabindex: 0,
+					'aria-expanded': detailsOpen,
+					onclick: toggleDetails,
+					onkeydown: handleCardKeydown
+				}
+			: { role: 'group' }}
 		class={cn(
 			'relative grid items-start gap-3 p-4 pb-5 lg:grid-cols-[minmax(260px,1fr)_76px_104px_60px_88px_auto]',
 			row.exists &&
 				'cursor-pointer transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-sm focus-visible:border-primary/50 focus-visible:outline-none'
 		)}
-		onclick={toggleDetails}
-		onkeydown={handleCardKeydown}
 	>
 		<div class="grid min-w-0 content-start gap-1">
 			<strong class="text-xs font-medium text-muted-foreground uppercase">File</strong>

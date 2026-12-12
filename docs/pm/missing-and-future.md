@@ -53,8 +53,8 @@ providers from [#70](https://github.com/ntrp/project-mema/issues/70) and
       absolute-number hints, mappings, specials/OVA policy,
       caching/credentials, and fixtures
       ([#71](https://github.com/ntrp/project-mema/issues/71)).
-- [ ] **Manual anime numbering overrides** — correction workflow for provider
-      mappings, split seasons, specials, OVAs, and complex series numbering
+- [x] **Manual anime numbering overrides** — local season and episode pairs
+      or absolute numbers for individual episodes, specials and OVAs
       ([#72](https://github.com/ntrp/project-mema/issues/72)).
 
 ### First-start experience

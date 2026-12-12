@@ -165,3 +165,11 @@ func requireReleaseDecisionDetail(t *testing.T, match ReleaseMatch, value string
 	}
 	t.Fatalf("detail containing %q missing from %v", value, match.Details)
 }
+
+func TestManualNumberingUpgradeRecognizesEffectiveAbsoluteFilename(t *testing.T) {
+	item := manualNumberingSeries()
+	criteria := SearchCriteriaForQuery(item, "The Show S02E01")
+	if !currentFileMatchesCriteria(item, "The Show - E1234.mkv", criteria) || currentFileMatchesCriteria(item, "The Show - E014.mkv", criteria) {
+		t.Fatal("upgrade policy ignored the effective episode number")
+	}
+}

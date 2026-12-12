@@ -573,6 +573,28 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Save local numbering for one anime episode without changing the series strategy */
+		put: operations['setEpisodeNumberOverride'];
+		post?: never;
+		/** Remove the local override and restore provider fallback */
+		delete: operations['clearEpisodeNumberOverride'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/media/items/{id}/provider-review': {
 		parameters: {
 			query?: never;
@@ -3428,6 +3450,8 @@ export interface components {
 			value: string;
 		};
 		MediaMetadataSeason: {
+			/** Format: uuid */
+			id?: string;
 			name: string;
 			/** Format: int32 */
 			seasonNumber: number;
@@ -3439,6 +3463,8 @@ export interface components {
 			monitored?: boolean;
 		};
 		MediaMetadataEpisode: {
+			/** Format: uuid */
+			id?: string;
 			name: string;
 			/** Format: int32 */
 			episodeNumber: number;
@@ -3494,6 +3520,8 @@ export interface components {
 			providerMappings?: components['schemas']['MediaProviderMapping'][];
 			aliases?: components['schemas']['MediaItemAlias'][];
 			episodeNumbering?: components['schemas']['MediaEpisodeNumbering'][];
+			episodeNumberOverrides?: components['schemas']['EpisodeNumberOverride'][];
+			effectiveEpisodeNumbers?: components['schemas']['EffectiveEpisodeNumber'][];
 			originalLanguage?: string;
 			releaseDate?: string;
 			firstAirDate?: string;
@@ -3649,6 +3677,44 @@ export interface components {
 			source?: string;
 			/** Format: uuid */
 			providerMappingId?: string;
+		};
+		/** @description Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials. */
+		EpisodeNumberOverrideInput: {
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			note?: string;
+		};
+		EpisodeNumberOverride: {
+			/** Format: uuid */
+			seasonId: string;
+			/** Format: uuid */
+			episodeId: string;
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			note?: string;
+		};
+		EffectiveEpisodeNumber: {
+			/** Format: uuid */
+			seasonId: string;
+			/** Format: uuid */
+			episodeId: string;
+			/** Format: int32 */
+			seasonNumber?: number;
+			/** Format: int32 */
+			episodeNumber?: number;
+			/** Format: int32 */
+			absoluteNumber?: number;
+			/** @enum {string} */
+			source: 'local' | 'provider' | 'library';
+			providerName?: components['schemas']['MetadataProviderType'];
 		};
 		MediaEpisodeNumbering: {
 			/** Format: uuid */
@@ -7099,6 +7165,68 @@ export interface operations {
 			};
 			401: components['responses']['Unauthorized'];
 			404: components['responses']['NotFound'];
+		};
+	};
+	setEpisodeNumberOverride: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['EpisodeNumberOverrideInput'];
+			};
+		};
+		responses: {
+			/** @description The updated anime series with provider facts and effective numbers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MediaItem'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
+		};
+	};
+	clearEpisodeNumberOverride: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				id: components['parameters']['ResourceId'];
+				seasonId: string;
+				episodeId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The updated anime series with provider facts and effective numbers */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MediaItem'];
+				};
+			};
+			400: components['responses']['BadRequest'];
+			401: components['responses']['Unauthorized'];
+			403: components['responses']['Forbidden'];
+			404: components['responses']['NotFound'];
+			500: components['responses']['InternalServerError'];
 		};
 	};
 	getAnimeProviderReview: {

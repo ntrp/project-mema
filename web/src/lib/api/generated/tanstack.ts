@@ -329,6 +329,7 @@ export interface MediaMetadataFact {
 }
 
 export interface MediaMetadataEpisode {
+	id?: string;
 	name: string;
 	episodeNumber: number;
 	overview?: string;
@@ -338,6 +339,7 @@ export interface MediaMetadataEpisode {
 }
 
 export interface MediaMetadataSeason {
+	id?: string;
 	name: string;
 	seasonNumber: number;
 	episodeCount?: number;
@@ -580,6 +582,47 @@ export interface MediaEpisodeNumbering {
 	seasonNumber?: number;
 	episodeNumber?: number;
 	absoluteNumber?: number;
+}
+
+export interface EpisodeNumberOverride {
+	seasonId: string;
+	episodeId: string;
+	/**
+	 * @minimum 0
+	 * @maximum 9999
+	 */
+	seasonNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	episodeNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	absoluteNumber?: number;
+	/** @maxLength 500 */
+	note?: string;
+}
+
+export type EffectiveEpisodeNumberSource =
+	(typeof EffectiveEpisodeNumberSource)[keyof typeof EffectiveEpisodeNumberSource];
+
+export const EffectiveEpisodeNumberSource = {
+	local: 'local',
+	provider: 'provider',
+	library: 'library'
+} as const;
+
+export interface EffectiveEpisodeNumber {
+	seasonId: string;
+	episodeId: string;
+	seasonNumber?: number;
+	episodeNumber?: number;
+	absoluteNumber?: number;
+	source: EffectiveEpisodeNumberSource;
+	providerName?: MetadataProviderType;
 }
 
 export type MediaFileInfoStatus = (typeof MediaFileInfoStatus)[keyof typeof MediaFileInfoStatus];
@@ -1118,6 +1161,8 @@ export type MediaItem = MediaItemRequest & {
 	providerMappings?: MediaProviderMapping[];
 	aliases?: MediaItemAlias[];
 	episodeNumbering?: MediaEpisodeNumbering[];
+	episodeNumberOverrides?: EpisodeNumberOverride[];
+	effectiveEpisodeNumbers?: EffectiveEpisodeNumber[];
 	originalLanguage?: string;
 	releaseDate?: string;
 	firstAirDate?: string;
@@ -1221,6 +1266,29 @@ export interface MediaAliasPreference {
 
 export interface MediaAliasesResponse {
 	aliases: MediaItemAlias[];
+}
+
+/**
+ * Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+ */
+export interface EpisodeNumberOverrideInput {
+	/**
+	 * @minimum 0
+	 * @maximum 9999
+	 */
+	seasonNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	episodeNumber?: number;
+	/**
+	 * @minimum 1
+	 * @maximum 99999
+	 */
+	absoluteNumber?: number;
+	/** @maxLength 500 */
+	note?: string;
 }
 
 export type MediaItemCreateRequest = MediaItemRequest & {
@@ -7457,6 +7525,271 @@ export function createDeleteMediaItem<
 ): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 	const query = createQuery(
 		() => getDeleteMediaItemQueryOptions(id(), params?.(), options?.()),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getSetEpisodeNumberOverrideUrl = (id: string, seasonId: string, episodeId: string) => {
+	return `/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`;
+};
+
+/**
+ * @summary Save local numbering for one anime episode without changing the series strategy
+ */
+export const setEpisodeNumberOverride = async (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput: EpisodeNumberOverrideInput,
+	options?: RequestInit
+): Promise<MediaItem> => {
+	const res = await fetch(getSetEpisodeNumberOverrideUrl(id, seasonId, episodeId), {
+		...options,
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', ...options?.headers },
+		body: JSON.stringify(episodeNumberOverrideInput)
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaItem = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getSetEpisodeNumberOverrideQueryKey = (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput?: EpisodeNumberOverrideInput
+) => {
+	return [
+		'PUT',
+		`/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`,
+		episodeNumberOverrideInput
+	] as const;
+};
+
+export const getSetEpisodeNumberOverrideQueryOptions = <
+	TData = Awaited<ReturnType<typeof setEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	episodeNumberOverrideInput: EpisodeNumberOverrideInput,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ??
+		getSetEpisodeNumberOverrideQueryKey(id, seasonId, episodeId, episodeNumberOverrideInput);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof setEpisodeNumberOverride>>> = ({
+		signal
+	}) =>
+		setEpisodeNumberOverride(id, seasonId, episodeId, episodeNumberOverrideInput, {
+			signal,
+			...fetchOptions
+		});
+
+	return {
+		queryKey,
+		queryFn,
+		enabled:
+			id !== null &&
+			id !== undefined &&
+			seasonId !== null &&
+			seasonId !== undefined &&
+			episodeId !== null &&
+			episodeId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type SetEpisodeNumberOverrideQueryResult = NonNullable<
+	Awaited<ReturnType<typeof setEpisodeNumberOverride>>
+>;
+export type SetEpisodeNumberOverrideQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Save local numbering for one anime episode without changing the series strategy
+ */
+
+export function createSetEpisodeNumberOverride<
+	TData = Awaited<ReturnType<typeof setEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	seasonId: () => string,
+	episodeId: () => string,
+	episodeNumberOverrideInput: () => EpisodeNumberOverrideInput,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof setEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() =>
+			getSetEpisodeNumberOverrideQueryOptions(
+				id(),
+				seasonId(),
+				episodeId(),
+				episodeNumberOverrideInput(),
+				options?.()
+			),
+		queryClient
+	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+	return query;
+}
+
+export const getClearEpisodeNumberOverrideUrl = (
+	id: string,
+	seasonId: string,
+	episodeId: string
+) => {
+	return `/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`;
+};
+
+/**
+ * @summary Remove the local override and restore provider fallback
+ */
+export const clearEpisodeNumberOverride = async (
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	options?: RequestInit
+): Promise<MediaItem> => {
+	const res = await fetch(getClearEpisodeNumberOverrideUrl(id, seasonId, episodeId), {
+		...options,
+		method: 'DELETE'
+	});
+
+	const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+	const data: MediaItem = body ? JSON.parse(body) : {};
+	return data;
+};
+
+export const getClearEpisodeNumberOverrideQueryKey = (
+	id: string,
+	seasonId: string,
+	episodeId: string
+) => {
+	return [
+		'DELETE',
+		`/api/media/items/${id}/seasons/${seasonId}/episodes/${episodeId}/numbering`
+	] as const;
+};
+
+export const getClearEpisodeNumberOverrideQueryOptions = <
+	TData = Awaited<ReturnType<typeof clearEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: string,
+	seasonId: string,
+	episodeId: string,
+	options?: {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	}
+) => {
+	const { query: queryOptions, fetch: fetchOptions } = options ?? {};
+
+	const queryKey =
+		queryOptions?.queryKey ?? getClearEpisodeNumberOverrideQueryKey(id, seasonId, episodeId);
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>> = ({
+		signal
+	}) => clearEpisodeNumberOverride(id, seasonId, episodeId, { signal, ...fetchOptions });
+
+	return {
+		queryKey,
+		queryFn,
+		enabled:
+			id !== null &&
+			id !== undefined &&
+			seasonId !== null &&
+			seasonId !== undefined &&
+			episodeId !== null &&
+			episodeId !== undefined,
+		...queryOptions
+	} as CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData> & {
+		queryKey: DataTag<QueryKey, TData, TError>;
+	};
+};
+
+export type ClearEpisodeNumberOverrideQueryResult = NonNullable<
+	Awaited<ReturnType<typeof clearEpisodeNumberOverride>>
+>;
+export type ClearEpisodeNumberOverrideQueryError =
+	| BadRequestResponse
+	| UnauthorizedResponse
+	| ForbiddenResponse
+	| NotFoundResponse
+	| InternalServerErrorResponse;
+
+/**
+ * @summary Remove the local override and restore provider fallback
+ */
+
+export function createClearEpisodeNumberOverride<
+	TData = Awaited<ReturnType<typeof clearEpisodeNumberOverride>>,
+	TError =
+		| BadRequestResponse
+		| UnauthorizedResponse
+		| ForbiddenResponse
+		| NotFoundResponse
+		| InternalServerErrorResponse
+>(
+	id: () => string,
+	seasonId: () => string,
+	episodeId: () => string,
+	options?: () => {
+		query?: Partial<
+			CreateQueryOptions<Awaited<ReturnType<typeof clearEpisodeNumberOverride>>, TError, TData>
+		>;
+		fetch?: RequestInit;
+	},
+	queryClient?: () => QueryClient
+): CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+	const query = createQuery(
+		() => getClearEpisodeNumberOverrideQueryOptions(id(), seasonId(), episodeId(), options?.()),
 		queryClient
 	) as CreateQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -76,10 +76,18 @@ func rssReleaseCandidate(
 	if match.Severity == "error" {
 		return storage.ReleaseCandidateInput{}, false
 	}
+	if hasManualNumbers(item) {
+		candidate.SeasonID, candidate.EpisodeID = match.MatchedSeasonID, match.MatchedEpisodeID
+		candidate.RequestedSeason, candidate.RequestedEpisode = match.Parsed.SeasonNumber, match.Parsed.EpisodeNumber
+	}
 	return candidate, true
 }
 
 func rssEvaluationKind(item storage.MediaItem, parsed decisions.ParsedRelease) string {
+	if hasManualNumbers(item) {
+		// RSS only knows the release numbers, not the library episode IDs.
+		return "rss"
+	}
 	if item.Type != "series" {
 		return "movie"
 	}

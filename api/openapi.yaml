@@ -1100,6 +1100,73 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+  /media/items/{id}/seasons/{seasonId}/episodes/{episodeId}/numbering:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - name: seasonId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: episodeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: setEpisodeNumberOverride
+      tags: [Media]
+      summary: Save local numbering for one anime episode without changing the series strategy
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EpisodeNumberOverrideInput"
+      responses:
+        "200":
+          description: The updated anime series with provider facts and effective numbers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      operationId: clearEpisodeNumberOverride
+      tags: [Media]
+      summary: Remove the local override and restore provider fallback
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The updated anime series with provider facts and effective numbers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /media/items/{id}/provider-review:
     parameters:
       - $ref: "#/components/parameters/ResourceId"
@@ -6354,6 +6421,9 @@ components:
         - name
         - seasonNumber
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         seasonNumber:
@@ -6379,6 +6449,9 @@ components:
         - name
         - episodeNumber
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         episodeNumber:
@@ -6521,6 +6594,14 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/MediaEpisodeNumbering"
+            episodeNumberOverrides:
+              type: array
+              items:
+                $ref: "#/components/schemas/EpisodeNumberOverride"
+            effectiveEpisodeNumbers:
+              type: array
+              items:
+                $ref: "#/components/schemas/EffectiveEpisodeNumber"
             originalLanguage:
               type: string
             releaseDate:
@@ -6863,6 +6944,83 @@ components:
         providerMappingId:
           type: string
           format: uuid
+    EpisodeNumberOverrideInput:
+      type: object
+      additionalProperties: false
+      description: Supply both seasonNumber and episodeNumber or only absoluteNumber. Season zero is allowed for specials.
+      properties:
+        seasonNumber:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 9999
+        episodeNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        absoluteNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        note:
+          type: string
+          maxLength: 500
+    EpisodeNumberOverride:
+      type: object
+      additionalProperties: false
+      required: [seasonId, episodeId]
+      properties:
+        seasonId:
+          type: string
+          format: uuid
+        episodeId:
+          type: string
+          format: uuid
+        seasonNumber:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 9999
+        episodeNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        absoluteNumber:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99999
+        note:
+          type: string
+          maxLength: 500
+    EffectiveEpisodeNumber:
+      type: object
+      additionalProperties: false
+      required: [seasonId, episodeId, source]
+      properties:
+        seasonId:
+          type: string
+          format: uuid
+        episodeId:
+          type: string
+          format: uuid
+        seasonNumber:
+          type: integer
+          format: int32
+        episodeNumber:
+          type: integer
+          format: int32
+        absoluteNumber:
+          type: integer
+          format: int32
+        source:
+          type: string
+          enum: [local, provider, library]
+        providerName:
+          $ref: "#/components/schemas/MetadataProviderType"
     MediaEpisodeNumbering:
       type: object
       additionalProperties: false

@@ -13,7 +13,7 @@ func shouldFallbackEpisodeToSeason(
 	languages []storage.Language,
 	releases []storage.ReleaseCandidateInput,
 ) bool {
-	if criteria.Kind != "episode" || criteria.SeasonNumber == nil {
+	if criteria.Kind != "episode" || criteria.SeasonNumber == nil || hasManualNumbers(item) {
 		return false
 	}
 	matches := newReleaseMatchCache(item, profile, formats, languages)
